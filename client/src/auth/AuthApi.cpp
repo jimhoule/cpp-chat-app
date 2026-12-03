@@ -16,7 +16,6 @@ AuthApi::AuthApi(SocketClient& socketClient, SessionStore& sessionStore, Logger&
     m_socketClient.On(SocketEventName::LOGGEDIN, this, &AuthApi::HandleLoggedIn);
     m_socketClient.On(SocketEventName::LOGGEDOUT, this, &AuthApi::HandleLoggedOut);
     m_socketClient.On(SocketEventName::REGISTERED, this, &AuthApi::HandleRegistered);
-    m_socketClient.On(SocketEventName::USER_ONLINE, this, &AuthApi::HandleUserOnline);
 }
 
 AuthApi::~AuthApi()
@@ -26,7 +25,6 @@ AuthApi::~AuthApi()
     m_socketClient.Off(SocketEventName::LOGGEDIN, this);
     m_socketClient.Off(SocketEventName::LOGGEDOUT, this);
     m_socketClient.Off(SocketEventName::REGISTERED, this);
-    m_socketClient.Off(SocketEventName::USER_ONLINE, this);
 }
 
 IObservable<AuthenticatedEvent>& AuthApi::GetAuthenticatedSubject()
@@ -52,11 +50,6 @@ IObservable<LoggedOutEvent>& AuthApi::GetLoggedOutSubject()
 IObservable<RegisteredEvent>& AuthApi::GetRegisteredSubject()
 {
     return m_registeredSubject;
-}
-
-IObservable<UserOnlineEvent>& AuthApi::GetUserOnlineSubject()
-{
-    return m_userOnlineSubject;
 }
 
 void AuthApi::Authenticate()
@@ -160,7 +153,7 @@ void AuthApi::HandleAuthenticated(const SocketClient::EventContext& context)
 void AuthApi::HandleError(const SocketClient::EventContext& context)
 {
     // Gets error socket event payload
-    const ErrorSocketEventPayload& errorSocketEventPayload = m_errorSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+    const ErrorSocketEventPayload errorSocketEventPayload = m_errorSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
     if (errorSocketEventPayload.failedEventName != SocketEventName::AUTHENTICATE)
     {
@@ -225,15 +218,4 @@ void AuthApi::HandleRegistered(const SocketClient::EventContext& context)
     // Sends registered event to subscriptions
     const RegisteredEvent registeredEvent(registeredSocketEventPayload.sessionId);
     m_registeredSubject.Notify(registeredEvent);
-}
-
-void AuthApi::HandleUserOnline(const SocketClient::EventContext& context)
-{
-    // Gets user authenticated socket event payload
-    const UserOnlineSocketEventPayload& userOnlineSocketEventPayload = m_userOnlineSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
-    m_logger.Info("Online user email: " + userOnlineSocketEventPayload.user.email);
-
-    // Sends user online event to subscriptions
-    const UserOnlineEvent userOnlineEvent(userOnlineSocketEventPayload.user);
-    m_userOnlineSubject.Notify(userOnlineEvent);
 }

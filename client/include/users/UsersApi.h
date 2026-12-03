@@ -1,11 +1,11 @@
 #pragma once
 
 #include "deserializer/UsersSearchedSocketEventPayloadDeserializer.h"
-#include "users/UsersSearchedEvent.h"
 #include "observer/IObservable.h"
 #include "observer/Subject.h"
 #include "serializer/SearchUsersSocketEventSerializer.h"
 #include "socket/SocketClient.h"
+#include "users/UsersSearchedEvent.h"
 
 // Forward declarations
 class Logger;

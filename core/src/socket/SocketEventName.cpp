@@ -94,6 +94,26 @@ std::string ConvertSocketEventNameToString(SocketEventName socketEventName)
         case SocketEventName::MESSAGES_MARKED_READ:
             return "MESSAGES MARKED READ";
 
+            
+        // Presences
+        case SocketEventName::FIND_ALL_OPEN_PRESENCES_BY_USER_ID:
+            return "FIND ALL OPEN PRESENCES BY USER ID";
+
+        case SocketEventName::ALL_OPEN_PRESENCES_FOUND_BY_USER_ID:
+            return "ALL OPEN PRESENCES FOUND BY USER ID";
+
+        case SocketEventName::FIND_ALL_PRESENCES_BY_CONVERSATION_ID:
+            return "FIND ALL PRESENCES BY CONVERSATION ID";
+
+        case SocketEventName::ALL_PRESENCES_FOUND_BY_CONVERSATION_ID:
+            return "ALL PRESENCES FOUND BY CONVERSATION ID";
+
+        case SocketEventName::USER_OFFLINE:
+            return "USER OFFLINE";
+
+        case SocketEventName::USER_ONLINE:
+            return "USER ONLINE";
+
 
         // Users
         case SocketEventName::SEARCH_USERS:
@@ -101,12 +121,6 @@ std::string ConvertSocketEventNameToString(SocketEventName socketEventName)
 
         case SocketEventName::USERS_SEARCHED:
             return "USERS SEARCHED";
-
-        case SocketEventName::USER_OFFLINE:
-            return "USER OFFLINE";
-
-        case SocketEventName::USER_ONLINE:
-            return "USER ONLINE";
         
 
         // NOTE: Handles cases where the enum value might be out of range

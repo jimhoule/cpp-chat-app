@@ -36,6 +36,7 @@ void UsersApi::Search(const SearchUsersParams& searchUsersParams)
 // ***********
 void UsersApi::HandleUsersSearched(const SocketClient::EventContext& context)
 {
+    // Gets users searched socket event payload
     const UsersSearchedSocketEventPayload usersSearchedSocketEventPayload = m_usersSearchedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
     // Sends event to subcriptions

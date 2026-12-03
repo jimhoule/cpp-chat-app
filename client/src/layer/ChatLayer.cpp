@@ -2,11 +2,10 @@
 
 #include "auth/AuthApi.h"
 #include "conversations/ConversationsApi.h"
-#include "deserializer/MessageCreatedSocketEventPayloadDeserializer.h"
-#include "deserializer/UserOnlineSocketEventPayloadDeserializer.h"
 #include "log/Logger.h"
 #include "navigation/Navigation.h"
 #include "messages/MessagesApi.h"
+#include "presences/PresencesApi.h"
 #include "users/UsersApi.h"
 
 #include <algorithm>
@@ -24,6 +23,7 @@ ChatLayer::ChatLayer(
     AuthApi& authApi,
     ConversationsApi& conversationsApi,
     MessagesApi& messagesApi,
+    PresencesApi& presencesApi,
     UsersApi& usersApi,
     Logger& logger
 )
@@ -33,9 +33,9 @@ ChatLayer::ChatLayer(
     , m_authApi(authApi)
     , m_conversationsApi(conversationsApi)
     , m_messagesApi(messagesApi)
+    , m_presencesApi(presencesApi)
     , m_usersApi(usersApi)
     , m_loggedOutObserver(*this, &ChatLayer::HandleLoggedOut)
-    , m_userOnlineObserver(*this, &ChatLayer::HandleUserOnline)
     , m_allOpenConversationsFoundObserver(*this, &ChatLayer::HandleAllOpenConversationsFound)
     , m_allOpenMessagesReadStatesFoundObserver(*this, &ChatLayer::HandleAllOpenMessagesReadStatesFound)
     , m_conversationClosedObserver(*this, &ChatLayer::HandleConversationClosed)
@@ -45,13 +45,16 @@ ChatLayer::ChatLayer(
     , m_messagesMarkedReadObserver(*this, &ChatLayer::HandleMessagesMarkedRead)
     , m_messagesPageFoundObserver(*this, &ChatLayer::HandleMessagesPageFound)
     , m_messagesReadStateFoundObserver(*this, &ChatLayer::HandleMessagesReadStateFound)
+    , m_allPresencesFoundObserver(*this, &ChatLayer::HandleAllPresencesFound)
+    , m_allOpenPresencesFoundObserver(*this, &ChatLayer::HandleAllOpenPresencesFound)
+    , m_userOfflineObserver(*this, &ChatLayer::HandleUserOffline)
+    , m_userOnlineObserver(*this, &ChatLayer::HandleUserOnline)
     , m_usersSearchedObserver(*this, &ChatLayer::HandleUsersSearched)
 {}
 
 void ChatLayer::OnAttach()
 {
     m_authApi.GetLoggedOutSubject().Subscribe(&m_loggedOutObserver);
-    m_authApi.GetUserOnlineSubject().Subscribe(&m_userOnlineObserver);
     m_conversationsApi.GetAllOpenConversationsFoundSubject().Subscribe(&m_allOpenConversationsFoundObserver);
     m_conversationsApi.GetConversationClosedSubject().Subscribe(&m_conversationClosedObserver);
     m_conversationsApi.GetConversationOpenedSubject().Subscribe(&m_conversationOpenedObserver);
@@ -61,6 +64,10 @@ void ChatLayer::OnAttach()
     m_messagesApi.GetMessagesMarkedReadSubject().Subscribe(&m_messagesMarkedReadObserver);
     m_messagesApi.GetMessagesPageFoundSubject().Subscribe(&m_messagesPageFoundObserver);
     m_messagesApi.GetMessagesReadStateFoundSubject().Subscribe(&m_messagesReadStateFoundObserver);
+    m_presencesApi.GetAllPresencesFoundSubject().Subscribe(&m_allPresencesFoundObserver);
+    m_presencesApi.GetAllOpenPresencesFoundSubject().Subscribe(&m_allOpenPresencesFoundObserver);
+    m_presencesApi.GetUserOfflineSubject().Subscribe(&m_userOfflineObserver);
+    m_presencesApi.GetUserOnlineSubject().Subscribe(&m_userOnlineObserver);
     m_usersApi.GetUsersSearchedSubject().Subscribe(&m_usersSearchedObserver);
 
     m_conversationsApi.FindAllOpen();
@@ -79,7 +86,6 @@ void ChatLayer::OnAttach()
 void ChatLayer::OnDetach()
 {
     m_authApi.GetLoggedOutSubject().Unsubscribe(&m_loggedOutObserver);
-    m_authApi.GetUserOnlineSubject().Unsubscribe(&m_userOnlineObserver);
     m_conversationsApi.GetAllOpenConversationsFoundSubject().Unsubscribe(&m_allOpenConversationsFoundObserver);
     m_conversationsApi.GetConversationClosedSubject().Unsubscribe(&m_conversationClosedObserver);
     m_conversationsApi.GetConversationOpenedSubject().Unsubscribe(&m_conversationOpenedObserver);
@@ -89,6 +95,10 @@ void ChatLayer::OnDetach()
     m_messagesApi.GetMessagesMarkedReadSubject().Unsubscribe(&m_messagesMarkedReadObserver);
     m_messagesApi.GetMessagesPageFoundSubject().Unsubscribe(&m_messagesPageFoundObserver);
     m_messagesApi.GetMessagesReadStateFoundSubject().Unsubscribe(&m_messagesReadStateFoundObserver);
+    m_presencesApi.GetAllPresencesFoundSubject().Unsubscribe(&m_allPresencesFoundObserver);
+    m_presencesApi.GetAllOpenPresencesFoundSubject().Unsubscribe(&m_allOpenPresencesFoundObserver);
+    m_presencesApi.GetUserOfflineSubject().Unsubscribe(&m_userOfflineObserver);
+    m_presencesApi.GetUserOnlineSubject().Unsubscribe(&m_userOnlineObserver);
     m_usersApi.GetUsersSearchedSubject().Unsubscribe(&m_usersSearchedObserver);
     
     Reset();
@@ -887,11 +897,22 @@ void ChatLayer::OnUpdate()
 // ***********
 // * PRIVATE *
 // ***********
+void ChatLayer::HandleAllPresencesFound(const AllPresencesFoundEvent& allPresencesFoundEvent)
+{
+    m_presences.Set(allPresencesFoundEvent.presences);
+}
+
+void ChatLayer::HandleAllOpenPresencesFound(const AllOpenPresencesFoundEvent& allOpenPresencesFoundEvent)
+{
+    m_presences.SetAll(allOpenPresencesFoundEvent.presences);
+}
+
 void ChatLayer::HandleAllOpenConversationsFound(const AllOpenConversationsFoundEvent& allOpenConversationsFoundEvent)
 {
     m_conversations = allOpenConversationsFoundEvent.conversations;
 
     m_messagesApi.FindAllOpenReadStates();
+    m_presencesApi.FindAllOpen();
 }
 
 void ChatLayer::HandleAllOpenMessagesReadStatesFound(const AllOpenMessagesReadStatesFoundEvent& allOpenMessagesReadStatesFoundEvent)
@@ -951,6 +972,7 @@ void ChatLayer::HandleConversationOpened(const ConversationOpenedEvent& conversa
     const ConversationView& conversation = conversationOpenedEvent.conversation;
 
     FindMessagesReadState(conversation.id);
+    FindAllPresences(conversation.id);
     UpsertConversation(conversation);
     // NOTE: Client asked to open it so it gets the focus
     SelectConversation(conversation.id);
@@ -961,6 +983,7 @@ void ChatLayer::HandleConversationReopened(const ConversationReopenedEvent& conv
     const ConversationView& conversation = conversationReopenedEvent.conversation;
 
     FindMessagesReadState(conversation.id);
+    FindAllPresences(conversation.id);
     // NOTE: Reopened by someone else's message so it is added without taking the focus
     UpsertConversation(conversation);
 }
@@ -1044,10 +1067,20 @@ void ChatLayer::HandleLoggedOut(const LoggedOutEvent& loggedOutEvent)
     m_navigation.GoToLoginScreen();
 }
 
+void ChatLayer::HandleUserOffline(const UserOfflineEvent& userOfflineEvent)
+{
+    PresenceView presence = {};
+    presence.status = PresenceViewStatus::OFFLINE;
+    presence.userId = userOfflineEvent.id;
+    m_presences.Set(presence);
+}
+
 void ChatLayer::HandleUserOnline(const UserOnlineEvent& userOnlineEvent)
 {
-    // TODO: This function will be used to change the online status of a conversation user in an open conversation
-    m_logger.Info("Online user id: " + userOnlineEvent.user.id);
+    PresenceView presence = {};
+    presence.status = PresenceViewStatus::ONLINE;
+    presence.userId = userOnlineEvent.user.id;
+    m_presences.Set(presence);
 }
 
 void ChatLayer::HandleUsersSearched(const UsersSearchedEvent& usersSearchedEvent)
@@ -1086,6 +1119,13 @@ void ChatLayer::HandleSearchedUserButtonClicked(const std::string& userId)
     ConversationsApi::OpenConversationParams openConversationParams = {};
     openConversationParams.userIds = userIds;
     m_conversationsApi.Open(openConversationParams);
+}
+
+void ChatLayer::FindAllPresences(const std::string& conversationId)
+{
+    PresencesApi::FindAllPresencesParams findAllPresencesParams = {};
+    findAllPresencesParams.conversationId = conversationId;
+    m_presencesApi.FindAll(findAllPresencesParams);
 }
 
 const UserView* ChatLayer::FindConversationUser(const std::string& conversationId, const std::string& userId) const
@@ -1162,6 +1202,9 @@ void ChatLayer::Reset()
     m_messagesFirstUnreadMatcher.Reset();
     m_messagesReadStates.Clear();
     m_messagesScrollAnchor.Reset();
+
+    // Presences
+    m_presences.Clear();
 
     // Conversations
     m_conversations.clear();

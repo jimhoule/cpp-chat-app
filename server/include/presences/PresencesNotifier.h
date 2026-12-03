@@ -6,12 +6,13 @@
 
 // Forward declarations
 class Logger;
+class PresencesService;
 class UsersService;
 
-class UsersPresenceNotifier
+class PresencesNotifier
 {
 public:
-    UsersPresenceNotifier(SocketServer& socketServer, UsersService& usersService, Logger& logger);
+    PresencesNotifier(SocketServer& socketServer, PresencesService& presencesService, UsersService& usersService, Logger& logger);
 
     void HandleUserBound(const SocketServer::UserBoundContext& context);
     void HandleUserUnbound(const SocketServer::UserUnboundContext& context);
@@ -19,6 +20,7 @@ public:
 private:
     SocketServer& m_socketServer;
 
+    PresencesService& m_presencesService;
     UsersService& m_usersService;
 
     Logger& m_logger;

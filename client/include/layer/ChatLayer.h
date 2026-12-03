@@ -3,7 +3,6 @@
 #include "Gui.h"
 #include "ScrollAnchor.h"
 #include "auth/LoggedOutEvent.h"
-#include "auth/UserOnlineEvent.h"
 #include "conversations/AllOpenConversationsFoundEvent.h"
 #include "conversations/ConversationClosedEvent.h"
 #include "conversations/ConversationOpenedEvent.h"
@@ -18,6 +17,11 @@
 #include "messages/MessagesReadStateFoundEvent.h"
 #include "messages/MessagesReadStates.h"
 #include "observer/Observer.h"
+#include "presences/AllPresencesFoundEvent.h"
+#include "presences/AllOpenPresencesFoundEvent.h"
+#include "presences/Presences.h"
+#include "presences/UserOfflineEvent.h"
+#include "presences/UserOnlineEvent.h"
 #include "Texture.h"
 #include "users/UsersSearchedEvent.h"
 #include "utils/Debouncer.h"
@@ -33,6 +37,7 @@ class Navigation;
 class AuthApi;
 class ConversationsApi;
 class MessagesApi;
+class PresencesApi;
 class UsersApi;
 class Logger;
 
@@ -46,6 +51,7 @@ public:
         AuthApi& authApi,
         ConversationsApi& conversationsApi,
         MessagesApi& messagesApi,
+        PresencesApi& presencesApi,
         UsersApi& usersApi,
         Logger& logger
     );
@@ -62,7 +68,6 @@ private:
 
     AuthApi& m_authApi;
     Observer<LoggedOutEvent, ChatLayer> m_loggedOutObserver;
-    Observer<UserOnlineEvent, ChatLayer> m_userOnlineObserver;
 
     ConversationsApi& m_conversationsApi;
     Observer<AllOpenConversationsFoundEvent, ChatLayer> m_allOpenConversationsFoundObserver;
@@ -76,6 +81,12 @@ private:
     Observer<MessagesPageFoundEvent, ChatLayer> m_messagesPageFoundObserver;
     Observer<MessagesMarkedReadEvent, ChatLayer> m_messagesMarkedReadObserver;
     Observer<MessagesReadStateFoundEvent, ChatLayer> m_messagesReadStateFoundObserver;
+
+    PresencesApi& m_presencesApi;
+    Observer<AllPresencesFoundEvent, ChatLayer> m_allPresencesFoundObserver;
+    Observer<AllOpenPresencesFoundEvent, ChatLayer> m_allOpenPresencesFoundObserver;
+    Observer<UserOfflineEvent, ChatLayer> m_userOfflineObserver;
+    Observer<UserOnlineEvent, ChatLayer> m_userOnlineObserver;
 
     UsersApi& m_usersApi;
     Observer<UsersSearchedEvent, ChatLayer> m_usersSearchedObserver;
@@ -95,6 +106,9 @@ private:
     MessagesReadStates m_messagesReadStates = {};
     ScrollAnchor m_messagesScrollAnchor = {};
 
+    // Presences
+    Presences m_presences = {};
+
     // Conversations
     std::vector<ConversationView> m_conversations = {};
     std::string m_selectedConversationId = "";
@@ -104,6 +118,8 @@ private:
     Texture m_closableImageTexture = {};
     Texture m_whiteLeftArrowImageTexture = {};
 
+    void HandleAllPresencesFound(const AllPresencesFoundEvent& allPresencesFoundEvent);
+    void HandleAllOpenPresencesFound(const AllOpenPresencesFoundEvent& allOpenPresencesFoundEvent);
     void HandleAllOpenConversationsFound(const AllOpenConversationsFoundEvent& allOpenConversationsFoundEvent);
     void HandleAllOpenMessagesReadStatesFound(const AllOpenMessagesReadStatesFoundEvent& allOpenMessagesReadStatesFoundEvent);
     void HandleConversationClosed(const ConversationClosedEvent& conversationClosedEvent);
@@ -114,6 +130,7 @@ private:
     void HandleMessagesPageFound(const MessagesPageFoundEvent& messagesPageFoundEvent);
     void HandleMessagesReadStateFound(const MessagesReadStateFoundEvent& messagesReadStateFoundEvent);
     void HandleLoggedOut(const LoggedOutEvent& loggedOutEvent);
+    void HandleUserOffline(const UserOfflineEvent& userOfflineEvent);
     void HandleUserOnline(const UserOnlineEvent& userOnlineEvent);
     void HandleUsersSearched(const UsersSearchedEvent& usersSearchedEvent);
     void HandleCloseConversationButtonClicked(const std::string& conversationId);
@@ -122,6 +139,7 @@ private:
     // NOTE: Only opens conversation with one user for now (2 users total with the current user added by the server)
     void HandleSearchedUserButtonClicked(const std::string& userId);
 
+    void FindAllPresences(const std::string& conversationId);
     const UserView* FindConversationUser(const std::string& conversationId, const std::string& userId) const;
     void FindMessagesReadState(const std::string& conversationId);
     bool IsConversationDisplayed(const std::string& conversationId) const;

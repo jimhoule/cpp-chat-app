@@ -12,6 +12,7 @@
 #include "log/Logger.h"
 #include "messages/MessagesApi.h"
 #include "navigation/Navigation.h"
+#include "presences/PresencesApi.h"
 #include "sessions/SessionStore.h"
 #include "socket/SocketClient.h"
 #include "users/UsersApi.h"
@@ -75,7 +76,8 @@ int main()
     // Loggers
     Logger authApiLogger("AUTH", "client/src/auth/AuthApi");
     Logger conversationsApiLogger("CONVERSATIONS", "client/src/conversations/ConversationsApi");
-    Logger messagesApiLogger("MESSAGES", "client/src/auth/AuthApi");
+    Logger messagesApiLogger("MESSAGES", "client/src/messages/MessagesApi");
+    Logger presencesApiLogger("PRESENCES", "client/src/presences/PresencesApi");
     Logger usersApiLogger("USERS", "client/src/users/UsersApi");
     Logger navigationLogger("NAVIGATION", "client/src/navigation/Navigation");
     Logger sessionStoreLogger("SESSION", "client/src/sessions/SessionStore");
@@ -97,13 +99,14 @@ int main()
     AuthApi authApi(socketClient, sessionStore, authApiLogger);
     ConversationsApi conversationsApi(socketClient, conversationsApiLogger);
     MessagesApi messagesApi(socketClient, messagesApiLogger);
+    PresencesApi presencesApi(socketClient, presencesApiLogger);
     UsersApi usersApi(socketClient, usersApiLogger);
 
     // Navigation
     Navigation navigation(layerStack, navigationLogger);
 
     Navigation::Screen chatScreen = {};
-    chatScreen.layer = std::make_unique<ChatLayer>("Chat", gui, navigation, authApi, conversationsApi, messagesApi, usersApi, chatLogger);
+    chatScreen.layer = std::make_unique<ChatLayer>("Chat", gui, navigation, authApi, conversationsApi, messagesApi, presencesApi, usersApi, chatLogger);
     Navigation::Screen loginScreen = {};
     loginScreen.layer = std::make_unique<LoginLayer>("Login", gui, navigation, authApi, loginLogger);
     Navigation::Screen registerScreen = {};

@@ -5,12 +5,10 @@
 #include "auth/LoggedInEvent.h"
 #include "auth/LoggedOutEvent.h"
 #include "auth/RegisteredEvent.h"
-#include "auth/UserOnlineEvent.h"
 #include "deserializer/AuthenticatedSocketEventPayloadDeserializer.h"
 #include "deserializer/ErrorSocketEventPayloadDeserializer.h"
 #include "deserializer/LoggedinSocketEventPayloadDeserializer.h"
 #include "deserializer/RegisteredSocketEventPayloadDeserializer.h"
-#include "deserializer/UserOnlineSocketEventPayloadDeserializer.h"
 #include "observer/IObservable.h"
 #include "observer/Subject.h"
 #include "serializer/AuthenticateSocketEventSerializer.h"
@@ -54,7 +52,6 @@ public:
     IObservable<LoggedInEvent>& GetLoggedInSubject();
     IObservable<LoggedOutEvent>& GetLoggedOutSubject();
     IObservable<RegisteredEvent>& GetRegisteredSubject();
-    IObservable<UserOnlineEvent>& GetUserOnlineSubject();
 
     void Authenticate();
     void Login(const LoginParams& loginParams);
@@ -71,10 +68,11 @@ private:
     Subject<LoggedOutEvent> m_loggedOutSubject = {};
     Subject<AuthenticateFailedEvent> m_authenticateFailedSubject = {};
     Subject<RegisteredEvent> m_registeredSubject = {};
-    Subject<UserOnlineEvent> m_userOnlineSubject = {};
 
     AuthenticateSocketEventSerializer m_authenticateSocketEventSerializer = {};
     AuthenticatedSocketEventPayloadDeserializer m_authenticatedSocketEventPayloadDeserializer = {};
+
+    ErrorSocketEventPayloadDeserializer m_errorSocketEventPayloadDeserializer = {};
 
     LoginSocketEventSerializer m_loginSocketEventSerializer = {};
     LoggedinSocketEventPayloadDeserializer m_loggedinSocketEventPayloadDeserializer = {};
@@ -83,10 +81,6 @@ private:
 
     RegisterSocketEventSerializer m_registerSocketEventSerializer = {};
     RegisteredSocketEventPayloadDeserializer m_registeredSocketEventPayloadDeserializer = {};
-
-    UserOnlineSocketEventPayloadDeserializer m_userOnlineSocketEventPayloadDeserializer = {};
-
-    ErrorSocketEventPayloadDeserializer m_errorSocketEventPayloadDeserializer = {};
 
     SessionStore& m_sessionStore;
 
@@ -99,5 +93,4 @@ private:
     void HandleLoggedIn(const SocketClient::EventContext& context);
     void HandleLoggedOut(const SocketClient::EventContext& context);
     void HandleRegistered(const SocketClient::EventContext& context);
-    void HandleUserOnline(const SocketClient::EventContext& context);
 };

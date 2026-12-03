@@ -2,7 +2,6 @@
 
 #include "log/Logger.h"
 #include "users/UsersHandler.h"
-#include "users/UsersPresenceNotifier.h"
 #include "users/UsersService.h"
 
 // Forward declaration
@@ -26,10 +25,8 @@ private:
     Logger m_usersRepositoryLogger = {};
     Logger m_usersServiceLogger = {};
     Logger m_usersHandlerLogger = {};
-    Logger m_usersPresenceNotifierLogger = {};
     
     // NOTE: Here the service is not a reference because users service is owned by users module (when users module dies, so does users service)
     UsersService m_usersService;
     UsersHandler m_usersHandler;
-    UsersPresenceNotifier m_usersPresenceNotifier;
 };

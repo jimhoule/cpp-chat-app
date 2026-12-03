@@ -13,7 +13,12 @@ constexpr size_t MAX_CONVERSATION_USERS = 9;
 // **********
 // * PUBLIC *
 // **********
-ConversationsService::ConversationsService(std::unique_ptr<IConversationsRepository> conversationsRepository, UsersService& usersService, UuidService& uuidService, Logger& logger)
+ConversationsService::ConversationsService(
+    std::unique_ptr<IConversationsRepository> conversationsRepository,
+    UsersService& usersService,
+    UuidService& uuidService,
+    Logger& logger
+)
     : m_conversationsRepository(std::move(conversationsRepository))
     , m_usersService(usersService)
     , m_uuidService(uuidService)
@@ -115,6 +120,8 @@ ConversationsService::ConversationResult ConversationsService::Open(const OpenCo
     Conversation conversation = {};
     conversation.id = m_uuidService.Generate();
     conversation.createdAt = std::time(0);
+    conversation.users.reserve(normalizedUserIds.size());
+    
     for (const std::string& normalizedUserId : normalizedUserIds)
     {
         ConversationUser conversationUser = {};
@@ -166,6 +173,27 @@ ConversationsService::ConversationResult ConversationsService::OpenForAllUsers(c
     return conversationResult;
 }
 
+ConversationsService::ConversationUserIdsResult ConversationsService::FindAllUserIdsById(const FindAllConversationUserIdsByIdDto& findAllConversationUserIdsByIdDto)
+{
+    ConversationUserIdsResult conversationUserIdsResult = {};
+    
+    // Finds conversation
+    const std::optional<Conversation> conversation = m_conversationsRepository->FindById(findAllConversationUserIdsByIdDto.id);
+    if (!conversation.has_value())
+    {
+        conversationUserIdsResult.code = ConversationsResultCode::UNKNOWN_CONVERSATION;
+        return conversationUserIdsResult;
+    }
+
+    // Collects user ids
+    const std::vector<Conversation> conversations = { conversation.value() };
+    std::unordered_set<std::string> userIds = CollectUserIds(conversations);
+
+    conversationUserIdsResult.data = std::move(userIds);
+
+    return conversationUserIdsResult;
+}
+
 ConversationsService::ConversationsResult ConversationsService::FindAllOpenByUserId(const FindAllOpenConversationsByUserIdDto& findAllOpenConversationsByUserIdDto)
 {
     // Fetches conversations
@@ -178,6 +206,18 @@ ConversationsService::ConversationsResult ConversationsService::FindAllOpenByUse
     conversationsResult.data = std::move(conversationViews);
 
     return conversationsResult;
+}
+
+ConversationsService::ConversationUserIdsResult ConversationsService::FindAllOpenUserIdsByUserId(const FindAllOpenConversationUserIdsByUserIdDto& findAllOpenConversationUserIdsByUserIdDto)
+{
+    // Collects user ids
+    const std::vector<Conversation> conversations = m_conversationsRepository->FindAllOpenByUserId(findAllOpenConversationUserIdsByUserIdDto.userId);
+    std::unordered_set<std::string> userIds = CollectUserIds(conversations);
+
+    ConversationUserIdsResult conversationUserIdsResult = {};
+    conversationUserIdsResult.data = std::move(userIds);
+
+    return conversationUserIdsResult;
 }
 
 ConversationsService::LastReadMessagePositionsResult ConversationsService::FindAllOpenLastReadMessagePositionsByUserId(const FindAllOpenLastReadMessagePositionsByUserIdDto& findAllOpenLastReadMessagePositionsByUserIdDto)
@@ -272,18 +312,8 @@ std::string ConversationsService::ConvertConversationsResultCodeToString(Convers
 // ***********
 // * PRIVATE *
 // ***********
-ConversationsService::UserViewsMap ConversationsService::BuildUserViewsMap(const std::vector<Conversation>& conversations) const
+ConversationsService::UserViewsMap ConversationsService::BuildUserViewsMap(const std::unordered_set<std::string>& userIds) const
 {
-    // Collects user ids of all conversations
-    std::unordered_set<std::string> userIds = {};
-    for (const Conversation& conversation : conversations)
-    {
-        for (const ConversationUser& conversationUser : conversation.users)
-        {
-            userIds.insert(conversationUser.userId);
-        }
-    }
-
     // Fetches all user views in one batch
     UsersService::FindUsersByIdsDto findUsersByIdsDto = {};
     findUsersByIdsDto.ids = userIds;
@@ -297,6 +327,90 @@ ConversationsService::UserViewsMap ConversationsService::BuildUserViewsMap(const
     }
 
     return userViewsMap;
+}
+
+std::unordered_set<std::string> ConversationsService::CollectUserIds(const std::vector<Conversation>& conversations) const
+{
+    // Collects user ids of all conversations
+    std::unordered_set<std::string> userIds = {};
+    for (const Conversation& conversation : conversations)
+    {
+        for (const ConversationUser& conversationUser : conversation.users)
+        {
+            userIds.insert(conversationUser.userId);
+        }
+    }
+
+    return userIds;
+}
+
+std::vector<ConversationView> ConversationsService::ConvertConversationsToConversationViews(const std::vector<Conversation>& conversations) const
+{
+    // Builds user views map
+    const std::unordered_set<std::string> userIds = CollectUserIds(conversations);
+    const UserViewsMap userViewsMap = BuildUserViewsMap(userIds);
+
+    // Builds conversation views
+    std::vector<ConversationView> conversationViews = {};
+    conversationViews.reserve(conversations.size());
+
+    for (const Conversation& conversation : conversations)
+    {
+        ConversationView conversationView = ConvertConversationToConversationView(conversation, userViewsMap);
+        conversationViews.push_back(std::move(conversationView));
+    }
+
+    return conversationViews;
+}
+
+ConversationView ConversationsService::ConvertConversationToConversationView(const Conversation& conversation) const
+{
+    // Builds user views map
+    const std::vector<Conversation> conversations = { conversation };
+    const std::unordered_set<std::string> userIds = CollectUserIds(conversations);
+    const UserViewsMap userViewsMap = BuildUserViewsMap(userIds);
+
+    /**
+     * NOTES:
+     *  - Builds conversation view
+     *  - Not const so the return can move it if the compiler does not construct it
+     *    directly in the caller (NRVO is allowed but not guaranteed)
+     *  - A const local cannot be moved from so that fallback would be a copy
+     */
+    ConversationView conversationView = ConvertConversationToConversationView(conversation, userViewsMap);
+
+    return conversationView;
+}
+
+ConversationView ConversationsService::ConvertConversationToConversationView(const Conversation& conversation, const UserViewsMap& userViewsMap) const
+{
+    // Builds conversation user views
+    std::vector<ConversationUserView> conversationUserViews = {};
+    conversationUserViews.reserve(conversation.users.size());
+
+    for (const ConversationUser& conversationUser : conversation.users)
+    {
+        UserViewsMap::const_iterator userViewsMapIterator = userViewsMap.find(conversationUser.userId);
+        if (userViewsMapIterator == userViewsMap.end())
+        {
+            m_logger.Warning("User " + conversationUser.userId + " of conversation " + conversation.id + " not found, skipped");
+            continue;
+        }
+
+        ConversationUserView conversationUserView = {};
+        conversationUserView.isOpen = conversationUser.isOpen;
+        conversationUserView.user = userViewsMapIterator->second;
+
+        conversationUserViews.push_back(std::move(conversationUserView));
+    }
+
+    // Builds conversation view
+    ConversationView conversationView = {};
+    conversationView.id = conversation.id;
+    conversationView.createdAt = conversation.createdAt;
+    conversationView.users = std::move(conversationUserViews);
+
+    return conversationView;
 }
 
 std::vector<std::string> ConversationsService::NormalizeUserIds(const std::string& initiatorUserId, const std::vector<std::string>& userIds) const
@@ -321,67 +435,4 @@ std::vector<std::string> ConversationsService::NormalizeUserIds(const std::strin
     normalizedUserIds.erase(std::unique(normalizedUserIds.begin(), normalizedUserIds.end()), normalizedUserIds.end());
 
     return normalizedUserIds;
-}
-
-std::vector<ConversationView> ConversationsService::ConvertConversationsToConversationViews(const std::vector<Conversation>& conversations) const
-{
-    // Builds user views map
-    const UserViewsMap userViewsMap = BuildUserViewsMap(conversations);
-
-    // Builds conversation views
-    std::vector<ConversationView> conversationViews = {};
-    for (const Conversation& conversation : conversations)
-    {
-        ConversationView conversationView = ConvertConversationToConversationView(conversation, userViewsMap);
-        conversationViews.push_back(std::move(conversationView));
-    }
-
-    return conversationViews;
-}
-
-ConversationView ConversationsService::ConvertConversationToConversationView(const Conversation& conversation) const
-{
-    // Builds user views map
-    const std::vector<Conversation> conversations = { conversation };
-    const UserViewsMap userViewsMap = BuildUserViewsMap(conversations);
-
-    /**
-     * NOTES:
-     *  - Builds conversation view
-     *  - Not const so the return can move it if the compiler does not construct it
-     *    directly in the caller (NRVO is allowed but not guaranteed)
-     *  - A const local cannot be moved from so that fallback would be a copy
-     */
-    ConversationView conversationView = ConvertConversationToConversationView(conversation, userViewsMap);
-
-    return conversationView;
-}
-
-ConversationView ConversationsService::ConvertConversationToConversationView(const Conversation& conversation, const UserViewsMap& userViewsMap) const
-{
-    // Builds conversation user views
-    std::vector<ConversationUserView> conversationUserViews = {};
-    for (const ConversationUser& conversationUser : conversation.users)
-    {
-        UserViewsMap::const_iterator userViewsMapIterator = userViewsMap.find(conversationUser.userId);
-        if (userViewsMapIterator == userViewsMap.end())
-        {
-            m_logger.Warning("User " + conversationUser.userId + " of conversation " + conversation.id + " not found, skipped");
-            continue;
-        }
-
-        ConversationUserView conversationUserView = {};
-        conversationUserView.isOpen = conversationUser.isOpen;
-        conversationUserView.user = userViewsMapIterator->second;
-
-        conversationUserViews.push_back(std::move(conversationUserView));
-    }
-
-    // Builds conversation view
-    ConversationView conversationView = {};
-    conversationView.id = conversation.id;
-    conversationView.createdAt = conversation.createdAt;
-    conversationView.users = std::move(conversationUserViews);
-
-    return conversationView;
 }

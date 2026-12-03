@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 // Forward declarations
@@ -32,6 +33,7 @@ public:
     };
 
     using ConversationResult = ServiceResult<ConversationsResultCode, std::optional<ConversationView>>;
+    using ConversationUserIdsResult = ServiceResult<ConversationsResultCode, std::unordered_set<std::string>>;
     using ConversationsResult = ServiceResult<ConversationsResultCode, std::vector<ConversationView>>;
     using LastReadMessagePositionResult = ServiceResult<ConversationsResultCode, std::uint64_t>;
     using LastReadMessagePositionsResult = ServiceResult<ConversationsResultCode, IConversationsRepository::LastReadMessagePositionsMap>;
@@ -66,6 +68,11 @@ public:
         std::string userId;
     };
 
+    struct FindAllOpenConversationUserIdsByUserIdDto
+    {
+        std::string userId;
+    };
+
     struct FindAllOpenLastReadMessagePositionsByUserIdDto
     {
         std::string userId;
@@ -83,6 +90,11 @@ public:
         std::vector<std::string> userIds;
     };
 
+    struct FindAllConversationUserIdsByIdDto
+    {
+        std::string id;
+    };
+
     struct FindLastReadMessagePositionByIdDto
     {
         std::string id;
@@ -95,7 +107,12 @@ public:
         std::string userId;
     };
 
-    ConversationsService(std::unique_ptr<IConversationsRepository> conversationsRepository, UsersService& usersService, UuidService& uuidService, Logger& logger);
+    ConversationsService(
+        std::unique_ptr<IConversationsRepository> conversationsRepository,
+        UsersService& usersService,
+        UuidService& uuidService,
+        Logger& logger
+    );
 
     LastReadMessagePositionResult AdvanceLastReadMessagePosition(const AdvanceLastReadMessagePositionDto& advanceLastReadMessagePositionDto);
     ConversationResult Close(const CloseConversationDto& closeConversationDto);
@@ -112,7 +129,16 @@ public:
      *  - Returns conversation with every user open whether or not anything changed
      */
     ConversationResult OpenForAllUsers(const OpenConversationForAllUsersDto& openConversationForAllUsersDto);
+    // NOTE: UNKNOWN_CONVERSATION if the conversation does not exist
+    ConversationUserIdsResult FindAllUserIdsById(const FindAllConversationUserIdsByIdDto& findAllConversationUserIdsByIdDto);
     ConversationsResult FindAllOpenByUserId(const FindAllOpenConversationsByUserIdDto& findAllOpenConversationsByUserIdDto);
+    /**
+     * NOTES:
+     *  - userId is the requester
+     *  - The result is every user of the requester's open conversations
+     *  - Includes the requester and each user once even if they share several conversations
+     */
+    ConversationUserIdsResult FindAllOpenUserIdsByUserId(const FindAllOpenConversationUserIdsByUserIdDto& findAllOpenConversationUserIdsByUserIdDto);
     /**
      * NOTES:
      *  - Returns the user's lastReadMessagePosition for every open conversation
@@ -144,7 +170,8 @@ private:
     // NOTE: Borrowed from the module, which owns it and outlives this service
     Logger& m_logger;
 
-    UserViewsMap BuildUserViewsMap(const std::vector<Conversation>& conversations) const;
+    UserViewsMap BuildUserViewsMap(const std::unordered_set<std::string>& userIds) const;
+    std::unordered_set<std::string> CollectUserIds(const std::vector<Conversation>& conversations) const;
     std::vector<ConversationView> ConvertConversationsToConversationViews(const std::vector<Conversation>& conversations) const;
     ConversationView ConvertConversationToConversationView(const Conversation& conversation) const;
     ConversationView ConvertConversationToConversationView(const Conversation& conversation, const UserViewsMap& userViewsMap) const;

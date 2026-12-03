@@ -1,20 +1,13 @@
 #include "auth/AuthModule.h"
 #include "conversations/ConversationsModule.h"
-#include "deserializer/LoginSocketEventPayloadDeserializer.h"
-#include "deserializer/RegisterSocketEventPayloadDeserializer.h"
 #include "encryption/EncryptionModule.h"
 #include "messages/MessagesModule.h"
 #include "middlewares/HandleErrors.h"
-#include "serializer/LoggedinSocketEventSerializer.h"
-#include "serializer/RegisteredSocketEventSerializer.h"
+#include "presences/PresencesModule.h"
 #include "sessions/SessionsModule.h"
 #include "socket/SocketServer.h"
 #include "users/UsersModule.h"
 #include "uuid/UuidModule.h"
-
-#include <cstdlib>
-#include <iostream>
-#include <string>
 
 int main()
 {
@@ -25,21 +18,22 @@ int main()
 	Logger socketServerLogger("SERVER", "core/src/socket/SocketServer");
 	Logger handleErrorsLogger("ERRORS", "server/src/middlewares/HandleErrors");
 
-	SocketServer server(PORT, socketServerLogger);
-	server.OnError(HandleErrors(server, handleErrorsLogger));
+	SocketServer socketServer(PORT, socketServerLogger);
+	socketServer.OnError(HandleErrors(socketServer, handleErrorsLogger));
 
 	// Modules
 	EncryptionModule encryptionModule;
 	UuidModule uuidModule;
 	SessionsModule sessionsModule(uuidModule.GetService());
-	UsersModule usersModule(server, encryptionModule.GetService(), uuidModule.GetService());
-	AuthModule authModule(server, sessionsModule.GetService(), usersModule.GetService());
-	ConversationsModule conversationsModule(server, usersModule.GetService(), uuidModule.GetService());
-	MessagesModule messagesModule(server, conversationsModule.GetService(), uuidModule.GetService());
+	UsersModule usersModule(socketServer, encryptionModule.GetService(), uuidModule.GetService());
+	AuthModule authModule(socketServer, sessionsModule.GetService(), usersModule.GetService());
+	ConversationsModule conversationsModule(socketServer, usersModule.GetService(), uuidModule.GetService());
+	PresencesModule presencesModule(socketServer, conversationsModule.GetService(), usersModule.GetService());
+	MessagesModule messagesModule(socketServer, conversationsModule.GetService(), uuidModule.GetService());
 
-	server.Init();
-	server.Listen();
-	server.Close();
+	socketServer.Init();
+	socketServer.Listen();
+	socketServer.Close();
 
 	return 0;
 }
