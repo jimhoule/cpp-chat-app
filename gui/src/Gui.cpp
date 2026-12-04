@@ -106,6 +106,24 @@ void Gui::DrawButton(Button& button) const
     }
 }
 
+void Gui::DrawCircle(Circle& circle) const
+{
+    // NOTE: Window draw list draws without moving the cursor and is clipped like the rest od the window
+    ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
+
+    // NOTE: Draw lists use screen coordinates so the window position and its scroll are added to the cursor-style position
+    const ImVec2 windowPosition = ImGui::GetWindowPos();
+
+    const float radius = circle.diameter * 0.5f;
+    const ImU32 color = IM_COL32(circle.color.r, circle.color.g, circle.color.b, circle.color.a);
+    const ImVec2 center = ImVec2(
+        windowPosition.x + circle.position.x - GetScrollPositionX() + radius,
+        windowPosition.y + circle.position.y - GetScrollPositionY() + radius
+    );
+
+    windowDrawList->AddCircleFilled(center, radius, color);
+}
+
 void Gui::DrawContainer(Container& container) const
 {
     ImGuiChildFlags flags = ImGuiChildFlags_AlwaysUseWindowPadding;

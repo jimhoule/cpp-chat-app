@@ -47,6 +47,14 @@ public:
         std::function<void()> OnHover = {};
     };
 
+    struct Circle
+    {
+        // NOTE: Top left of the circle's square in the same coordinates as GetPosition()
+        Vector2 position;
+        float diameter;
+        Rgba color = Rgba(255, 255, 255, 255);
+    };
+
     struct ContainerState
     {
         bool isHovered = false;
@@ -245,6 +253,7 @@ public:
 
     // Elements
     void DrawButton(Button& button) const;
+    void DrawCircle(Circle& circle) const;
     void DrawContainer(Container& container) const;
     void DrawDivider(const Divider& divider) const;
     void DrawDropDownMenu(const DropDownMenu& dropDownMenu) const;
