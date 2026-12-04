@@ -26,9 +26,9 @@ int main()
 	UuidModule uuidModule;
 	SessionsModule sessionsModule(uuidModule.GetService());
 	UsersModule usersModule(socketServer, encryptionModule.GetService(), uuidModule.GetService());
-	AuthModule authModule(socketServer, sessionsModule.GetService(), usersModule.GetService());
 	ConversationsModule conversationsModule(socketServer, usersModule.GetService(), uuidModule.GetService());
 	PresencesModule presencesModule(socketServer, conversationsModule.GetService(), usersModule.GetService());
+	AuthModule authModule(socketServer, presencesModule.GetService(), sessionsModule.GetService(), usersModule.GetService());
 	MessagesModule messagesModule(socketServer, conversationsModule.GetService(), uuidModule.GetService());
 
 	socketServer.Init();

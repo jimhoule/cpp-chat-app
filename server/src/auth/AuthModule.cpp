@@ -6,10 +6,10 @@
 // **********
 // * PUBLIC *
 // **********
-AuthModule::AuthModule(SocketServer& socketServer,  SessionsService& sessionsService, UsersService& usersService)
+AuthModule::AuthModule(SocketServer& socketServer, PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService)
     : m_authServiceLogger("AUTH", "server/src/auth/AuthService")
     , m_authHandlerLogger("AUTH", "server/src/auth/AuthHandler")
-    , m_authService(sessionsService, usersService, m_authServiceLogger)
+    , m_authService(presencesService, sessionsService, usersService, m_authServiceLogger)
     , m_authHandler(socketServer, m_authService, m_authHandlerLogger)
 {
     socketServer.On(

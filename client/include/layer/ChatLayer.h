@@ -27,6 +27,7 @@
 #include "utils/Debouncer.h"
 #include "views/ConversationView.h"
 #include "views/MessageView.h"
+#include "views/PresenceViewStatus.h"
 #include "views/UserView.h"
 
 #include <string>
@@ -107,7 +108,8 @@ private:
     ScrollAnchor m_messagesScrollAnchor = {};
 
     // Presences
-    Presences m_presences = {};
+    // NOTE: Every user except the current one whose presence lives in auth api next to the current user
+    Presences m_otherUsersPresences = {};
 
     // Conversations
     std::vector<ConversationView> m_conversations = {};
@@ -142,9 +144,13 @@ private:
     void FindAllPresences(const std::string& conversationId);
     const UserView* FindConversationUser(const std::string& conversationId, const std::string& userId) const;
     void FindMessagesReadState(const std::string& conversationId);
+    PresenceViewStatus FindPresenceStatusByUserId(const std::string& userId) const;
     bool IsConversationDisplayed(const std::string& conversationId) const;
     void MarkMessagesRead(const std::string& conversationId);
     void Reset();
     void SelectConversation(const std::string& conversationId);
     void UpsertConversation(const ConversationView& upsertedConversation);
+
+    // NOTE: Draws over the bottom right corner of an image (gray if offline or no presence yet)
+    void DrawPresenceDot(const std::string& userId, const Vector2& imagePosition, const Vector2& imageSize);
 };

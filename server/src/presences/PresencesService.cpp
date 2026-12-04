@@ -39,7 +39,6 @@ PresencesService::PresencesResult PresencesService::FindAllByConversationId(cons
 
     // Finds presences
     const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
-
     // Builds presence views
     std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
 
@@ -53,11 +52,15 @@ PresencesService::PresencesResult PresencesService::FindAllOpenByUserId(const Fi
     // Finds user ids of current user's all open conversations
     ConversationsService::FindAllOpenConversationUserIdsByUserIdDto findAllOpenConversationUserIdsByUserIdDto = {};
     findAllOpenConversationUserIdsByUserIdDto.userId = findAllOpenPresencesByUserIdDto.userId;
-    const ConversationsService::ConversationUserIdsResult conversationUserIdsResult = m_conversationsService.FindAllOpenUserIdsByUserId(findAllOpenConversationUserIdsByUserIdDto);
+    ConversationsService::ConversationUserIdsResult conversationUserIdsResult = m_conversationsService.FindAllOpenUserIdsByUserId(findAllOpenConversationUserIdsByUserIdDto);
+
+    // NOTE: The current user's presence comes with the auth responses (like Slack "self") so the set only contains other users
+    std::unordered_set<std::string> userIds = std::move(conversationUserIdsResult.data);
+    userIds.erase(findAllOpenPresencesByUserIdDto.userId);
 
     // Finds presences
-    const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(conversationUserIdsResult.data);
-
+    const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
+    // Builds presence views
     std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
 
     PresencesResult presencesResult = {};
@@ -66,9 +69,22 @@ PresencesService::PresencesResult PresencesService::FindAllOpenByUserId(const Fi
     return presencesResult;
 }
 
+PresencesService::PresenceResult PresencesService::FindByUserId(const FindPresenceByUserIdDto& findPresenceByUserIdDto)
+{
+    // Finds presence
+    const Presence presence = m_presencesRepository->FindByUserId(findPresenceByUserIdDto.userId);
+    // Builds presence view
+    PresenceView presenceView = ConvertPresenceToPresenceView(presence);
+
+    PresenceResult presenceResult = {};
+    presenceResult.data = std::move(presenceView);
+
+    return presenceResult;
+}
+
 PresencesService::PresencesResult PresencesService::FindByUserIds(const FindPresencesByUserIdsDto& findPresencesByUserIdsDto)
 {
-    std::vector<Presence> presences = m_presencesRepository->FindByUserIds(findPresencesByUserIdsDto.userIds);
+    const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(findPresencesByUserIdsDto.userIds);
     std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
 
     PresencesResult presencesResult = {};

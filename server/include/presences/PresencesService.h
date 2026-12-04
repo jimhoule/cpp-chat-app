@@ -26,6 +26,7 @@ public:
     };
 
     using PresenceChangeResult = ServiceResult<PresencesResultCode, IPresencesRepository::PresenceChange>;
+    using PresenceResult = ServiceResult<PresencesResultCode, PresenceView>;
     using PresencesResult = ServiceResult<PresencesResultCode, std::vector<PresenceView>>;
 
     struct FindAllPresencesByConversationIdDto
@@ -35,6 +36,11 @@ public:
     };
 
     struct FindAllOpenPresencesByUserIdDto
+    {
+        std::string userId;
+    };
+
+    struct FindPresenceByUserIdDto
     {
         std::string userId;
     };
@@ -58,6 +64,7 @@ public:
 
     PresencesResult FindAllByConversationId(const FindAllPresencesByConversationIdDto& findAllPresencesByConversationIdDto);
     PresencesResult FindAllOpenByUserId(const FindAllOpenPresencesByUserIdDto& findAllOpenPresencesByUserIdDto);
+    PresenceResult FindByUserId(const FindPresenceByUserIdDto& findPresenceByUserIdDto);
     PresencesResult FindByUserIds(const FindPresencesByUserIdsDto& findPresencesByUserIdsDto);
     PresenceChangeResult MarkOffline(const MarkPresenceOfflineDto& markPresenceOfflineDto);
     PresenceChangeResult MarkOnline(const MarkPresenceOnlineDto& markPresenceOnlineDto);

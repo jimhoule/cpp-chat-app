@@ -126,6 +126,16 @@ const UserView* AuthApi::GetCurrentUser() const
     return &m_currentUser.value();
 }
 
+const PresenceView* AuthApi::GetCurrentUserPresence() const
+{
+    if (!m_currentUserPresence.has_value())
+    {
+        return nullptr;
+    }
+
+    return &m_currentUserPresence.value();
+}
+
 bool AuthApi::HasStoredSession() const
 {
     const std::optional<std::string> sessionId = m_sessionStore.Load();
@@ -144,6 +154,7 @@ void AuthApi::HandleAuthenticated(const SocketClient::EventContext& context)
 
     // Sets current user
     m_currentUser = authenticatedSocketEventPayload.user;
+    m_currentUserPresence = authenticatedSocketEventPayload.presence;
 
     // Sends authenticated event to subsciptions
     const AuthenticatedEvent authenticatedEvent(authenticatedSocketEventPayload.user);
@@ -184,19 +195,21 @@ void AuthApi::HandleLoggedIn(const SocketClient::EventContext& context)
 
     // Sets current user
     m_currentUser = loggedinSocketEventPayload.user;
+    m_currentUserPresence = loggedinSocketEventPayload.presence;
 
     // Sends logged in event to subsciptions
     const LoggedInEvent loggedInEvent(loggedinSocketEventPayload.sessionId);
     m_loggedInSubject.Notify(loggedInEvent);
 }
 
-void AuthApi::HandleLoggedOut(const SocketClient::EventContext& context)
+void AuthApi::HandleLoggedOut(const SocketClient::EventContext&)
 {
     // Removes session id from dedicated store
     m_sessionStore.Clear();
 
     // Removes current user
     m_currentUser.reset();
+    m_currentUserPresence.reset();
 
     // Sends logged out event to subsciptions
     const LoggedOutEvent loggedOutEvent;
@@ -214,6 +227,7 @@ void AuthApi::HandleRegistered(const SocketClient::EventContext& context)
 
     // Sets current user
     m_currentUser = registeredSocketEventPayload.user;
+    m_currentUserPresence = registeredSocketEventPayload.presence;
 
     // Sends registered event to subscriptions
     const RegisteredEvent registeredEvent(registeredSocketEventPayload.sessionId);

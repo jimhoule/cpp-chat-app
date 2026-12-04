@@ -344,7 +344,13 @@ void ChatLayer::OnRender()
                             m_isSettingsDropDownMenuOpen = !m_isSettingsDropDownMenuOpen;
                         };
 
+                        // NOTE: Read before drwaing the image because the presence dot needs its top left corner
+                        const Vector2 currentUserImageButtonPosition = m_gui.GetPosition();
+
                         m_gui.DrawImageButton(currentUserImageButton);
+
+                        // CURRENT USER PRESENCE DOT
+                        DrawPresenceDot(m_authApi.GetCurrentUser()->id, currentUserImageButtonPosition, currentUserImage.size);
 
                         // Closes setting drop down menu if a modal is open
                         if (m_gui.AreAnyModalsOpen())
@@ -484,6 +490,10 @@ void ChatLayer::OnRender()
                             conversationImage.textureId = m_blankImageTexture.GetId();
                             conversationImage.size = Vector2(conversationContainerAvailableSpace.y, conversationContainerAvailableSpace.y);
                             conversationImage.cornerRounding = 10.0f;
+
+                            // NOTE: Read before drwaing the image because the presence dot needs its top left corner
+                            const Vector2 conversationImageButtonPosition = m_gui.GetPosition();
+
                             m_gui.DrawImage(conversationImage);
 
                             // CONVERSATION TEXT
@@ -497,25 +507,33 @@ void ChatLayer::OnRender()
                                 conversationText.weight = Gui::FontWeight::BOLD;
                             }
 
-                            // Selects name of first user that is not the current user
-                            const std::string& currentUserId = m_authApi.GetCurrentUser()->id;
-                            for (const ConversationUserView& conversationUserView : conversation.users)
+                            /**
+                             * NOTES:
+                             *  - Selects first user that is not the current user
+                             *  - Starts with the current user so a conversation with oneself fallsback to it
+                             */
+                            const UserView* displayedConversationUser = m_authApi.GetCurrentUser();
+                            for (const ConversationUserView& conversationUser : conversation.users)
                             {
-                                if (conversationUserView.user.id != currentUserId)
+                                if (conversationUser.user.id != displayedConversationUser->id)
                                 {
-                                    conversationText.value = conversationUserView.user.firstName;
+                                    displayedConversationUser = &conversationUser.user;
                                     break;
                                 }
                             }
 
-                            /**
-                             * NOTES:
-                             *  - Falls back to current user for a conversation with oneself
-                             *  - If conversation text is empty, it means it is a self conversation
-                             */
-                            if (conversationText.value.empty())
+                            conversationText.value = displayedConversationUser->firstName;
+
+                            const bool isSelfConversation = displayedConversationUser == m_authApi.GetCurrentUser();
+                            if (isSelfConversation)
                             {
-                                conversationText.value = m_authApi.GetCurrentUser()->firstName + " (you)";
+                                conversationText.value += " (you)";
+                            }
+
+                            if (conversation.users.size() <= 2)
+                            {
+                                // CONVERSATION PRESENCE DOT
+                                DrawPresenceDot(displayedConversationUser->id, conversationImageButtonPosition, conversationImage.size);
                             }
 
                             m_gui.SetPositionX(conversationImage.size.x + 10.0f);
@@ -899,12 +917,12 @@ void ChatLayer::OnUpdate()
 // ***********
 void ChatLayer::HandleAllPresencesFound(const AllPresencesFoundEvent& allPresencesFoundEvent)
 {
-    m_presences.Set(allPresencesFoundEvent.presences);
+    m_otherUsersPresences.Set(allPresencesFoundEvent.presences);
 }
 
 void ChatLayer::HandleAllOpenPresencesFound(const AllOpenPresencesFoundEvent& allOpenPresencesFoundEvent)
 {
-    m_presences.SetAll(allOpenPresencesFoundEvent.presences);
+    m_otherUsersPresences.SetAll(allOpenPresencesFoundEvent.presences);
 }
 
 void ChatLayer::HandleAllOpenConversationsFound(const AllOpenConversationsFoundEvent& allOpenConversationsFoundEvent)
@@ -1072,7 +1090,7 @@ void ChatLayer::HandleUserOffline(const UserOfflineEvent& userOfflineEvent)
     PresenceView presence = {};
     presence.status = PresenceViewStatus::OFFLINE;
     presence.userId = userOfflineEvent.id;
-    m_presences.Set(presence);
+    m_otherUsersPresences.Set(presence);
 }
 
 void ChatLayer::HandleUserOnline(const UserOnlineEvent& userOnlineEvent)
@@ -1080,7 +1098,7 @@ void ChatLayer::HandleUserOnline(const UserOnlineEvent& userOnlineEvent)
     PresenceView presence = {};
     presence.status = PresenceViewStatus::ONLINE;
     presence.userId = userOnlineEvent.user.id;
-    m_presences.Set(presence);
+    m_otherUsersPresences.Set(presence);
 }
 
 void ChatLayer::HandleUsersSearched(const UsersSearchedEvent& usersSearchedEvent)
@@ -1163,6 +1181,25 @@ void ChatLayer::FindMessagesReadState(const std::string& conversationId)
     m_messagesApi.FindReadState(findMessagesReadStateParams);
 }
 
+PresenceViewStatus ChatLayer::FindPresenceStatusByUserId(const std::string& userId) const
+{
+    const UserView* currentUser = m_authApi.GetCurrentUser();
+    const bool isCurrentUser = currentUser != nullptr && currentUser->id == userId;
+
+    // NOTE: Current user presence lives in auth api and everyone else presence in m_otherUsersPresences
+    const PresenceView* presence = isCurrentUser
+        ? m_authApi.GetCurrentUserPresence()
+        : m_otherUsersPresences.Find(userId);
+
+    // NOTE: No presence yet
+    if (presence == nullptr)
+    {
+        return PresenceViewStatus::OFFLINE;
+    }
+
+    return presence->status;
+}
+
 bool ChatLayer::IsConversationDisplayed(const std::string& conversationId) const
 {
     const bool hasMessageHistory = m_messageHistories.Has(conversationId);
@@ -1204,7 +1241,7 @@ void ChatLayer::Reset()
     m_messagesScrollAnchor.Reset();
 
     // Presences
-    m_presences.Clear();
+    m_otherUsersPresences.Clear();
 
     // Conversations
     m_conversations.clear();
@@ -1261,4 +1298,23 @@ void ChatLayer::UpsertConversation(const ConversationView& upsertedConversation)
     }
 
     m_conversations.push_back(upsertedConversation);
+}
+
+void ChatLayer::DrawPresenceDot(const std::string& userId, const Vector2& imagePosition, const Vector2& imageSize)
+{
+    Gui::Circle presenceDotCircle = {};
+    presenceDotCircle.diameter = std::floor(imageSize.y * 0.3f);
+    presenceDotCircle.color = Rgba(128, 128, 128, 255);
+
+    const PresenceViewStatus presenceStatus = FindPresenceStatusByUserId(userId);
+    if (presenceStatus == PresenceViewStatus::ONLINE)
+    {
+        presenceDotCircle.color = Rgba(46, 182, 125, 255);
+    }
+
+    // NOTE: Inside the bottom right corner of the image
+    const Vector2 presenceDotCircleSize = Vector2(presenceDotCircle.diameter, presenceDotCircle.diameter);
+    presenceDotCircle.position = imagePosition + imageSize - presenceDotCircleSize;
+
+    m_gui.DrawCircle(presenceDotCircle);
 }

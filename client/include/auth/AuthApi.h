@@ -16,6 +16,7 @@
 #include "serializer/LogoutSocketEventSerializer.h"
 #include "serializer/RegisterSocketEventSerializer.h"
 #include "socket/SocketClient.h"
+#include "views/PresenceView.h"
 #include "views/UserView.h"
 
 #include <optional>
@@ -58,6 +59,8 @@ public:
     void Logout();
     void Register(const RegisterParams& registerParams);
     const UserView* GetCurrentUser() const;
+    // NOTE: nullptr if not logged in
+    const PresenceView* GetCurrentUserPresence() const;
     bool HasStoredSession() const;
 
 private:
@@ -85,6 +88,7 @@ private:
     SessionStore& m_sessionStore;
 
     std::optional<UserView> m_currentUser = std::nullopt;
+    std::optional<PresenceView> m_currentUserPresence = std::nullopt;
 
     Logger& m_logger;
 

@@ -11,6 +11,9 @@
 #include "serializer/RegisteredSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
 #include "socket/SocketServer.h"
+#include "views/PresenceView.h"
+
+#include <string>
 
 // Forward declarations
 class Logger;
@@ -46,4 +49,6 @@ private:
     RegisterSocketEventPayloadDeserializer m_registerSocketEventPayloadDeserializer = {};
 
     SocketErrorCode ConvertAuthResultCodeToSocketErrorCode(AuthService::AuthResultCode authResultCode);
+    // NOTE: Must be called after binding because binding is what marks the user online
+    PresenceView FindSelfPresenceByUserId(const std::string& userId);
 };

@@ -12,6 +12,21 @@ PresencesInMemoryRepository::PresencesInMemoryRepository(Logger& logger)
     : m_logger(logger)
 {}
 
+Presence PresencesInMemoryRepository::FindByUserId(const std::string& userId) const
+{
+    Presence presence = {};
+    presence.userId = userId;
+    presence.status = PresenceStatus::OFFLINE;
+
+    std::unordered_set<std::string>::const_iterator onlineUserIdsIterator = m_onlineUserIds.find(userId);
+    if (onlineUserIdsIterator != m_onlineUserIds.cend())
+    {
+        presence.status = PresenceStatus::ONLINE;
+    }
+
+    return presence;
+}
+
 std::vector<Presence> PresencesInMemoryRepository::FindByUserIds(const std::unordered_set<std::string>& userIds) const
 {
     /**

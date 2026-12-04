@@ -14,7 +14,8 @@ class PresencesInMemoryRepository : public IPresencesRepository
 {
 public:
     PresencesInMemoryRepository(Logger& logger);
-                                
+               
+    Presence FindByUserId(const std::string& userId) const override;
     std::vector<Presence> FindByUserIds(const std::unordered_set<std::string>& userIds) const override;                                    
     PresenceChange MarkOffline(const std::string& userId) override;
     PresenceChange MarkOnline(const std::string& userId) override;          

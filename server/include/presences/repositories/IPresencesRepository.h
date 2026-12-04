@@ -25,6 +25,8 @@ public:
     IPresencesRepository(const IPresencesRepository&) = delete;
     IPresencesRepository& operator=(const IPresencesRepository&) = delete;
 
+    // NOTE: Always returns a presence (OFFLINE when the user has no record)
+    virtual Presence FindByUserId(const std::string& userId) const = 0;
     virtual std::vector<Presence> FindByUserIds(const std::unordered_set<std::string>& userIds) const = 0;
     virtual PresenceChange MarkOffline(const std::string& userId) = 0;
     virtual PresenceChange MarkOnline(const std::string& userId) = 0;

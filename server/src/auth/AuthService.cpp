@@ -7,8 +7,9 @@
 // **********
 // * PUBLIC *
 // **********
-AuthService::AuthService(SessionsService& sessionsService, UsersService& usersService, Logger& logger)
-    : m_sessionsService(sessionsService)
+AuthService::AuthService(PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService, Logger& logger)
+    : m_presencesService(presencesService)
+    , m_sessionsService(sessionsService)
     , m_usersService(usersService)
     , m_logger(logger)
 {}
@@ -59,6 +60,18 @@ AuthService::AuthResult AuthService::Authenticate(const AuthenticateDto& authent
     authResult.data.user = std::move(userResult.data.value());
 
     return authResult;
+}
+
+AuthService::AuthPresenceResult AuthService::FindSelfPresenceByUserId(const FindSelfPresenceByUserIdDto& findSelfPresenceByUserIdDto)
+{
+    PresencesService::FindPresenceByUserIdDto findPresenceByUserIdDto = {};
+    findPresenceByUserIdDto.userId = findSelfPresenceByUserIdDto.userId;
+    PresencesService::PresenceResult presenceResult = m_presencesService.FindByUserId(findPresenceByUserIdDto);
+
+    AuthPresenceResult authPresenceResult = {};
+    authPresenceResult.data = std::move(presenceResult.data);
+
+    return authPresenceResult;
 }
 
 AuthService::AuthResult AuthService::Login(const LoginDto& loginDto)

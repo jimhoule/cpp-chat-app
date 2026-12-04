@@ -5,6 +5,8 @@
 #include "exceptions/ExpectedException.h"
 #include "socket/SocketErrorCode.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -30,16 +32,21 @@ void AuthHandler::HandleAuthenticate(const SocketServer::EventContext& context)
         throw ExpectedException(socketErrorCode, "Authentication failed, " + authResultCodeString);
     }
 
+    const UserView& user = authResult.data.user;
+
+    // Binds user to server before building the response because binding is what marks the user online
+    m_socketServer.BindConnectionUser(context.clientSocket, user.id);
+
+    // Finds current user presence
+    const PresenceView presence = FindSelfPresenceByUserId(user.id);
+
     // Serializes authenticated socket event
-    const AuthenticatedSocketEventPayload authenticatedSocketEventPayload(authResult.data.user);
+    const AuthenticatedSocketEventPayload authenticatedSocketEventPayload(user, presence);
     const AuthenticatedSocketEvent authenticatedSocketEvent(authenticatedSocketEventPayload);
     const std::string serializedAuthenticatedSocketEvent = m_authenticatedSocketEventSerializer.Serialize(authenticatedSocketEvent);
 
     // Sends authenticated socket event
     m_socketServer.SendTo(context.clientSocket, serializedAuthenticatedSocketEvent);
-
-    // Binds user to server
-    m_socketServer.BindConnectionUser(context.clientSocket, authResult.data.user.id);
 }
 
 void AuthHandler::HandleLogin(const SocketServer::EventContext& context)
@@ -59,16 +66,21 @@ void AuthHandler::HandleLogin(const SocketServer::EventContext& context)
         throw ExpectedException(socketErrorCode, "Login failed for email " + loginDto.email + ", " + authResultCodeString);
     }
 
+    const UserView& user = authResult.data.user;
+
+    // Binds user to server before building the response because binding is what marks the user online
+    m_socketServer.BindConnectionUser(context.clientSocket, user.id);
+
+    // Finds current user presence
+    const PresenceView presence = FindSelfPresenceByUserId(user.id);
+
     // Serializes logged in socket event
-    const LoggedinSocketEventPayload loggedinSocketEventPayload(authResult.data.sessionId, authResult.data.user);
+    const LoggedinSocketEventPayload loggedinSocketEventPayload(authResult.data.sessionId, user, presence);
     const LoggedinSocketEvent loggedinSocketEvent(loggedinSocketEventPayload);
     const std::string serializedLoggedinSocketEvent = m_loggedinSocketEventSerializer.Serialize(loggedinSocketEvent);
 
     // Sends logged in socket event
     m_socketServer.SendTo(context.clientSocket, serializedLoggedinSocketEvent);
-
-    // Binds user to server
-    m_socketServer.BindConnectionUser(context.clientSocket, authResult.data.user.id);
 }
 
 void AuthHandler::HandleLogout(const SocketServer::EventContext& context)
@@ -122,16 +134,21 @@ void AuthHandler::HandleRegister(const SocketServer::EventContext& context)
         );
     }
 
+    const UserView& user = authResult.data.user;
+
+    // Binds user to server before building the response because binding is what marks the user online
+    m_socketServer.BindConnectionUser(context.clientSocket, user.id);
+
+    // Finds current user presence
+    const PresenceView presence = FindSelfPresenceByUserId(user.id);
+
     // Serializes registered socket event
-    const RegisteredSocketEventPayload registeredSocketEventPayload(authResult.data.sessionId, authResult.data.user);
+    const RegisteredSocketEventPayload registeredSocketEventPayload(authResult.data.sessionId, user, presence);
     const RegisteredSocketEvent registeredSocketEvent(registeredSocketEventPayload);
     const std::string serializedRegisteredSocketEvent = m_registeredSocketEventSerializer.Serialize(registeredSocketEvent);
 
     // Sends registered socket event
     m_socketServer.SendTo(context.clientSocket, serializedRegisteredSocketEvent);
-
-    // Binds user to server
-    m_socketServer.BindConnectionUser(context.clientSocket, authResult.data.user.id);
 }
 
 // ***********
@@ -161,4 +178,13 @@ SocketErrorCode AuthHandler::ConvertAuthResultCodeToSocketErrorCode(AuthService:
         default:
             return SocketErrorCode::INTERNAL;
     }
+}
+
+PresenceView AuthHandler::FindSelfPresenceByUserId(const std::string& userId)
+{
+    AuthService::FindSelfPresenceByUserIdDto findSelfPresenceByUserIdDto = {};
+    findSelfPresenceByUserIdDto.userId = userId;
+    AuthService::AuthPresenceResult authPresenceResult = m_authService.FindSelfPresenceByUserId(findSelfPresenceByUserIdDto);
+
+    return std::move(authPresenceResult.data);
 }

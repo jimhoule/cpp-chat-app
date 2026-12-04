@@ -1,8 +1,10 @@
 #pragma once
 
+#include "presences/PresencesService.h"
 #include "results/ServiceResult.h"
 #include "sessions/SessionsService.h"
 #include "users/UsersService.h"
+#include "views/PresenceView.h"
 #include "views/UserView.h"
 
 // Forward declarations
@@ -27,11 +29,18 @@ public:
         std::string sessionId = "";
         UserView user = {};
     };
+
     using AuthResult = ServiceResult<AuthResultCode, Auth>;
+    using AuthPresenceResult = ServiceResult<AuthResultCode, PresenceView>;
 
      struct AuthenticateDto
     {
         std::string sessionId;
+    };
+
+    struct FindSelfPresenceByUserIdDto
+    {
+        std::string userId;
     };
 
     struct LoginDto
@@ -54,9 +63,15 @@ public:
         std::string password;
     };
 
-    AuthService(SessionsService& sessionsService, UsersService& usersService, Logger& logger);
+    AuthService(PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService, Logger& logger);
 
     AuthResult Authenticate(const AuthenticateDto& authenticateDto);
+    /**
+     * NOTES:
+     *  - The current user's presence for the auth responses (like Slack "self")
+     *  - Called by the handler after binding is what marks the user online
+     */
+    AuthPresenceResult FindSelfPresenceByUserId(const FindSelfPresenceByUserIdDto& findSelfPresenceByUserIdDto);
     AuthResult Login(const LoginDto& loginDto);
     AuthResult Logout(const LogoutDto& logoutDto);
     AuthResult Register(const RegisterDto& registerDto);
@@ -64,6 +79,7 @@ public:
 
 private:
     // NOTE: Here services must be a references because they are "borrowed" from other modules
+    PresencesService& m_presencesService;
     SessionsService& m_sessionsService;
     UsersService& m_usersService;
 
