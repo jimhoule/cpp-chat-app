@@ -6,13 +6,13 @@
 
 // Forward declarations
 class ConversationsService;
-class SocketServer;
+class TcpServer;
 class UuidService;
 
 class MessagesModule
 {
 public:
-    MessagesModule(SocketServer& socketServer, ConversationsService& conversationsService,  UuidService& uuidService);
+    MessagesModule(TcpServer& tcpServer, ConversationsService& conversationsService,  UuidService& uuidService);
 
     // Deletes move constructor and assign operator
     MessagesModule(const MessagesModule&) = delete;

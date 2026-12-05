@@ -2,39 +2,39 @@
 
 #include "conversations/repositories/ConversationsInMemoryRepository.h"
 #include "middlewares/RequireAuthentication.h"
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 
 // **********
 // * PUBLIC *
 // **********
-ConversationsModule::ConversationsModule(SocketServer& socketServer, UsersService& usersService, UuidService& uuidService)
+ConversationsModule::ConversationsModule(TcpServer& tcpServer, UsersService& usersService, UuidService& uuidService)
     : m_conversationsRepositoryLogger("CONVERSATIONS", "server/src/conversations/repositories/ConversationsInMemoryRepository")
     , m_conversationsServiceLogger("CONVERSATIONS", "server/src/conversations/ConversationsService")
     , m_conversationsHandlerLogger("CONVERSATIONS", "server/src/conversations/ConversationsHandler")
     , m_conversationsService(std::make_unique<ConversationsInMemoryRepository>(m_conversationsRepositoryLogger), usersService, uuidService, m_conversationsServiceLogger)
-    , m_conversationsHandler(socketServer, m_conversationsService, m_conversationsHandlerLogger)
+    , m_conversationsHandler(tcpServer, m_conversationsService, m_conversationsHandlerLogger)
 {
-    socketServer.On(
+    tcpServer.On(
         SocketEventName::CLOSE_CONVERSATION,
-        { RequireAuthentication(socketServer) },
+        { RequireAuthentication(tcpServer) },
         m_conversationsHandler,
         &ConversationsHandler::HandleCloseConversation
     );
-    socketServer.On(
+    tcpServer.On(
         SocketEventName::FIND_ALL_OPEN_CONVERSATIONS_BY_USER_ID,
-        { RequireAuthentication(socketServer) },
+        { RequireAuthentication(tcpServer) },
         m_conversationsHandler,
         &ConversationsHandler::HandleFindAllOpenConversationsByUserId
     );
-    socketServer.On(
+    tcpServer.On(
         SocketEventName::FIND_CONVERSATION_BY_USER_IDS,
-        { RequireAuthentication(socketServer) },
+        { RequireAuthentication(tcpServer) },
         m_conversationsHandler,
         &ConversationsHandler::HandleFindConversationByUserIds
     );
-    socketServer.On(
+    tcpServer.On(
         SocketEventName::OPEN_CONVERSATION,
-        { RequireAuthentication(socketServer) },
+        { RequireAuthentication(tcpServer) },
         m_conversationsHandler,
         &ConversationsHandler::HandleOpenConversation
     );

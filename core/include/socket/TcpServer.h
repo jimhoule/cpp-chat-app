@@ -16,7 +16,7 @@
 // Forward declarations
 class Logger;
 
-class SocketServer
+class TcpServer
 {
 public:
     struct EventContext
@@ -57,7 +57,7 @@ public:
     template<typename TOwner>
     using UserUnboundListenerMethod = void (TOwner::*)(const UserUnboundContext&);
 
-    SocketServer(unsigned int port, Logger& logger);
+    TcpServer(unsigned int port, Logger& logger);
 
     void BindConnectionUser(int clientSocket, const std::string& userId);
     void Close();

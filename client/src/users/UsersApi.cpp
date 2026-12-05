@@ -3,16 +3,16 @@
 // **********
 // * PUBLIC *
 // **********
-UsersApi::UsersApi(SocketClient& socketClient, Logger& logger)
-    : m_socketClient(socketClient)
+UsersApi::UsersApi(TcpClient& tcpClient, Logger& logger)
+    : m_tcpClient(tcpClient)
     , m_logger(logger)
 {
-    m_socketClient.On(SocketEventName::USERS_SEARCHED, this, &UsersApi::HandleUsersSearched);
+    m_tcpClient.On(SocketEventName::USERS_SEARCHED, this, &UsersApi::HandleUsersSearched);
 }
 
 UsersApi::~UsersApi()
 {
-    m_socketClient.Off(SocketEventName::USERS_SEARCHED, this);
+    m_tcpClient.Off(SocketEventName::USERS_SEARCHED, this);
 }
 
 IObservable<UsersSearchedEvent>& UsersApi::GetUsersSearchedSubject()
@@ -28,13 +28,13 @@ void UsersApi::Search(const SearchUsersParams& searchUsersParams)
     const std::string serializedSearchUsersSocketEvent = m_searchUsersSocketEventSerializer.Serialize(searchUsersSocketEvent);
 
     // Sends search users socket event
-    m_socketClient.Send(serializedSearchUsersSocketEvent);
+    m_tcpClient.Send(serializedSearchUsersSocketEvent);
 }
 
 // ***********
 // * PRIVATE *
 // ***********
-void UsersApi::HandleUsersSearched(const SocketClient::EventContext& context)
+void UsersApi::HandleUsersSearched(const TcpClient::EventContext& context)
 {
     // Gets users searched socket event payload
     const UsersSearchedSocketEventPayload usersSearchedSocketEventPayload = m_usersSearchedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);

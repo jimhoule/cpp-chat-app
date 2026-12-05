@@ -7,13 +7,13 @@
 // **********
 // * PUBLIC *
 // **********
-MessagesHandler::MessagesHandler(SocketServer& socketServer, MessagesService& messagesService, Logger& logger)
-    : m_socketServer(socketServer)
+MessagesHandler::MessagesHandler(TcpServer& tcpServer, MessagesService& messagesService, Logger& logger)
+    : m_tcpServer(tcpServer)
     , m_messagesService(messagesService)
     , m_logger(logger)
 {}
 
-void MessagesHandler::HandleCreateMessage(const SocketServer::EventContext& context)
+void MessagesHandler::HandleCreateMessage(const TcpServer::EventContext& context)
 {
     // Gets create message socket event payload
     const CreateMessageSocketEventPayload createMessageSocketEventPayload = m_createMessageSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -44,7 +44,7 @@ void MessagesHandler::HandleCreateMessage(const SocketServer::EventContext& cont
     // Sends conversation reopened socket event (Sends before message so the client of a user who closed the conversation knows it when the message arrives)
     for (const std::string& reopenedUserId : createMessageData.reopenedUserIds)
     {
-        m_socketServer.SendTo(reopenedUserId, serializedConversationReopenedSocketEvent);
+        m_tcpServer.SendTo(reopenedUserId, serializedConversationReopenedSocketEvent);
     }
     
     // Serializes message created socket event
@@ -55,11 +55,11 @@ void MessagesHandler::HandleCreateMessage(const SocketServer::EventContext& cont
     // Sends message created socket event (Sends to all users including the sender for their other devices)
     for (const ConversationUserView& conversationUser : createMessageData.conversation.users)
     {
-        m_socketServer.SendTo(conversationUser.user.id, serializedMessageCreatedSocketEvent);
+        m_tcpServer.SendTo(conversationUser.user.id, serializedMessageCreatedSocketEvent);
     }
 }
 
-void MessagesHandler::HandleFindAllOpenMessagesReadStatesByUserId(const SocketServer::EventContext& context)
+void MessagesHandler::HandleFindAllOpenMessagesReadStatesByUserId(const TcpServer::EventContext& context)
 {
     // Fetches all open messages read states
     MessagesService::FindAllOpenMessagesReadStatesByUserIdDto findAllOpenMessagesReadStatesByUserIdDto = {};
@@ -81,10 +81,10 @@ void MessagesHandler::HandleFindAllOpenMessagesReadStatesByUserId(const SocketSe
     const std::string serializedAllOpenMessagesReadStatesFoundByUserIdSocketEvent = m_allOpenMessagesReadStatesFoundByUserIdSocketEventSerializer.Serialize(allOpenMessagesReadStatesFoundByUserIdSocketEvent);
 
     // Sends serialized all open messages read states found by user id socket event
-    m_socketServer.SendTo(context.clientSocket, serializedAllOpenMessagesReadStatesFoundByUserIdSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedAllOpenMessagesReadStatesFoundByUserIdSocketEvent);
 }
 
-void MessagesHandler::HandleFindMessagesPageByConversationId(const SocketServer::EventContext& context)
+void MessagesHandler::HandleFindMessagesPageByConversationId(const TcpServer::EventContext& context)
 {
     // Gets find messages page by conversation id socket event payload
     const FindMessagesPageByConversationIdSocketEventPayload findMessagesPageByConversationIdSocketEventPayload = m_findMessagesPageByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -114,10 +114,10 @@ void MessagesHandler::HandleFindMessagesPageByConversationId(const SocketServer:
     const std::string serializedMessagesPageFoundByConversationIdSocketEvent = m_messagesPageFoundByConversationIdSocketEventSerializer.Serialize(messagesPageFoundByConversationIdSocketEvent);
 
     // Sends messages page found by conversation id socket event
-    m_socketServer.SendTo(context.clientSocket, serializedMessagesPageFoundByConversationIdSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedMessagesPageFoundByConversationIdSocketEvent);
 }
 
-void MessagesHandler::HandleFindMessagesReadStateByConversationId(const SocketServer::EventContext& context)
+void MessagesHandler::HandleFindMessagesReadStateByConversationId(const TcpServer::EventContext& context)
 {
     // Gets find messages read state by conversation id socket event payload
     const FindMessagesReadStateByConversationIdSocketEventPayload findMessagesReadStateByConversationIdSocketEventPayload = m_findMessagesReadStateByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -143,10 +143,10 @@ void MessagesHandler::HandleFindMessagesReadStateByConversationId(const SocketSe
     const std::string serializedMessagesReadStateFoundByConversationIdSocketEvent = m_messagesReadStateFoundByConversationIdSocketEventSerializer.Serialize(messagesReadStateFoundByConversationIdSocketEvent);
 
     // Sends messages read state found by conversation id socket event
-    m_socketServer.SendTo(context.clientSocket, serializedMessagesReadStateFoundByConversationIdSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedMessagesReadStateFoundByConversationIdSocketEvent);
 }
 
-void MessagesHandler::HandleMarkMessagesRead(const SocketServer::EventContext& context)
+void MessagesHandler::HandleMarkMessagesRead(const TcpServer::EventContext& context)
 {
     // Gets mark messages read socket event payload
     const MarkMessagesReadSocketEventPayload markMessagesReadSocketEventPayload = m_markMessagesReadSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -177,7 +177,7 @@ void MessagesHandler::HandleMarkMessagesRead(const SocketServer::EventContext& c
      *  - Sends messages marked read socket event 
      *  - Sends to all sockets of the user so their devices update their badge too
      */
-    m_socketServer.SendTo(*context.userId, serializedMessagesMarkedReadSocketEvent);
+    m_tcpServer.SendTo(*context.userId, serializedMessagesMarkedReadSocketEvent);
 }
 
 // ***********

@@ -6,13 +6,13 @@
 
 // Forward declaration
 class EncryptionService;
-class SocketServer;
+class TcpServer;
 class UuidService;
 
 class UsersModule
 {
 public:
-    UsersModule(SocketServer& socketServer, EncryptionService& encryptionService, UuidService& uuidService);
+    UsersModule(TcpServer& tcpServer, EncryptionService& encryptionService, UuidService& uuidService);
 
     UsersService& GetService();
 

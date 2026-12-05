@@ -12,7 +12,7 @@
 // Forward declarations
 class Logger;
 
-class SocketClient
+class TcpClient
 {
 public:
 struct EventContext
@@ -25,7 +25,7 @@ struct EventContext
     using EventHandlerMethod = void (TOwner::*)(const EventContext&);
     using EventHandlerOwner = const void*;
 
-    SocketClient(Logger& logger);
+    TcpClient(Logger& logger);
 
     void Close();
     void Connect(int serverPort, const std::string &serverIpAddress);

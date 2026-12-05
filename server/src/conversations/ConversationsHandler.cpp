@@ -5,13 +5,13 @@
 // **********
 // * PUBLIC *
 // **********
-ConversationsHandler::ConversationsHandler(SocketServer& socketServer, ConversationsService& conversationsService, Logger& logger)
-    : m_socketServer(socketServer)
+ConversationsHandler::ConversationsHandler(TcpServer& tcpServer, ConversationsService& conversationsService, Logger& logger)
+    : m_tcpServer(tcpServer)
     , m_conversationsService(conversationsService)
     , m_logger(logger)
 {}
 
-void ConversationsHandler::HandleCloseConversation(const SocketServer::EventContext& context)
+void ConversationsHandler::HandleCloseConversation(const TcpServer::EventContext& context)
 {
     const CloseConversationSocketEventPayload closeConversationSocketEventPayload = m_closeConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
@@ -34,10 +34,10 @@ void ConversationsHandler::HandleCloseConversation(const SocketServer::EventCont
     const ConversationClosedSocketEvent conversationClosedSocketEvent(conversationClosedSocketEventPayload);
     const std::string serializedConversationClosedSocketEvent = m_conversationClosedSocketEventSerializer.Serialize(conversationClosedSocketEvent);
 
-    m_socketServer.SendTo(context.clientSocket, serializedConversationClosedSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedConversationClosedSocketEvent);
 }
 
-void ConversationsHandler::HandleFindAllOpenConversationsByUserId(const SocketServer::EventContext& context)
+void ConversationsHandler::HandleFindAllOpenConversationsByUserId(const TcpServer::EventContext& context)
 {
     // NOTE: The user id comes from the authenticated context, never from the payload
     ConversationsService::FindAllOpenConversationsByUserIdDto findAllOpenConversationsByUserIdDto = {};
@@ -57,10 +57,10 @@ void ConversationsHandler::HandleFindAllOpenConversationsByUserId(const SocketSe
     const AllOpenConversationsFoundByUserIdSocketEvent allOpenConversationsFoundByUserIdSocketEvent(allOpenConversationsFoundByUserIdSocketEventPayload);
     const std::string serializedOpenConversationsFoundSocketEvent = m_allOpenConversationsFoundByUserIdSocketEventSerializer.Serialize(allOpenConversationsFoundByUserIdSocketEvent);
 
-    m_socketServer.SendTo(context.clientSocket, serializedOpenConversationsFoundSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedOpenConversationsFoundSocketEvent);
 }
 
-void ConversationsHandler::HandleFindConversationByUserIds(const SocketServer::EventContext& context)
+void ConversationsHandler::HandleFindConversationByUserIds(const TcpServer::EventContext& context)
 {
     const FindConversationByUserIdsSocketEventPayload findConversationByUserIdsSocketEventPayload = m_findConversationByUserIdsSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
@@ -84,10 +84,10 @@ void ConversationsHandler::HandleFindConversationByUserIds(const SocketServer::E
     const ConversationFoundByUserIdsSocketEvent conversationFoundByUserIdsSocketEvent(conversationFoundByUserIdsSocketEventPayload);
     const std::string serializedConversationFoundByUserIdsSocketEvent = m_conversationFoundByUserIdsSocketEventSerializer.Serialize(conversationFoundByUserIdsSocketEvent);
 
-    m_socketServer.SendTo(context.clientSocket, serializedConversationFoundByUserIdsSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedConversationFoundByUserIdsSocketEvent);
 }
 
-void ConversationsHandler::HandleOpenConversation(const SocketServer::EventContext& context)
+void ConversationsHandler::HandleOpenConversation(const TcpServer::EventContext& context)
 {
     const OpenConversationSocketEventPayload openConversationSocketEventPayload = m_openConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
@@ -110,7 +110,7 @@ void ConversationsHandler::HandleOpenConversation(const SocketServer::EventConte
     const ConversationOpenedSocketEvent conversationOpendSocketEvent(conversationOpenedSocketEventPayload);
     const std::string serializedConversationOpenedSocketEvent = m_conversationOpenedSocketEventSerializer.Serialize(conversationOpendSocketEvent);
 
-    m_socketServer.SendTo(context.clientSocket, serializedConversationOpenedSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedConversationOpenedSocketEvent);
 }
 
 // ***********

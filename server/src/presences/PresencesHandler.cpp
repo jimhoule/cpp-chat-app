@@ -5,13 +5,13 @@
 // **********
 // * PUBLIC *
 // **********
-PresencesHandler::PresencesHandler(SocketServer& socketServer, PresencesService& presencesService, Logger& logger)
-    : m_socketServer(socketServer)
+PresencesHandler::PresencesHandler(TcpServer& tcpServer, PresencesService& presencesService, Logger& logger)
+    : m_tcpServer(tcpServer)
     , m_presencesService(presencesService)
     , m_logger(logger)
 {}
 
-void PresencesHandler::HandleFindAllOpenPresencesByUserId(const SocketServer::EventContext& context)
+void PresencesHandler::HandleFindAllOpenPresencesByUserId(const TcpServer::EventContext& context)
 {
     // Finds all presences of all open conversations of current user
     PresencesService::FindAllOpenPresencesByUserIdDto findAllOpenPresencesByUserIdDto = {};
@@ -33,10 +33,10 @@ void PresencesHandler::HandleFindAllOpenPresencesByUserId(const SocketServer::Ev
     const std::string serializedAllOpenPresencesFoundByUserIdSocketEvent = m_allOpenPresencesFoundByUserIdSocketEventSerializer.Serialize(allOpenPresencesFoundByUserIdSocketEvent);
 
     // Sends all open presences found by user id socket event
-    m_socketServer.SendTo(context.clientSocket, serializedAllOpenPresencesFoundByUserIdSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedAllOpenPresencesFoundByUserIdSocketEvent);
 }
 
-void PresencesHandler::HandleFindAllPresencesByConversationId(const SocketServer::EventContext& context)
+void PresencesHandler::HandleFindAllPresencesByConversationId(const TcpServer::EventContext& context)
 {
     // Gets find all presences by conversation id socket event payload
     const FindAllPresencesByConversationIdSocketEventPayload findAllPresencesByConversationIdSocketEventPayload = m_findAllPresencesByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -62,7 +62,7 @@ void PresencesHandler::HandleFindAllPresencesByConversationId(const SocketServer
     const std::string serializedAllPresencesFoundByConversationIdSocketEvent = m_allPresencesFoundByConversationIdSocketEventSerializer.Serialize(allPresencesFoundByConversationIdSocketEvent);
 
     // Sends all presences found by conversation id socket event
-    m_socketServer.SendTo(context.clientSocket, serializedAllPresencesFoundByConversationIdSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedAllPresencesFoundByConversationIdSocketEvent);
 }
 
 // ***********

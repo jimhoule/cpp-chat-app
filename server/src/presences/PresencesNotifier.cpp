@@ -7,14 +7,14 @@
 // **********
 // * PUBLIC *
 // **********
-PresencesNotifier::PresencesNotifier(SocketServer& socketServer, PresencesService& presencesService, UsersService& usersService, Logger& logger)
-    : m_socketServer(socketServer)
+PresencesNotifier::PresencesNotifier(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, Logger& logger)
+    : m_tcpServer(tcpServer)
     , m_presencesService(presencesService)
     , m_usersService(usersService)
     , m_logger(logger)
 {}
 
-void PresencesNotifier::HandleUserBound(const SocketServer::UserBoundContext& context)
+void PresencesNotifier::HandleUserBound(const TcpServer::UserBoundContext& context)
 {
     // Marks user online
     PresencesService::MarkPresenceOnlineDto markPresenceOnlineDto = {};
@@ -50,10 +50,10 @@ void PresencesNotifier::HandleUserBound(const SocketServer::UserBoundContext& co
     const std::string serializedUserOnlineSocketEvent = m_userOnlineSocketEventSerializer.Serialize(userOnlineSocketEvent);
 
     // Sends user online socket event to others
-    m_socketServer.SendAllExcept(context.clientSocket, serializedUserOnlineSocketEvent);
+    m_tcpServer.SendAllExcept(context.clientSocket, serializedUserOnlineSocketEvent);
 }
 
-void PresencesNotifier::HandleUserUnbound(const SocketServer::UserUnboundContext& context)
+void PresencesNotifier::HandleUserUnbound(const TcpServer::UserUnboundContext& context)
 {
     // Marks user offline
     PresencesService::MarkPresenceOfflineDto markPresenceOfflineDto = {};
@@ -79,5 +79,5 @@ void PresencesNotifier::HandleUserUnbound(const SocketServer::UserUnboundContext
     const std::string serializedUserOfflineSocketEvent = m_userOfflineSocketEventSerializer.Serialize(userOfflineSocketEvent);
 
     // Sends user offline socket event to others (at this point client socket is already unbound so it won't receive anything)
-    m_socketServer.SendAll(serializedUserOfflineSocketEvent);
+    m_tcpServer.SendAll(serializedUserOfflineSocketEvent);
 }

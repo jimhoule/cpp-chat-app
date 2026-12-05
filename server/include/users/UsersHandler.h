@@ -2,7 +2,7 @@
 
 #include "deserializer/SearchUsersSocketEventPayloadDeserializer.h"
 #include "serializer/UsersSearchedSocketEventSerializer.h"
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 
 // Forward declarations
 class UsersService;
@@ -11,12 +11,12 @@ class Logger;
 class UsersHandler
 {
 public:
-    UsersHandler(SocketServer& socketServer, UsersService& usersService, Logger& logger);
+    UsersHandler(TcpServer& tcpServer, UsersService& usersService, Logger& logger);
 
-    void HandleSearchUsers(const SocketServer::EventContext& context);
+    void HandleSearchUsers(const TcpServer::EventContext& context);
 
 private:
-    SocketServer& m_socketServer;
+    TcpServer& m_tcpServer;
     
     UsersService& m_usersService;
 

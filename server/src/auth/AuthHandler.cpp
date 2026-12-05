@@ -10,13 +10,13 @@
 // **********
 // * PUBLIC *
 // **********
-AuthHandler::AuthHandler(SocketServer& socketServer, AuthService& authService, Logger& logger)
-    : m_socketServer(socketServer)
+AuthHandler::AuthHandler(TcpServer& tcpServer, AuthService& authService, Logger& logger)
+    : m_tcpServer(tcpServer)
     , m_authService(authService)
     , m_logger(logger)
 {}
 
-void AuthHandler::HandleAuthenticate(const SocketServer::EventContext& context)
+void AuthHandler::HandleAuthenticate(const TcpServer::EventContext& context)
 {
     // Gets authenticate socket event payload
     const AuthenticateSocketEventPayload authenticateSocketEventPayload = m_authenticateSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -35,7 +35,7 @@ void AuthHandler::HandleAuthenticate(const SocketServer::EventContext& context)
     const UserView& user = authResult.data.user;
 
     // Binds user to server before building the response because binding is what marks the user online
-    m_socketServer.BindConnectionUser(context.clientSocket, user.id);
+    m_tcpServer.BindConnectionUser(context.clientSocket, user.id);
 
     // Finds current user presence
     const PresenceView presence = FindSelfPresenceByUserId(user.id);
@@ -46,10 +46,10 @@ void AuthHandler::HandleAuthenticate(const SocketServer::EventContext& context)
     const std::string serializedAuthenticatedSocketEvent = m_authenticatedSocketEventSerializer.Serialize(authenticatedSocketEvent);
 
     // Sends authenticated socket event
-    m_socketServer.SendTo(context.clientSocket, serializedAuthenticatedSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedAuthenticatedSocketEvent);
 }
 
-void AuthHandler::HandleLogin(const SocketServer::EventContext& context)
+void AuthHandler::HandleLogin(const TcpServer::EventContext& context)
 {
     // Gets login socket event payload
     const LoginSocketEventPayload loginSocketEventPayload = m_loginSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -69,7 +69,7 @@ void AuthHandler::HandleLogin(const SocketServer::EventContext& context)
     const UserView& user = authResult.data.user;
 
     // Binds user to server before building the response because binding is what marks the user online
-    m_socketServer.BindConnectionUser(context.clientSocket, user.id);
+    m_tcpServer.BindConnectionUser(context.clientSocket, user.id);
 
     // Finds current user presence
     const PresenceView presence = FindSelfPresenceByUserId(user.id);
@@ -80,10 +80,10 @@ void AuthHandler::HandleLogin(const SocketServer::EventContext& context)
     const std::string serializedLoggedinSocketEvent = m_loggedinSocketEventSerializer.Serialize(loggedinSocketEvent);
 
     // Sends logged in socket event
-    m_socketServer.SendTo(context.clientSocket, serializedLoggedinSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedLoggedinSocketEvent);
 }
 
-void AuthHandler::HandleLogout(const SocketServer::EventContext& context)
+void AuthHandler::HandleLogout(const TcpServer::EventContext& context)
 {
     // Gets logout socket event payload
     const LogoutSocketEventPayload logoutSocketEventPayload = m_logoutSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -106,13 +106,13 @@ void AuthHandler::HandleLogout(const SocketServer::EventContext& context)
     const std::string serializedLoggedoutSocketEvent = m_loggedoutSocketEventSerializer.Serialize(loggedoutSocketEvent);
 
     // Sends logged out socket event
-    m_socketServer.SendTo(context.clientSocket, serializedLoggedoutSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedLoggedoutSocketEvent);
 
     // Unbinds user from server
-    m_socketServer.UnbindConnectionUser(context.clientSocket);
+    m_tcpServer.UnbindConnectionUser(context.clientSocket);
 }
 
-void AuthHandler::HandleRegister(const SocketServer::EventContext& context)
+void AuthHandler::HandleRegister(const TcpServer::EventContext& context)
 {
     // Gets register socket event payload
     const RegisterSocketEventPayload registerSocketEventPayload = m_registerSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -137,7 +137,7 @@ void AuthHandler::HandleRegister(const SocketServer::EventContext& context)
     const UserView& user = authResult.data.user;
 
     // Binds user to server before building the response because binding is what marks the user online
-    m_socketServer.BindConnectionUser(context.clientSocket, user.id);
+    m_tcpServer.BindConnectionUser(context.clientSocket, user.id);
 
     // Finds current user presence
     const PresenceView presence = FindSelfPresenceByUserId(user.id);
@@ -148,7 +148,7 @@ void AuthHandler::HandleRegister(const SocketServer::EventContext& context)
     const std::string serializedRegisteredSocketEvent = m_registeredSocketEventSerializer.Serialize(registeredSocketEvent);
 
     // Sends registered socket event
-    m_socketServer.SendTo(context.clientSocket, serializedRegisteredSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedRegisteredSocketEvent);
 }
 
 // ***********

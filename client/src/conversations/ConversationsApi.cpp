@@ -3,22 +3,22 @@
 // **********
 // * PUBLIC *
 // **********
-ConversationsApi::ConversationsApi(SocketClient& socketClient, Logger& logger)
-    : m_socketClient(socketClient)
+ConversationsApi::ConversationsApi(TcpClient& tcpClient, Logger& logger)
+    : m_tcpClient(tcpClient)
     , m_logger(logger)
 {
-    m_socketClient.On(SocketEventName::ALL_OPEN_CONVERSATIONS_FOUND_BY_USER_ID, this, &ConversationsApi::HandleAllOpenConversationsFound);
-    m_socketClient.On(SocketEventName::CONVERSATION_CLOSED, this, &ConversationsApi::HandleConversationClosed);
-    m_socketClient.On(SocketEventName::CONVERSATION_OPENED, this, &ConversationsApi::HandleConversationOpened);
-    m_socketClient.On(SocketEventName::CONVERSATION_REOPENED, this, &ConversationsApi::HandleConversationReopened);
+    m_tcpClient.On(SocketEventName::ALL_OPEN_CONVERSATIONS_FOUND_BY_USER_ID, this, &ConversationsApi::HandleAllOpenConversationsFound);
+    m_tcpClient.On(SocketEventName::CONVERSATION_CLOSED, this, &ConversationsApi::HandleConversationClosed);
+    m_tcpClient.On(SocketEventName::CONVERSATION_OPENED, this, &ConversationsApi::HandleConversationOpened);
+    m_tcpClient.On(SocketEventName::CONVERSATION_REOPENED, this, &ConversationsApi::HandleConversationReopened);
 }
 
 ConversationsApi::~ConversationsApi()
 {
-    m_socketClient.Off(SocketEventName::ALL_OPEN_CONVERSATIONS_FOUND_BY_USER_ID, this);
-    m_socketClient.Off(SocketEventName::CONVERSATION_CLOSED, this);
-    m_socketClient.Off(SocketEventName::CONVERSATION_OPENED, this);
-    m_socketClient.Off(SocketEventName::CONVERSATION_REOPENED, this);
+    m_tcpClient.Off(SocketEventName::ALL_OPEN_CONVERSATIONS_FOUND_BY_USER_ID, this);
+    m_tcpClient.Off(SocketEventName::CONVERSATION_CLOSED, this);
+    m_tcpClient.Off(SocketEventName::CONVERSATION_OPENED, this);
+    m_tcpClient.Off(SocketEventName::CONVERSATION_REOPENED, this);
 }
 
 IObservable<AllOpenConversationsFoundEvent>& ConversationsApi::GetAllOpenConversationsFoundSubject()
@@ -49,7 +49,7 @@ void ConversationsApi::FindAllOpen()
     const std::string serializedFindAllOpenConversationsByUserIdSocketEvent = m_findAllOpenConversationsByUserIdSocketEventSerializer.Serialize(findAllOpenConversationsByUserIdSocketEvent);
 
     // Sends find all open conversations by user id socket event
-    m_socketClient.Send(serializedFindAllOpenConversationsByUserIdSocketEvent);
+    m_tcpClient.Send(serializedFindAllOpenConversationsByUserIdSocketEvent);
 }
 
 void ConversationsApi::Close(const CloseConversationParams& closeConversationParams)
@@ -60,7 +60,7 @@ void ConversationsApi::Close(const CloseConversationParams& closeConversationPar
     const std::string serializedCloseConversationSocketEvent = m_closeConversationSocketEventSerializer.Serialize(closeConversationSocketEvent);
 
     // Sends close conversation socket event
-    m_socketClient.Send(serializedCloseConversationSocketEvent);
+    m_tcpClient.Send(serializedCloseConversationSocketEvent);
 }
 
 void ConversationsApi::Open(const OpenConversationParams& openConversationParams)
@@ -71,13 +71,13 @@ void ConversationsApi::Open(const OpenConversationParams& openConversationParams
     const std::string serializedOpenConversationSocketEvent = m_openConversationSocketEventSerializer.Serialize(openConversationSocketEvent);
 
     // Sends open conversation socket event
-    m_socketClient.Send(serializedOpenConversationSocketEvent);
+    m_tcpClient.Send(serializedOpenConversationSocketEvent);
 }
 
 // ***********
 // * PRIVATE *
 // ***********
-void ConversationsApi::HandleAllOpenConversationsFound(const SocketClient::EventContext& context)
+void ConversationsApi::HandleAllOpenConversationsFound(const TcpClient::EventContext& context)
 {
     const AllOpenConversationsFoundByUserIdSocketEventPayload allOpenConversationsFoundByUserIdSocketEventPayload = m_allOpenConversationsFoundByUserIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
@@ -86,7 +86,7 @@ void ConversationsApi::HandleAllOpenConversationsFound(const SocketClient::Event
     m_allOpenConversationsFoundSubject.Notify(allOpenConversationsFoundEvent);
 }
 
-void ConversationsApi::HandleConversationClosed(const SocketClient::EventContext& context)
+void ConversationsApi::HandleConversationClosed(const TcpClient::EventContext& context)
 {
     const ConversationClosedSocketEventPayload conversationClosedEventPayload = m_conversationClosedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
@@ -95,7 +95,7 @@ void ConversationsApi::HandleConversationClosed(const SocketClient::EventContext
     m_conversationClosedSubject.Notify(conversationClosedEvent);
 }
 
-void ConversationsApi::HandleConversationOpened(const SocketClient::EventContext& context)
+void ConversationsApi::HandleConversationOpened(const TcpClient::EventContext& context)
 {
     const ConversationOpenedSocketEventPayload conversationOpenedSocketEventPayload = m_conversationOpenedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
@@ -104,7 +104,7 @@ void ConversationsApi::HandleConversationOpened(const SocketClient::EventContext
     m_conversationOpenedSubject.Notify(conversationOpenedEvent);
 }
 
-void ConversationsApi::HandleConversationReopened(const SocketClient::EventContext& context)
+void ConversationsApi::HandleConversationReopened(const TcpClient::EventContext& context)
 {
     const ConversationReopenedSocketEventPayload conversationReopenedSocketEventPayload = m_conversationReopenedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 

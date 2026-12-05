@@ -17,7 +17,7 @@
 #include "serializer/FindMessagesPageByConversationIdSocketEventSerializer.h"
 #include "serializer/FindMessagesReadStateByConversationIdSocketEventSerializer.h"
 #include "serializer/MarkMessagesReadSocketEventSerializer.h"
-#include "socket/SocketClient.h"
+#include "socket/TcpClient.h"
 
 #include <string>
 
@@ -51,7 +51,7 @@ public:
         std::string messageId;
     };
 
-    MessagesApi(SocketClient& socketClient, Logger& logger);
+    MessagesApi(TcpClient& tcpClient, Logger& logger);
     ~MessagesApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
@@ -68,7 +68,7 @@ public:
     void MarkRead(const MarkMessagesReadParams& markMessagesReadParams);
     
 private:
-    SocketClient& m_socketClient;
+    TcpClient& m_tcpClient;
 
     Subject<AllOpenMessagesReadStatesFoundEvent> m_allOpenMessagesReadStatesFoundSubject = {};
     Subject<MessageCreatedEvent> m_messageCreatedSubject = {};
@@ -93,9 +93,9 @@ private:
 
     Logger& m_logger;
 
-    void HandleAllOpenMessagesReadStatesFound(const SocketClient::EventContext& context);
-    void HandleMessageCreated(const SocketClient::EventContext& context);
-    void HandleMessagesMarkedRead(const SocketClient::EventContext& context);
-    void HandleMessagesPageFound(const SocketClient::EventContext& context);
-    void HandleMessagesReadStateFound(const SocketClient::EventContext& context);
+    void HandleAllOpenMessagesReadStatesFound(const TcpClient::EventContext& context);
+    void HandleMessageCreated(const TcpClient::EventContext& context);
+    void HandleMessagesMarkedRead(const TcpClient::EventContext& context);
+    void HandleMessagesPageFound(const TcpClient::EventContext& context);
+    void HandleMessagesReadStateFound(const TcpClient::EventContext& context);
 };

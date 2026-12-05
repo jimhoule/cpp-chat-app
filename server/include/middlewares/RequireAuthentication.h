@@ -1,5 +1,5 @@
 #pragma once
 
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 
-SocketServer::EventMiddleware RequireAuthentication(SocketServer& socketServer);
+TcpServer::EventMiddleware RequireAuthentication(TcpServer& tcpServer);

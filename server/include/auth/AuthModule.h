@@ -4,7 +4,7 @@
 #include "auth/AuthService.h"
 #include "auth/AuthHandler.h"
 
-class SocketServer;
+class TcpServer;
 class PresencesService;
 class SessionsService;
 class UsersService;
@@ -12,7 +12,7 @@ class UsersService;
 class AuthModule
 {
 public:
-    AuthModule(SocketServer& socketServer, PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService);
+    AuthModule(TcpServer& tcpServer, PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService);
 
     // Deletes move constructor and assign operator
     AuthModule(const AuthModule&) = delete;

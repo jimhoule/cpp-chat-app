@@ -6,9 +6,9 @@
 #include "serializer/ErrorSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
 
-SocketServer::EventErrorHandler HandleErrors(SocketServer& socketServer, Logger& logger)
+TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, Logger& logger)
 {
-    return [&socketServer, &logger](const std::exception& exception, SocketServer::EventErrorContext& context) {
+    return [&tcpServer, &logger](const std::exception& exception, TcpServer::EventErrorContext& context) {
         SocketErrorCode socketErrorCode = SocketErrorCode::INTERNAL;
 
         const ExpectedException* expectedException = dynamic_cast<const ExpectedException*>(&exception);
@@ -35,6 +35,6 @@ SocketServer::EventErrorHandler HandleErrors(SocketServer& socketServer, Logger&
         ErrorSocketEventSerializer errorSocketEventSerializer = {};
         const ErrorSocketEventPayload errorSocketEventPayload(socketErrorCode, context.eventName);
         const ErrorSocketEvent errorSocketEvent(errorSocketEventPayload);
-        socketServer.SendTo(context.clientSocket, errorSocketEventSerializer.Serialize(errorSocketEvent));
+        tcpServer.SendTo(context.clientSocket, errorSocketEventSerializer.Serialize(errorSocketEvent));
     };
 }

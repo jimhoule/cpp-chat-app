@@ -5,14 +5,14 @@
 #include "log/Logger.h"
 
 // Forward declarations
-class SocketServer;
+class TcpServer;
 class UsersService;
 class UuidService;
 
 class ConversationsModule
 {
 public:
-    ConversationsModule(SocketServer& socketServer, UsersService& usersService, UuidService& uuidService);
+    ConversationsModule(TcpServer& tcpServer, UsersService& usersService, UuidService& uuidService);
 
     // Deletes move constructor and assign operator
     ConversationsModule(const ConversationsModule&) = delete;

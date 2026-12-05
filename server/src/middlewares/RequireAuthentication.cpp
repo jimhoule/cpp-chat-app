@@ -4,10 +4,10 @@
 
 #include <string>
 
-SocketServer::EventMiddleware RequireAuthentication(SocketServer& socketServer)
+TcpServer::EventMiddleware RequireAuthentication(TcpServer& tcpServer)
 {
-    return [&socketServer](SocketServer::EventContext& context) {
-        const std::string* connectionUserId = socketServer.GetConnectionUserId(context.clientSocket);
+    return [&tcpServer](TcpServer::EventContext& context) {
+        const std::string* connectionUserId = tcpServer.GetConnectionUserId(context.clientSocket);
         if (connectionUserId == nullptr)
         {
             throw ExpectedException(SocketErrorCode::NOT_AUTHENTICATED, "Client socket " + std::to_string(context.clientSocket) + " is not authenticated");

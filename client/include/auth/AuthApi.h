@@ -15,7 +15,7 @@
 #include "serializer/LoginSocketEventSerializer.h"
 #include "serializer/LogoutSocketEventSerializer.h"
 #include "serializer/RegisterSocketEventSerializer.h"
-#include "socket/SocketClient.h"
+#include "socket/TcpClient.h"
 #include "views/PresenceView.h"
 #include "views/UserView.h"
 
@@ -44,7 +44,7 @@ public:
 
     };
     
-    AuthApi(SocketClient& socketClient, SessionStore& sessionStore, Logger& logger);
+    AuthApi(TcpClient& tcpClient, SessionStore& sessionStore, Logger& logger);
     ~AuthApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
@@ -64,7 +64,7 @@ public:
     bool HasStoredSession() const;
 
 private:
-    SocketClient& m_socketClient;
+    TcpClient& m_tcpClient;
 
     Subject<AuthenticatedEvent> m_authenticatedSubject = {};
     Subject<LoggedInEvent> m_loggedInSubject = {};
@@ -92,9 +92,9 @@ private:
 
     Logger& m_logger;
 
-    void HandleAuthenticated(const SocketClient::EventContext& context);
-    void HandleError(const SocketClient::EventContext& context);
-    void HandleLoggedIn(const SocketClient::EventContext& context);
-    void HandleLoggedOut(const SocketClient::EventContext& context);
-    void HandleRegistered(const SocketClient::EventContext& context);
+    void HandleAuthenticated(const TcpClient::EventContext& context);
+    void HandleError(const TcpClient::EventContext& context);
+    void HandleLoggedIn(const TcpClient::EventContext& context);
+    void HandleLoggedOut(const TcpClient::EventContext& context);
+    void HandleRegistered(const TcpClient::EventContext& context);
 };

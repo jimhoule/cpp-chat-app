@@ -10,7 +10,7 @@
 #include "serializer/LoggedoutSocketEventSerializer.h"
 #include "serializer/RegisteredSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 #include "views/PresenceView.h"
 
 #include <string>
@@ -21,15 +21,15 @@ class Logger;
 class AuthHandler
 {
 public:
-    AuthHandler(SocketServer& socketServer, AuthService& authService, Logger& logger);
+    AuthHandler(TcpServer& tcpServer, AuthService& authService, Logger& logger);
 
-    void HandleAuthenticate(const SocketServer::EventContext& context);
-    void HandleLogin(const SocketServer::EventContext& context);
-    void HandleLogout(const SocketServer::EventContext& context);
-    void HandleRegister(const SocketServer::EventContext& context);
+    void HandleAuthenticate(const TcpServer::EventContext& context);
+    void HandleLogin(const TcpServer::EventContext& context);
+    void HandleLogout(const TcpServer::EventContext& context);
+    void HandleRegister(const TcpServer::EventContext& context);
 
 private:
-    SocketServer& m_socketServer;
+    TcpServer& m_tcpServer;
     
     AuthService& m_authService;
 

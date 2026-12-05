@@ -14,7 +14,7 @@
 #include "navigation/Navigation.h"
 #include "presences/PresencesApi.h"
 #include "sessions/SessionStore.h"
-#include "socket/SocketClient.h"
+#include "socket/TcpClient.h"
 #include "users/UsersApi.h"
 
 #include <GLAD/glad.h>
@@ -81,26 +81,26 @@ int main()
     Logger usersApiLogger("USERS", "client/src/users/UsersApi");
     Logger navigationLogger("NAVIGATION", "client/src/navigation/Navigation");
     Logger sessionStoreLogger("SESSION", "client/src/sessions/SessionStore");
-    Logger socketClientLogger("CLIENT", "core/src/socket/SocketClient");
+    Logger tcpClientLogger("CLIENT", "core/src/socket/TcpClient");
     DebugLogger chatLogger("CHAT", "client/src/layer/ChatLayer", debugOverlay);
     DebugLogger loginLogger("LOGIN", "client/src/layer/LoginLayer", debugOverlay);
     DebugLogger registerLogger("REGISTER", "client/src/layer/RegisterLayer", debugOverlay);
     DebugLogger splashLogger("SPLASH", "client/src/layer/SplashLayer", debugOverlay);
 
-    // Socket client
-    SocketClient socketClient(socketClientLogger);
+    // Tcp client
+    TcpClient tcpClient(tcpClientLogger);
     const int SERVER_PORT = 5000;
-    socketClient.Connect(SERVER_PORT, "127.0.0.1");
+    tcpClient.Connect(SERVER_PORT, "127.0.0.1");
 
     // Stores
     SessionStore sessionStore(sessionStoreLogger);
 
     // Apis
-    AuthApi authApi(socketClient, sessionStore, authApiLogger);
-    ConversationsApi conversationsApi(socketClient, conversationsApiLogger);
-    MessagesApi messagesApi(socketClient, messagesApiLogger);
-    PresencesApi presencesApi(socketClient, presencesApiLogger);
-    UsersApi usersApi(socketClient, usersApiLogger);
+    AuthApi authApi(tcpClient, sessionStore, authApiLogger);
+    ConversationsApi conversationsApi(tcpClient, conversationsApiLogger);
+    MessagesApi messagesApi(tcpClient, messagesApiLogger);
+    PresencesApi presencesApi(tcpClient, presencesApiLogger);
+    UsersApi usersApi(tcpClient, usersApiLogger);
 
     // Navigation
     Navigation navigation(layerStack, navigationLogger);
@@ -123,7 +123,7 @@ int main()
 
     while(!glfwWindowShouldClose(glfwWindow))
     {
-        socketClient.Update();
+        tcpClient.Update();
 
         glfwPollEvents();
 
@@ -141,7 +141,7 @@ int main()
         glfwSwapBuffers(glfwWindow);
     }
 
-    socketClient.Close();
+    tcpClient.Close();
 
     layerStack.Clear();
     gui.Destroy();

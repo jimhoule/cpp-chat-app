@@ -13,7 +13,7 @@
 #include "serializer/CloseConversationSocketEventSerializer.h"
 #include "serializer/FindAllOpenConversationsByUserIdSocketEventSerializer.h"
 #include "serializer/OpenConversationSocketEventSerializer.h"
-#include "socket/SocketClient.h"
+#include "socket/TcpClient.h"
 
 #include <string>
 #include <vector>
@@ -34,7 +34,7 @@ public:
         std::vector<std::string> userIds;
     };
 
-    ConversationsApi(SocketClient& socketClient, Logger& logger);
+    ConversationsApi(TcpClient& tcpClient, Logger& logger);
     ~ConversationsApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
@@ -48,7 +48,7 @@ public:
     void Open(const OpenConversationParams& openConversationParams);
     
 private:
-    SocketClient& m_socketClient;
+    TcpClient& m_tcpClient;
 
     Subject<AllOpenConversationsFoundEvent> m_allOpenConversationsFoundSubject = {};
     Subject<ConversationClosedEvent> m_conversationClosedSubject = {};
@@ -68,8 +68,8 @@ private:
 
     Logger& m_logger;
 
-    void HandleAllOpenConversationsFound(const SocketClient::EventContext& context);
-    void HandleConversationClosed(const SocketClient::EventContext& context);
-    void HandleConversationOpened(const SocketClient::EventContext& context);
-    void HandleConversationReopened(const SocketClient::EventContext& context);
+    void HandleAllOpenConversationsFound(const TcpClient::EventContext& context);
+    void HandleConversationClosed(const TcpClient::EventContext& context);
+    void HandleConversationOpened(const TcpClient::EventContext& context);
+    void HandleConversationReopened(const TcpClient::EventContext& context);
 };

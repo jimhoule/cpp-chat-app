@@ -7,13 +7,13 @@
 
 // Forward declaration
 class ConversationsService;
-class SocketServer;
+class TcpServer;
 class UsersService;
 
 class PresencesModule
 {
 public:
-    PresencesModule(SocketServer& socketServer, ConversationsService& conversationsService, UsersService& usersService);
+    PresencesModule(TcpServer& tcpServer, ConversationsService& conversationsService, UsersService& usersService);
 
     PresencesService& GetService();
 

@@ -5,7 +5,7 @@
 #include "serializer/AllOpenPresencesFoundByUserIdSocketEventSerializer.h"
 #include "serializer/AllPresencesFoundByConversationIdSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 
 // Forward declarations
 class Logger;
@@ -13,13 +13,13 @@ class Logger;
 class PresencesHandler
 {
 public:
-    PresencesHandler(SocketServer& socketServer, PresencesService& presencesService, Logger& logger);
+    PresencesHandler(TcpServer& tcpServer, PresencesService& presencesService, Logger& logger);
 
-    void HandleFindAllOpenPresencesByUserId(const SocketServer::EventContext& context);
-    void HandleFindAllPresencesByConversationId(const SocketServer::EventContext& context);
+    void HandleFindAllOpenPresencesByUserId(const TcpServer::EventContext& context);
+    void HandleFindAllPresencesByConversationId(const TcpServer::EventContext& context);
 
 private:
-    SocketServer& m_socketServer;
+    TcpServer& m_tcpServer;
     
     PresencesService& m_presencesService;
 

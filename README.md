@@ -13,12 +13,15 @@ Chat client and server built using C++.
 | Directory | Contents |
 |---|---|
 | `core/` | The chat platform's shared toolkit, used by the client, the server and any other app speaking this protocol — socket layer, JSON wrapper, event types with their serializers and deserializers, models, views, utils (strings, `Debouncer`), logging, observer, layer stack |
-| `server/` | Socket server, modules, handlers, services, repositories, middlewares |
+| `server/` | TCP server, modules, handlers, services, repositories, middlewares |
 | `client/` | GLFW/ImGui desktop app — layers, navigation, APIs, local stores |
 | `gui/` | ImGui wrapper (`Gui`) and GUI helpers (`ScrollAnchor`) used by the client layers |
 | `vendor/` | Submodules (GLFW, GLAD, ImGui, glm, nlohmann_json, libsodium, stduuid, stb, epoll-shim) |
 | `test/` | CTest suite (currently a placeholder) |
-| `dashboard/` | Planned, not created yet: standalone Unreal Slate telemetry dashboard (see "Planned: telemetry dashboard") |
+| `telemetry/` | Planned, not created yet: `protocol/`, `server/` (internal server between the chat servers and the dashboard: admin auth, metrics, load tests) and `dashboard/` (standalone Unreal Slate telemetry dashboard, see "Planned: telemetry dashboard") |
+| `loadgen/` | Planned, not created yet: headless fake chat users, controlled from the dashboard |
+
+When the dashboard project starts, the project is renamed **Chatwell** (the name describes the chat; telemetry and the dashboard are tooling around it), and the repo is grouped by system with one-word folders: `server/` and `client/` move to `chat/server/` and `chat/client/`, and the chat-specific parts of `core/` move to `chat/protocol/`. The telemetry side gets `telemetry/protocol/`, `telemetry/server/` and `telemetry/dashboard/` (see "Splitting `core` first").
 
 ## Build and run
 
@@ -52,19 +55,19 @@ Failures come back as a single `ERROR` event carrying a `SocketErrorCode` and th
 
 ## Server
 
-Composition happens in `server/src/main.cpp`. Each **module** owns its loggers, service and handler, and registers its routes on the `SocketServer`:
+Composition happens in `server/src/main.cpp`. Each **module** owns its loggers, service and handler, and registers its routes on the `TcpServer`:
 
 ```
-SocketServer  →  route (middlewares + handler)  →  Service  →  Repository
+TcpServer  →  route (middlewares + handler)  →  Service  →  Repository
 ```
 
 - **Handlers** receive an `EventContext` (client socket, `serializedPayload`, and `userId` once authenticated), deserialize the payload, call a service, serialize the result, send it. They never contain domain rules.
 - **Services** own the domain rules and take `Dto` structs as input, returning a `ServiceResult<Code, Data>` — a result code plus an optional payload. They never throw for expected failures.
 - **Views** are what services return: `Dto` in, `View` out. Repositories return models (`User`, `Conversation`, `Message`), every public service method returns views (`UserView`, `ConversationView`, `MessageView`), so handlers and serializers never see a password. Each view has its JSON conversion in `core/json` (`UserJson`, `ConversationJson`, `MessageJson`), shared by every serializer and deserializer that carries it.
 - **Repositories** are behind interfaces (`ISessionsRepository`, `IUsersRepository`, …) with in-memory implementations today, so storage can be swapped without touching services.
-- **Notifiers** react to a server-internal event, not a client request, and push to clients. `PresencesNotifier` is the first: `PresencesModule` binds its `HandleUserBound` / `HandleUserUnbound` to the presence hooks. Each one first records the change through `PresencesService` (`MarkOnline` / `MarkOffline`), returns if `hasChanged` is false, then sends `USER_ONLINE` (to everyone but the bound socket, with the `UserView` fetched through `UsersService`) or `USER_OFFLINE`. Presence is connection-based: online on a user's first bound socket, offline on their last, so several devices and closing the app are handled. `AuthHandler` only binds and unbinds. A notifier never throws, because it runs inside another request or from `CloseClientSocket`; it logs an Error and returns.
+- **Notifiers** react to a server-internal event, not a client request, and push to clients. `PresencesNotifier` is the first: `PresencesModule` binds its `HandleUserBound` / `HandleUserUnbound` to the presence hooks. Each one first records the change through `PresencesService` (`MarkOnline` / `MarkOffline`), returns if `hasChanged` is false, then sends `USER_ONLINE` (to everyone but the bound socket, with the `UserView` fetched through `UsersService`) or `USER_OFFLINE`. Presence is connection-based: online on a user's first bound socket, offline on their last, so several devices and closing the app are handled. `AuthHandler` only binds and unbinds. A notifier never throws, because it runs inside another request or from `CloseClientSocket`; it logs an Error and returns. Verified in the app (2026-12-04): with the same user on two clients, closing one keeps them online for others and closing the last one sends `USER_OFFLINE`; re-authenticating causes no offline/online flicker.
 - **Middlewares** run before a handler and stop the route by throwing. `RequireAuthentication` rejects unauthenticated sockets and sets `context.userId`.
-- **Handler binding.** Handlers are bound as an object and a method, the way the client's `Observer` binds `(*this, &ChatLayer::HandleX)`. A module registers `socketServer.On(SocketEventName::SEARCH_USERS, { RequireAuthentication(socketServer) }, m_usersHandler, &UsersHandler::HandleSearchUsers)`.
+- **Handler binding.** Handlers are bound as an object and a method, the way the client's `Observer` binds `(*this, &ChatLayer::HandleX)`. A module registers `tcpServer.On(SocketEventName::SEARCH_USERS, { RequireAuthentication(tcpServer) }, m_usersHandler, &UsersHandler::HandleSearchUsers)`.
   - **How:** two `On` templates (with and without middlewares) wrap the object and method into an `EventHandler` and pass it to the private `AddRoute`. Routing, middlewares and dispatch didn't change. There is no public `std::function` overload, so every route is a named method.
   - **Why:** handlers are plain public `Handle*` methods. Stack traces name them, tests can call them directly, and the naming matches the client.
   - **Safety:** `AddRoute` refuses a second route for the same event (Error log, the first one stays) and rejects a null method.
@@ -86,7 +89,7 @@ Services never call their own public methods — shared logic goes into a privat
 
 ### Connections
 
-`SocketServer` keeps two indexes that must agree:
+`TcpServer` keeps two indexes that must agree:
 
 - `m_connectionsMap` — socket → `Connection` (which holds an optional user id, the socket's `Framer` and its write buffer)
 - `m_userClientSocketsMap` — user id → sockets, for fan-out to someone on several devices
@@ -110,11 +113,11 @@ A connection stores only the user's id, not a `UserView`. Every handler only nee
 - **Layers** are screens (`SplashLayer`, `LoginLayer`, `RegisterLayer`, `ChatLayer`) with an `OnAttach` / `OnUpdate` / `OnRender` / `OnDetach` lifecycle, held in a `LayerStack`.
 - **Navigation** owns the layers for the app's lifetime and pushes them onto the stack.
 - **APIs** (`AuthApi`, `ConversationsApi`, `MessagesApi`, `PresencesApi`, `UsersApi`) mirror the server modules and are transport: they serialize and send, register socket handlers, and notify a `Subject<TEvent>` so layers can subscribe without knowing about sockets.
-- **`SocketClient`** allows several handlers per event name. Each handler is registered as an owner and a method, `On(name, this, &UsersApi::HandleUsersSearched)`, and each Api's handlers are private `Handle*` methods. The owner is a pointer because it is also the key: `Off(name, this)` removes only that owner's handler. The private `AddHandler` rejects a null method and logs an Error when the same owner registers the same event twice. `SocketClient` takes a `Logger`. Handlers receive a `SocketClient::EventContext`, the same shape as the server's (only `serializedPayload` today), so new per-event data can be added without changing every handler's signature.
+- **`TcpClient`** allows several handlers per event name. Each handler is registered as an owner and a method, `On(name, this, &UsersApi::HandleUsersSearched)`, and each Api's handlers are private `Handle*` methods. The owner is a pointer because it is also the key: `Off(name, this)` removes only that owner's handler. The private `AddHandler` rejects a null method and logs an Error when the same owner registers the same event twice. `TcpClient` takes a `Logger`. Handlers receive a `TcpClient::EventContext`, the same shape as the server's (only `serializedPayload` today), so new per-event data can be added without changing every handler's signature.
 - **Stores** are local persistence. `SessionStore` is the only one so far.
 - **`MessageHistories`** (`client/messages/`) holds the loaded messages, next cursor and loading flag of each conversation, keyed by conversation id. It has no GUI or network dependency: `ChatLayer` decides when to fetch and calls `Has` / `Add` / `AppendLiveMessage` / `StartLoading` / `MergePage` / `Remove` / `Find`, so the history rules live in one place.
 - **`MessagesReadStates`** (`client/messages/`) holds the read state of each open conversation, keyed by conversation id, with the same shape and no GUI or network dependency. `SetAll` (login) and `Set` (one conversation) store what the server sends. `ApplyLiveMessage(message, isUnread)` applies a `MESSAGE_CREATED` message: it raises `latestMessagePosition` and adds 1 to the count only if `ChatLayer` says the message is unread. It stores no message, which is why it isn't called `AppendLiveMessage` like the `MessageHistories` method. `Find` returns `nullptr` when there's no read state yet. `Remove` and `Clear` are called on close and logout.
-- **`Presences`** (`client/presences/`) holds the presence of each user in the open conversations, keyed by user id (`ChatLayer` holds it as `m_otherUsersPresences`: everyone except the current user, whose own status lives in `AuthApi`; the class stays generic, the rule is in the member name), with the same shape as `MessagesReadStates`. `SetAll` takes the open-conversations list (`ALL_OPEN_PRESENCES_FOUND_BY_USER_ID`, requested by `ChatLayer` right after conversations load) and drops every other entry. `Set(presences)` takes one conversation's list (`ALL_PRESENCES_FOUND_BY_CONVERSATION_ID`, requested when a conversation is opened or reopened) and keeps the other entries. `Set(presence)` applies `USER_ONLINE` / `USER_OFFLINE`, which `PresencesApi` publishes as `UserOnlineEvent` / `UserOfflineEvent`. The two `Set` overloads do the same thing for one or many and `SetAll` has its own name because it drops entries, the same split as `SocketServer::SendTo` and `SendAll`. `Find(userId)` returns `nullptr` when there's no presence yet, and `Clear` runs on logout. Every update is one map write keyed by user id, so the client never loops over conversations.
+- **`Presences`** (`client/presences/`) holds the presence of each user in the open conversations, keyed by user id (`ChatLayer` holds it as `m_otherUsersPresences`: everyone except the current user, whose own status lives in `AuthApi`; the class stays generic, the rule is in the member name), with the same shape as `MessagesReadStates`. `SetAll` takes the open-conversations list (`ALL_OPEN_PRESENCES_FOUND_BY_USER_ID`, requested by `ChatLayer` right after conversations load) and drops every other entry. `Set(presences)` takes one conversation's list (`ALL_PRESENCES_FOUND_BY_CONVERSATION_ID`, requested when a conversation is opened or reopened) and keeps the other entries. `Set(presence)` applies `USER_ONLINE` / `USER_OFFLINE`, which `PresencesApi` publishes as `UserOnlineEvent` / `UserOfflineEvent`. The two `Set` overloads do the same thing for one or many and `SetAll` has its own name because it drops entries, the same split as `TcpServer::SendTo` and `SendAll`. `Find(userId)` returns `nullptr` when there's no presence yet, and `Clear` runs on logout. Every update is one map write keyed by user id, so the client never loops over conversations.
 - **`MessagesFirstUnreadMatcher`** (`client/messages/`) finds where the "new messages" divider goes: the first message after the read position captured when the conversation was selected, not sent by the user. It's called per message inside `ChatLayer`'s draw loop (`Match`, then `EndFrame`), so the messages aren't walked twice. See "On the client" under Read state.
 - **`ScrollAnchor`** (`gui/`) keeps a scrolling list on the same item when older items are prepended. The layer owns one per list and calls it during the draw: `ConsumeCorrectedScrollY` before the container, `MeasureItem` for each item, `EndFrame` at the end, and `Start` before merging an older page. `IsSettled` tells the load trigger when the scroll position can be trusted, and `HasAnchor` tells the auto-scroll to stay out of the way. ChatLayer keeps the loading decisions. `ScrollAnchor` only knows about ImGui frame timing.
 
@@ -342,9 +345,11 @@ One edge case is known and not fixed. Suppose there are more unread messages tha
 
 **Values vs references for locals, and `const` on returns.** A function that returns by value is stored in a value (`const PresenceView presence = FindSelfPresenceByUserId(id);`): since C++17 the object is built directly in place, so nothing is copied, and a `const&` bound to the temporary would compile but hide what happens. Pointing at something that already exists uses a reference (`const UserView& user = authResult.data.user;`), which avoids a copy of data that lives elsewhere. `const` on a return type is only used for pointers and references (`const PresenceView* Find(...) const`), where it protects the owner's data; a by-value return is never `const`, because it would stop the caller from moving out of it. The caller decides: locals that are only read are `const`, and locals whose data is handed on are non-`const` and moved (store-then-move).
 
+**The connection heartbeat lives in the TCP classes (planned).** Following Slack RTM, the client sends `PING` after 30 s without sending anything and the server answers `PONG`. The server owns the policy: a connection it hasn't received anything from in 90 s (any message counts) is closed through the normal `CloseClientSocket` path, so unbind, `OnUserUnbound` and `USER_OFFLINE` follow with no presence changes. It is transport, not domain, so there is no module: like the `Framer` and the write buffer, it lives in `TcpServer` / `TcpClient`, covers unauthenticated sockets too, and runs before routing, middlewares and handlers. The TCP classes stay reusable and know nothing about chat; the server and client `main.cpp` pass the timings, the way NestJS configures Socket.IO's `pingInterval` / `pingTimeout` at the app level. `PING` / `PONG` are transport frame types in a layered envelope, not `SocketEventName` values: every frame carries a `type`, `{"type":"EVENT","event":{"name":...,"payload":...}}` for app events and `{"type":"PING"}` / `{"type":"PONG"}` for the heartbeat, like Discord's opcodes or Engine.IO's packet types (named, not numbered, to match the event names). A core `TcpFrameType` enum holds `UNKNOWN`, `EVENT`, `PING` and `PONG`, with `UNKNOWN` as its first pair so a garbage type is never read as an event. It's named after the `Framer`'s unit, a frame; Discord's "op" was rejected as not descriptive. The serializers still produce `{name, payload}`; the TCP classes wrap that string on send and read `type` first on receive, so a `PING` never reaches routing and app code never sees it. The first decision was Slack RTM's (ping as a reserved event name, refused by `On()`), rejected for a protocol change on both apps for two messages, unless the TCP classes became a standalone library. The planned protocol split does exactly that: `TcpServer<ChatEventName>` and `TcpClient<TelemetryEventName>` serve two protocols, and reserved names would have forced every protocol enum to declare `PING` / `PONG`. The envelope keeps transport out of the app enums.
+
 **Service methods that call a repository are not `const`.** Only private helpers (`CollectUserIds`, the `Convert...` methods) and pure computations (`EncryptionService::Encrypt`, `UuidService::Generate`) are `const`. A repository-calling method would compile as `const`, but only because `const` doesn't reach through `std::unique_ptr`: the pointer can't be reseated, while the repository it points to can still be modified. So on such a method `const` is a promise the compiler never checks, and a `const` method could call `MarkOnline` and still compile. The service owns its repository, so the repository's state is the service's state, and a method that can change it doesn't claim to be `const`.
 
-**Presence is its own module.** Users are durable data; presence is connection state that will live on different storage (Postgres vs Redis) and grow its own logic (multi-instance check, rich presence). The module is named `presences`, plural, like `users`, `conversations` and `messages`: presence is a resource with its own view, while `auth` and `uuid` stay singular because they are services, not resources. Its classes take the module name as prefix (`PresencesService`, like `UsersService` in `users`), while names that describe one presence stay singular (`PresenceChangeResult`, `MarkPresenceOnlineDto`), the same split as `UserResult` / `UsersResult`. Socket events keep `USER_ONLINE` / `USER_OFFLINE`: event names say what happened to whom, not which module sent them.
+**Presence is its own module.** Users are durable data; presence is connection state that will live on different storage (Redis, while durable data goes to Postgres) and grow its own logic (multi-instance check, rich presence). The module is named `presences`, plural, like `users`, `conversations` and `messages`: presence is a resource with its own view, while `auth` and `uuid` stay singular because they are services, not resources. Its classes take the module name as prefix (`PresencesService`, like `UsersService` in `users`), while names that describe one presence stay singular (`PresenceChangeResult`, `MarkPresenceOnlineDto`), the same split as `UserResult` / `UsersResult`. Socket events keep `USER_ONLINE` / `USER_OFFLINE`: event names say what happened to whom, not which module sent them.
 
 **Presence writes return the change, not the state.** `MarkOnline` / `MarkOffline` return `PresenceChange { hasChanged }`: after `MarkOnline` the user is online by definition, so the caller needs "did this call flip the status?". The check happens inside the write (`insert().second` / `erase() > 0` in memory, one atomic statement in Postgres), so two instances binding the same user at once can't both broadcast. With several instances, `hasChanged` is false when the user is already online through another instance; this instance still records its presence but doesn't broadcast. A record exists only while the user is online; offline is never stored, it is the absence of a record.
 
@@ -362,7 +367,7 @@ One edge case is known and not fixed. Suppose there are more unread messages tha
 
 **Presence has a status per user, with one enum per layer.** A presence is `PresenceView { status, userId }`, not a bare online id, so away and busy (as in Slack) can be added without changing the payload. The server returns an entry for every user asked about, `OFFLINE` included, so the client assigns statuses and never infers "missing means offline". The model enum `PresenceStatus` and the view enum `PresenceViewStatus` each live in their own file (like `SocketEventName.h`), because a view never includes a model. Only the view enum goes on the wire, so only it gets `NLOHMANN_JSON_SERIALIZE_ENUM`. They hold the same values today (`OFFLINE`, `ONLINE`) and split later: the model could have `MANUAL_AWAY` / `AUTO_AWAY`, so the server knows whether activity clears away, while the view shows `AWAY`. Each repository maps its storage to the model enum and the service maps the model enum to the view enum. In memory, membership in the online set becomes `ONLINE` / `OFFLINE`. In Redis, a `presence:{userId}` key with a TTL refreshed by the heartbeat means online. In Postgres, a `presence_status` enum maps the same way. Live online/offline state belongs in Redis, and a manual away or busy that must survive reconnects belongs in Postgres as a user setting. The repository merges both, so the service and the client never see where a status came from. It is the first repository that builds its model instead of returning a stored one.
 
-**Each API handles its own errors, there is no error API.** An API that must react to a failure registers `ERROR` on `SocketClient` itself and filters on `failedEventName` (the requests it sends) first, then on the code. Layers listen to their API's events, never to `ERROR`. A separate error API was only needed while `SocketClient` allowed one handler per event name.
+**Each API handles its own errors, there is no error API.** An API that must react to a failure registers `ERROR` on `TcpClient` itself and filters on `failedEventName` (the requests it sends) first, then on the code. Layers listen to their API's events, never to `ERROR`. A separate error API was only needed while `TcpClient` allowed one handler per event name.
 
 **Any `AUTHENTICATE` failure leaves the splash screen, only a dead session clears the store.** `AuthApi` notifies `AuthenticateFailedEvent` for every failure so the splash screen can never hang, but clears the stored id only on `UNKNOWN_SESSION` / `EXPIRED_SESSION`. On `INTERNAL` the session may still be valid, so the next launch retries it. The store is cleared before the event is sent, so it is clean before the UI reacts.
 
@@ -390,13 +395,27 @@ One edge case is known and not fixed. Suppose there are more unread messages tha
 
 **Fonts: Lato Regular and Bold, one push per text.** ImGui has no bold style, text is drawn with the current font, so bold means a second font file. The app uses Lato, the font of Slack's chat UI, because it has a Bold weight (the previous font, Audiowide, only came in Regular). It is free under the SIL Open Font License, which is why `assets/Lato-OFL.txt` ships next to `Lato-Regular.ttf` and `Lato-Bold.ttf`. `Gui::Init` loads Regular first, which makes it ImGui's default, then Bold, keeping a pointer to it (`m_boldFont`; the font itself is owned by ImGui's atlas). `Text::weight` (`Gui::FontWeight::REGULAR` or `BOLD`) is the only thing a caller sets. The private `Gui::PushTextFont(text)` makes one `PushFont(font, height)`: the bold font or `nullptr` (keep the current one), and `text.height` or `0.0f` (keep the current size). It always pushes, even when nothing changes (that push is valid and does nothing), so `DrawText`, `DrawTextWrapped` and `GetTextSize` always pop with `PopFont()`. `GetTextSize` uses it too, so bold text is measured with the bold font. The one-argument `PushFont(font)` must not be used: it still compiles as an obsolete compatibility function but resets the size to the font's default, ignoring `text.height`. The pops stay explicit rather than in an RAII guard, matching every other push and pop in `Gui`, and ImGui asserts in debug builds if a stack is left unbalanced at the end of a frame. Pushing a font for every text every frame is normal immediate-mode use and costs a stack entry and a cached lookup. Synthetic bold through ImGui's FreeType loader was rejected because it adds FreeType as a dependency.
 
+**`TcpServer` / `TcpClient`, not "socket".** A socket doesn't say which protocol, and UDP is a socket too. These classes are TCP-specific: the `Framer` exists because TCP is a byte stream, and the write buffers handle partial `send()` on a stream. Qt (`QTcpServer`) and Unreal (`FTcpListener`) name theirs the same way, and a UDP transport (game-style) would sit next to them as `UdpServer` / `UdpClient`. They were first called `SocketServer` / `SocketClient`, and renamed before the heartbeat so its new `TcpFrameType` enum didn't need renaming later. The `socket/` folder, the `m_socket` file descriptor and the protocol types (`SocketEvent*`, `SocketEventName`, `SocketErrorCode`) keep their names: the protocol types are renamed by the protocol split.
+
 **Length prefix framing, not a delimiter.** It is the usual choice for C++ servers and binary protocols, the size is known before reading, and it keeps working if JSON is ever replaced by a binary format, where a delimiter byte could appear inside the payload. `Framer` takes and returns `std::string` as a byte container (binary-safe when built with an explicit size), so a binary serializer would need no `Framer` change. `Framer` throws and the socket class logs and closes, so `Framer` needs no logger.
 
 **Both sides drain the socket on every read.** Client sockets on the server are edge-triggered (`EPOLLET`), so epoll does not notify again for bytes left in the socket: `ReadClientSocket` reads until `EAGAIN`. The client does the same in `Read()`, called by its once-per-render-frame `Update()`, otherwise a large payload would take many render frames to arrive. All complete frames are extracted first, then dispatched in order.
 
 **Both sides keep a write buffer, neither waits on `send()`.** A non-blocking `send()` can take only part of a frame, and dropping the rest would corrupt the framed stream. Each `Connection` keeps the unsent bytes in `writeBuffer` and `SendWriteBuffer` sends what it can. On the server, client sockets are registered for `EPOLLOUT` too, and epoll reports when a full socket has room again. On the client, `Update()` retries once per render frame. The client does not block until the socket has room, since that would freeze the render loop. On macOS `send()` during a non-blocking connect returns `ENOTCONN`, so the client keeps the bytes and retries, the same as for `EAGAIN`. The server never closes inside `SendTo`, because `SendAll` loops over `m_connectionsMap`: on a send error it drops the buffer and lets epoll's `EPOLLERR` / `EPOLLHUP` close the socket. SIGPIPE is disabled (`MSG_NOSIGNAL` on Linux, `SO_NOSIGPIPE` on macOS) so a peer that is gone returns an error instead of killing the process.
 
+**ImGui for the chat client, Slate for the dashboard.** Each app's audience decides its UI framework.
+  - **The chat client is a customer app, so it stays light.** ImGui with GLFW is a small library that builds with the rest of the repo, while Slate would make every chat user depend on an Unreal Engine built from source. Immediate mode also suits a UI that is redrawn from state every frame (messages, badges, presence dots), with no widget tree to keep in sync.
+  - **The dashboard is an internal operator tool.** Slate is Epic's own C++ UI framework, used for the Unreal Editor and tools such as Unreal Insights. Retained mode suits a dense tool with many screens, tables, charts and a zoomable timeline, and an engine dependency is acceptable for something only operators run.
+  - **Two frameworks, on purpose.** A single product would normally use one UI stack. Here both apps share `core`, so the networking and protocol code is written once, and the project shows both UI paradigms: immediate and retained.
+
 **Logic lives on the server, the client stays thin.** Rules and decisions such as validation, membership, paging, which conversations reopen, and what counts as unread are made on the server. The client keeps only its own UI state (loaded history, selection, scroll) and shows what the server sends. When it has to compare anything, it compares opaque values the server gave it and never applies a business rule.
+
+**Code design follows the hot path.** The servers are layered (handler, service, repository, interfaces, views) because they are I/O-bound: a layer call costs nanoseconds to microseconds, while a network round trip is about a millisecond and a database call a fraction of one to a few. Game engines drop layers in their per-frame, per-entity loops, where cache misses dominate. Game backends, like this one, are layered services. The one CPU-bound hot path in the project, the load generator's simulation loop, is data-oriented instead (see "Planned: telemetry dashboard"). Layers are cheap but copies aren't, so the chat server's real cost is in serialization and fan-out, measured with the load generator before anything is optimised.
+
+**JSON stays on the wire until measurements say otherwise.** Removing the extra copies in `Json::Set` needs no measuring: it is pure waste and changes no format. Replacing JSON with a binary format would touch every serializer and deserializer and make messages unreadable in logs, so it waits for numbers from a load run, taken after the copy fix: serialization's share of CPU on a chat server under load, and bytes per message. If binary wins, the switch is contained:
+  - **No framing change.** The length-prefix framing was chosen so a binary format can replace JSON without touching `Framer`.
+  - **Only the protocol libraries change.**
+  - **The candidates:** MessagePack, FlatBuffers, a custom format like Unreal's own network serialization, or binary only for high-volume chat messages.
 
 **The server is designed for several instances and threads, even before it has them.** Every check followed by a write is one repository method: one conditional statement in Postgres, and one critical section in memory once the repositories get a mutex. It is never two service calls, because another request could run in between. A repository method locks only its own data and never calls another repository while holding the lock, so locks are never nested. One stored value is preferred over two that must stay consistent. Server calls are kept few, because each one becomes a Postgres round trip: batch lookups instead of one per item, services don't build data they then throw away, and repository methods return what the caller needs rather than a bigger object for the caller to trim.
 
@@ -408,42 +427,149 @@ One edge case is known and not fixed. Suppose there are more unread messages tha
 
 ## Planned: telemetry dashboard
 
-The repo gets a fourth app: `dashboard/`, a standalone insights and telemetry dashboard for the chat server, built with Unreal Engine's Slate UI framework. It's planned, not started. The full plan is in `NEXT_STEPS.txt`.
+The repo gets three more apps: `telemetry/dashboard/`, a standalone telemetry dashboard for the chat servers built with Unreal Engine's Slate UI framework; `telemetry/server/`, the internal server it talks to; and `loadgen/`, which creates the traffic. They're planned, not started. The full plan is in `NEXT_STEPS.txt`.
+
+**The minimum version.** The project could stop here and still tell its story (a distributed C++ backend, the toolkit reused inside Unreal, live numbers under real load):
+  - **Chat server:** the heartbeat, the copy fix, no more `exit()`, Postgres and several instances.
+  - **The telemetry server.**
+  - **The Overview, Instances and Routes screens.**
+  - **The command-line load generator.**
+  - **A demo video.**
+
+History, the load test screen and multiple agents, the other screens, admin login and a binary wire format are optional additions. The plan is reviewed after each step: keep it, add to it, or stop at the minimum.
 
 **What comes first.** The dashboard is the last step. Client-only work can be parked to reach it sooner, but the server data it shows can't:
-  - **Presence correctness.** The presence fetch, then `PING` / `PONG`. Without the heartbeat, a sleeping laptop stays online and the online and connection counts are wrong.
-  - **`SocketClient::Connect` stops calling `exit()`.** The dashboard uses `SocketClient`, so a server that is down at launch would close the tool instead of showing "disconnected".
-  - **Postgres repositories.** Counts work without them, but with in-memory repositories every route takes microseconds, so latency per route would show nothing.
-  - **A minimal multi-instance server.** This means an instance id, an instance heartbeat, a shared presence check and sending to every instance. It comes first because it decides where the dashboard reads from: one server, or every instance. It also provides the per-instance panels: live instances, last heartbeat and connections per instance.
+  - **Presence correctness.** The presence fetch and the online dot are done; `PING` / `PONG` is next. Without the heartbeat, a sleeping laptop stays online and the online and connection counts are wrong.
+  - **Fewer copies in serializers, right after the heartbeat.** Each item is deep-copied about three times on its way to the wire, and per-message fan-out and serialization are the chat server's real hot path. `Json::Set` gets by-value overloads that move, and the serializers `std::move` into them in the same change.
+  - **The TCP classes stop calling `exit()`.** The dashboard uses `TcpClient`, so a server that is down at launch would close the tool instead of showing "disconnected". `TcpServer`'s setup gets the same fix in the same pass: it reports the failure and `main.cpp` decides to exit.
+  - **Postgres repositories for durable data:** users, sessions, conversations and messages. Counts work without them, but with in-memory repositories every route takes microseconds, so latency per route would show nothing.
+  - **A multi-instance server.** This means an instance id, an instance heartbeat, a shared presence check and targeted fan-out. An event is published only to the instances holding its recipients. The shared presence data tells which instances those are, and each instance listens on a channel named after its id, as Slack's gateway servers do. Presence, the instance heartbeat and these channels live in Redis, which is the split game backends use: durable data in Postgres, connection state in Redis.
+    - **Presence:** a set of instance ids per user. One script adds or removes the instance and returns whether that was the first or the last.
+    - **Heartbeats:** a sorted set of instances scored by last heartbeat. Readers skip stale instances, so a crashed one stops counting without a cleanup job.
+    - **Fan-out:** one pub/sub channel per instance.
+
+    There's no separate message broker: Redis pub/sub is the bus between instances. Kafka is a log, not a router, so targeting one instance would need a topic per instance, which is heavy to create and delete as instances come and go. RabbitMQ can route to one instance, but here it would add a third server and do nothing Redis doesn't. It comes in only with a real need, such as offline notifications that must not be lost.
+
+    Postgres was ruled out for this part for three reasons. Every connect and disconnect would be a durable write. LISTEN / NOTIFY payloads are capped at about 8 KB. And every notification goes through one shared queue.
+
+    It comes first because it decides where the dashboard reads from: one server, or every instance. It also provides the per-instance panels: live instances, last heartbeat and connections per instance.
 
 **What it is:**
   - **A standalone Slate program,** like the engine's own tool programs, not an editor plugin. It runs without the Unreal editor.
-  - **Its own client of the server.** It has its own `MetricsApi` and uses `core` for framing, JSON, socket events, `SocketClient` and the observer. It doesn't use `gui/`, which is ImGui (Slate replaces it), or `client/`.
-  - **Fed by a server `metrics` module** in the usual handler, service and repository pattern. The first metrics are connections and sessions, messages per second, latency per route and error counts by code, later per instance.
+  - **A client of the telemetry server only.** It has its own `MetricsApi` and uses `core` for framing, JSON, socket events, `TcpClient` and the observer. It doesn't use `gui/`, which is ImGui (Slate replaces it), or `client/`. It never connects to a chat instance and has no access to Redis or any database.
+  - **The telemetry server sits between chat and dashboard.** The chat side is for customers and the dashboard is internal, so they're kept apart:
+    - **Separate identities.** Staff accounts never live in the customer user table, so a bug in customer auth can never grant admin.
+    - **Separate load.** Metrics work never slows down chat data.
+    - **Least privilege.** Each side has access only to its own data.
+
+    It's built like the chat server: `core`'s `TcpServer` on its own port, the same protocol, and the same module pattern, with modules for admin auth, metrics and load tests. HTTP was rejected because it would mean a second protocol, and the dashboard would stop using `core`.
+  - **Two databases.** The chat database (Postgres) holds users, sessions, conversations and messages. The telemetry database (Postgres with TimescaleDB) holds admin accounts, admin sessions, the metrics history and load test runs. Admins log in on a Slate login screen, built last; the first admin is seeded at telemetry server start.
+  - **Redis as the metrics store.** Live metrics are "latest value wins" data, so they are stored by key, not queued. Each link uses the direction that fits it:
+    - **Chat instances push.** Each instance keeps its counters in memory and writes an aggregate snapshot to Redis about once a second, next to its heartbeat. It never waits for anyone and never connects to the telemetry side.
+    - **The telemetry server pulls.** About once a second it reads every live instance's snapshot: one consistent picture, and nothing lost if it restarts. It finds instances through the heartbeats, so it never needs their addresses. Commands for one instance go on that instance's Redis channel.
+    - **Live data is pushed to the dashboard,** which subscribes once and gets totals plus a breakdown per instance. History is request and response, by time range.
+    - **A crashed instance drops out** through the stale-heartbeat rule. The dashboard never depends on a chat instance staying up.
+    - RabbitMQ would deliver snapshots as messages that the dashboard would have to reassemble. Kafka is a log built for storing and replaying events, not for keeping the latest value per instance. History has its own store, below.
+  - **History in TimescaleDB.** History is what makes the dashboard a tool rather than a monitor: pick a time range, zoom in on a spike, compare instances, measure before and after a change.
+    - TimescaleDB is a Postgres extension, so it needs no new server. The telemetry server appends the snapshots it reads to a time-partitioned table in the telemetry database, with per-minute and per-hour rollups, compression and retention handled by Timescale.
+    - Redis holds the live view and Timescale holds the history.
+    - Prometheus was rejected: it is another server, it pulls from each instance while ours push, and Grafana would overlap the dashboard.
+  - **A load generator, controlled from the dashboard.** Without traffic every chart is a flat line. Load-testing tools speak HTTP or WebSocket, not this protocol, so it's built in C++ on `core`. It starts N fake clients that log in, open conversations and send messages at a set rate, against several instances.
+    - **An agent.** It connects to the telemetry server, registers, and waits for commands. Its fake users connect to the chat servers like ordinary clients.
+    - **Why a separate program, not part of the telemetry server:**
+      - **Honest measurements.** Generating load is heavy, and inside the telemetry server it would slow down the monitoring, so you couldn't tell whether the chat servers or the tool itself was struggling.
+      - **Monitoring survives a broken test.** If a run crashes the generator, the telemetry server keeps running, which is exactly when it's needed.
+      - **Scale and realism.** Several agents on several machines can add their load together, sending traffic across a real network.
+      - **Clean production.** The telemetry server can run next to production; the load generator never does.
+
+      The cost is one more program and a small agent link.
+    - **A load test screen** sets users, message rate and ramp-up, starts, changes and stops runs, and has chaos buttons (mass disconnect, slow clients, stop an instance). The telemetry server checks the admin and relays commands. "Stop an instance" goes on that instance's Redis channel.
+    - **Several agents** can register from several machines, and the load is split across them.
+    - **Runs are recorded,** so every chart shows them as bands on its timeline and runs can be compared.
+    - **Safety:** admin only, a hard cap on users and rate, and load test accounts only in a test setup.
+    - **Built in two steps:** first from the command line with its settings in one config struct, then the same config sent by the telemetry server.
+    - **A data-oriented simulation loop.** Thousands of full client objects would make the agent hit its limit before the servers do. Instead, one event loop holds every connection, the fake users are a contiguous array of small structs, and one schedule sorted by next send time means each tick touches only the users who are due. Its throughput, in sends per second per core, shows on the dashboard. The agent link, config and status stay in the usual layered style.
+  - **Order inside the project.**
+    1. The telemetry server, with its admin guard in place but open, listening on localhost only.
+    2. The Overview, Instances and Routes screens.
+    3. The load generator: command line first, then the load test screen.
+    4. History with a zoomable timeline.
+    5. Admin login.
+  - **Login comes last.** Nothing needs protecting while the telemetry server runs on one machine and shows aggregate numbers.
+    - Every dashboard route goes through a `RequireAdmin` middleware from the start, letting everything through at first, so adding auth means filling in one middleware.
+    - Until then the server listens on localhost only.
+    - The dashboard opens on Overview, and login later becomes a screen before it.
+    - Login must be done before the load test screen controls anything beyond that one machine.
+  - **Screens.** Version 1 is Overview, Instances and Routes. Load test comes with the load generator, and Errors, Connections and Storage come with history. Every screen shares one time range (live, 15 min, 1 h, 24 h or custom), with zoom and scrub on the charts.
+    - **Overview:** headline numbers (instances, connections, signed-in users, messages and requests per second, error rate, p95 latency) and two charts with one line per instance.
+    - **Instances:** status, heartbeat age, uptime, load and latency per instance.
+    - **Routes:** calls per second, p50 / p95 / p99 latency and error rate per socket event.
+    - **Errors:** counts by code over time, per route.
+    - **Connections:** connects and disconnects, normal closes versus heartbeat timeouts, bytes in and out, the largest write buffer.
+    - **Storage:** latency per repository method on Postgres and Redis, plus fan-out publishes and how many instances each event reaches.
+    - **Load test:** registered agents, run settings, start and stop, chaos buttons and the agents' status.
+  - **What the server measures, each in one place:** route timing and errors where routes are dispatched, transport counters in `TcpServer`, timing around repository calls, and fan-out counters.
   - **Aggregate data only.** Counts, rates and latencies. No message text, names or user ids ever reach the dashboard.
 
+**How it runs and how it's shown:**
+  - **One command locally.** A Docker Compose file starts Postgres with both databases, Redis, three chat-server instances, the telemetry server and a load agent. It begins with the Postgres and multi-instance work, where several services have to run together anyway.
+  - **Configuration per environment.** Every program reads its ports, database and Redis addresses, listen address, load caps and whether load-test accounts are allowed from config or environment variables. Local and test are two config files; production is described here rather than run.
+  - **A demo video.** Building the dashboard needs Unreal from source, so a two-minute recording shows it working: load ramping up, an instance killed, the slow route found, the timeline rewound. A packaged macOS build of the dashboard may come with it.
+  - **No Kubernetes or cloud pipelines.** They would add a lot of work and show little about the C++.
+
 **How it builds:**
-  - **Unreal's build tool, driven from CMake.** Slate programs are built by UnrealBuildTool, not CMake, and it expects them inside the engine's `Engine/Source/Programs/`. A symlink makes `dashboard/` appear there.
+  - **Unreal's build tool, driven from CMake.** Slate programs are built by UnrealBuildTool, not CMake, and it expects them inside the engine's `Engine/Source/Programs/`. A symlink makes `telemetry/dashboard/` appear there.
   - **An optional engine path.** `cmake .. -DUE_ROOT=/path/to/UnrealEngine` adds a `Dashboard` target. It recreates the symlink, builds `Core` first, then runs the engine's `Build.sh ChatDashboard`. The paths to `core` reach the dashboard's `Build.cs` as environment variables.
   - **Not part of the normal build.** It's not in `ALL`, so `make` doesn't wait on Unreal. Run `make Dashboard`. Without `UE_ROOT` the target doesn't exist and the rest of the repo builds without Unreal.
   - **The engine version is pinned by a check, not a submodule.** CMake reads the engine's `Build.version` and stops with an error if it isn't the supported version. The UnrealEngine repository is private, so a submodule would fail to clone for anyone without Epic access.
   - **An engine built from source.** The Epic Games Launcher's prebuilt engine can't build standalone programs. Only the `ChatDashboard` target is built, never the editor, which keeps the build much smaller than a full engine build.
+  - **Set up the engine early.** The build itself is short; the setup around it is what takes time: GitHub access to Epic's repository, the clone, the dependency download and a full Xcode install. It runs in the background during the chat server work, and ends with building one of the engine's own programs to prove the toolchain works before any dashboard code exists.
   - **`core` in Unreal.** It's linked as a third-party module wrapping `libCore.a`. The module turns exceptions on (`bEnableExceptions = true`), because `core` throws and Unreal modules have exceptions off by default.
 
 **Splitting `core` first:**
   - **One library per subfolder.** `core` stays a toolset, graphics included, and a GLFW `Window` class is coming. So it gets subfolders that each build their own library: `base` (`Core`, plain C++ plus nlohmann_json) and `graphics` (`CoreGraphics`: `Texture`, `Window`).
   - **The rule.** A file leaves `base` only if it needs a library `base` doesn't have. That's why `Layer`, `LayerStack` and the observer stay in `base`.
-  - **Who links what.** The dashboard links `Core` only.
-  - **Not decided yet.** Whether `SocketServer`, which needs epoll-shim on macOS, gets its own `server` library.
+  - **Protocols leave `core`.** Today `core` mixes the generic toolkit with everything chat specific. With five apps, that would make the dashboard link chat models it must never use. So each protocol becomes its own library, outside `core` and next to the apps of its system (`chat/protocol/`, `telemetry/protocol/`), so dependencies only point one way: `core` ← each system's protocol ← its apps.
+    - **`chat/protocol`** (`ChatProtocol`) takes the event names (renamed `ChatEventName`), the payload structs, serializers, deserializers, models, views and the chat JSON helpers.
+    - **`telemetry/protocol`** (`TelemetryProtocol`) holds `TelemetryEventName`, the snapshot, the metrics views and the agent commands.
+    - **`core` keeps the toolkit:** sockets, framing, `Json`, log, observer, utils and layers.
+    - **Includes get the protocol name,** as in `"chat/models/User.h"`, since both protocols have `models/` and `views/`.
+  - **TCP classes templated on the event enum.** `TcpServer<ChatEventName>` keeps today's compile-time safety: a chat route can't be registered on the telemetry server. Each enum declares `ERROR` first. `PING` / `PONG` aren't in any app enum: they are frame types of the transport envelope, see "The connection heartbeat lives in the TCP classes".
+  - **Who links what:**
+
+    | App | Links |
+    |---|---|
+    | chat-server | `Core`, `ChatProtocol`, `TelemetryProtocol` (writes snapshots) |
+    | chat-client | `Core`, `CoreGraphics`, `ChatProtocol` |
+    | telemetry-server | `Core`, `TelemetryProtocol` |
+    | dashboard | `Core`, `TelemetryProtocol` |
+    | load-generator | `Core`, `ChatProtocol`, `TelemetryProtocol` (agent link) |
+
+    The dashboard contains no chat message or user model, so it can't decode chat data: "aggregate only" is enforced by the build.
+  - **The repo is grouped by system at the same time, with one-word folders.** With two servers, a bare `server/` would be ambiguous:
+
+    ```
+    core/        toolkit (base, graphics)
+    gui/         ImGui wrapper
+    chat/        protocol/  server/  client/
+    telemetry/   protocol/  server/  dashboard/
+    loadgen/     load generator, uses both protocols
+    ```
+
+    - **Why grouped.** C++ has no official folder convention (Boost and Google use snake_case, Unreal and LLVM use PascalCase, and kebab-case is mostly a web habit). Grouping keeps every name one word, reads naturally (`chat/server`), and keeps each protocol with its system.
+    - **CMake targets keep PascalCase** (`ChatServer`, `ChatProtocol`, `TelemetryServer`, `LoadGenerator`), and Unreal's PascalCase applies inside `telemetry/dashboard`.
+    - **Done with `git mv` during the core split,** so the build files are reorganised once.
+  - **Not decided yet.** Whether `PageView` stays in `core` (it's generic), and whether `SocketErrorCode` splits into transport codes and per-protocol codes like the event names.
+  - **Not decided yet.** Whether `TcpServer`, which needs epoll-shim on macOS, gets its own `server` library.
 
 ## Known gaps
 
-- `SocketClient::Connect` and `SocketServer`'s setup call `exit()` instead of reporting the failure.
+- `TcpClient::Connect` and `TcpServer`'s setup call `exit()` instead of reporting the failure.
 - The write buffers have no cap: a peer that never reads makes them grow without limit.
 - Group conversations exist on the server (up to 9 users) but the client can only start one-on-one conversations, one search result at a time. If participants can ever leave, the client's sender lookup needs a null check (a former participant's old messages would point to a missing user).
 - Expired and orphaned sessions are never deleted from the repository.
 - The in-memory repositories have no locks (plain vectors). Each one needs a mutex before the server goes multithreaded.
-- Dead connections are never detected. A laptop that sleeps or loses its network never closes its socket, so its user stays online until the OS times the TCP connection out. Planned: `PING` / `PONG` events, closing connections that stop answering, which unbinds them and sends `USER_OFFLINE` through the existing path.
-- Presence is per process: first and last socket are counted in one `SocketServer`'s `m_userClientSocketsMap`. With several instances it needs shared presence (one row per instance and user, the first/last check done atomically, instance heartbeats for crash cleanup, cross-instance fan-out), in Postgres or, more commonly for short-lived state, Redis. Postgres repositories come first, since in-memory data differs per instance.
+- Dead connections are never detected. A laptop that sleeps or loses its network never closes its socket, so its user stays online until the OS times the TCP connection out. Planned: `PING` / `PONG` events, closing connections that stop answering, which unbinds them and sends `USER_OFFLINE` through the existing path. Planned (decided 2026-12-04), see "The connection heartbeat lives in the TCP classes".
+- Presence is per process: first and last socket are counted in one `TcpServer`'s `m_userClientSocketsMap`. With several instances it needs shared presence (the instances holding each user, the first/last check done atomically, instance heartbeats for crash cleanup, targeted cross-instance fan-out), planned in Redis. Postgres repositories come first, since in-memory data differs per instance.
 
 See `NEXT_STEPS.txt`.

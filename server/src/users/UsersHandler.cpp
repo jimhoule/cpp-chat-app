@@ -5,13 +5,13 @@
 // **********
 // * PUBLIC *
 // **********
-UsersHandler::UsersHandler(SocketServer& socketServer, UsersService& usersService, Logger& logger)
-    : m_socketServer(socketServer)
+UsersHandler::UsersHandler(TcpServer& tcpServer, UsersService& usersService, Logger& logger)
+    : m_tcpServer(tcpServer)
     , m_usersService(usersService)
     , m_logger(logger)
 {}
 
-void UsersHandler::HandleSearchUsers(const SocketServer::EventContext& context)
+void UsersHandler::HandleSearchUsers(const TcpServer::EventContext& context)
 {
     // Gets search users socket event payload
     const SearchUsersSocketEventPayload searchUsersSocketEventPayload = m_searchUsersSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -27,5 +27,5 @@ void UsersHandler::HandleSearchUsers(const SocketServer::EventContext& context)
     const std::string serializedUsersSearchedSocketEvent = m_usersSearchedSocketEventSerializer.Serialize(usersSearchedSocketEvent);
 
     // Sends users searched socket event
-    m_socketServer.SendTo(context.clientSocket, serializedUsersSearchedSocketEvent);
+    m_tcpServer.SendTo(context.clientSocket, serializedUsersSearchedSocketEvent);
 }

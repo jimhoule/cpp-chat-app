@@ -12,7 +12,7 @@
 #include "serializer/MessagesPageFoundByConversationIdSocketEventSerializer.h"
 #include "serializer/MessagesReadStateFoundByConversationIdSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 
 // Forward declarations
 class Logger;
@@ -20,16 +20,16 @@ class Logger;
 class MessagesHandler
 {
 public:
-    MessagesHandler(SocketServer& socketServer, MessagesService& messagesService, Logger& logger);
+    MessagesHandler(TcpServer& tcpServer, MessagesService& messagesService, Logger& logger);
 
-    void HandleCreateMessage(const SocketServer::EventContext& context);
-    void HandleFindAllOpenMessagesReadStatesByUserId(const SocketServer::EventContext& context);
-    void HandleFindMessagesPageByConversationId(const SocketServer::EventContext& context);
-    void HandleFindMessagesReadStateByConversationId(const SocketServer::EventContext& context);
-    void HandleMarkMessagesRead(const SocketServer::EventContext& context);
+    void HandleCreateMessage(const TcpServer::EventContext& context);
+    void HandleFindAllOpenMessagesReadStatesByUserId(const TcpServer::EventContext& context);
+    void HandleFindMessagesPageByConversationId(const TcpServer::EventContext& context);
+    void HandleFindMessagesReadStateByConversationId(const TcpServer::EventContext& context);
+    void HandleMarkMessagesRead(const TcpServer::EventContext& context);
 
 private:
-    SocketServer& m_socketServer;
+    TcpServer& m_tcpServer;
     
     MessagesService& m_messagesService;
 

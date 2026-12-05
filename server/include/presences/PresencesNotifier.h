@@ -2,7 +2,7 @@
 
 #include "serializer/UserOfflineSocketEventSerializer.h"
 #include "serializer/UserOnlineSocketEventSerializer.h"
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 
 // Forward declarations
 class Logger;
@@ -12,13 +12,13 @@ class UsersService;
 class PresencesNotifier
 {
 public:
-    PresencesNotifier(SocketServer& socketServer, PresencesService& presencesService, UsersService& usersService, Logger& logger);
+    PresencesNotifier(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, Logger& logger);
 
-    void HandleUserBound(const SocketServer::UserBoundContext& context);
-    void HandleUserUnbound(const SocketServer::UserUnboundContext& context);
+    void HandleUserBound(const TcpServer::UserBoundContext& context);
+    void HandleUserUnbound(const TcpServer::UserUnboundContext& context);
 
 private:
-    SocketServer& m_socketServer;
+    TcpServer& m_tcpServer;
 
     PresencesService& m_presencesService;
     UsersService& m_usersService;

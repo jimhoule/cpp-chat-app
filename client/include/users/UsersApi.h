@@ -4,7 +4,7 @@
 #include "observer/IObservable.h"
 #include "observer/Subject.h"
 #include "serializer/SearchUsersSocketEventSerializer.h"
-#include "socket/SocketClient.h"
+#include "socket/TcpClient.h"
 #include "users/UsersSearchedEvent.h"
 
 // Forward declarations
@@ -18,7 +18,7 @@ public:
         std::string search;
     };
 
-    UsersApi(SocketClient& socketClient, Logger& logger);
+    UsersApi(TcpClient& tcpClient, Logger& logger);
     ~UsersApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
@@ -27,7 +27,7 @@ public:
     void Search(const SearchUsersParams& searchUsersParams);
     
 private:
-    SocketClient& m_socketClient;
+    TcpClient& m_tcpClient;
 
     Subject<UsersSearchedEvent> m_usersSearchedSubject = {};
 
@@ -36,5 +36,5 @@ private:
 
     Logger& m_logger;
 
-    void HandleUsersSearched(const SocketClient::EventContext& context);
+    void HandleUsersSearched(const TcpClient::EventContext& context);
 };

@@ -1,4 +1,4 @@
-#include "socket/SocketClient.h"
+#include "socket/TcpClient.h"
 
 #include "log/Logger.h"
 
@@ -27,18 +27,18 @@ constexpr int SEND_FLAGS = 0;
 // **********
 // * PUBLIC *
 // **********
-SocketClient::SocketClient(Logger& logger)
+TcpClient::TcpClient(Logger& logger)
 	: m_logger(logger)
 {}
 
-void SocketClient::Close()
+void TcpClient::Close()
 {
 	close(m_connection.socket);
 	// NOTE: Resets everything tied to old socket's byte stream so a reconnect starts clean
 	m_connection = {};
 }
 
-void SocketClient::Connect(int serverPort, const std::string &serverIpAddress)
+void TcpClient::Connect(int serverPort, const std::string &serverIpAddress)
 {
 	// Creates socket file descriptor
 	m_connection.socket = socket(AF_INET, SOCK_STREAM, 0);
@@ -85,7 +85,7 @@ void SocketClient::Connect(int serverPort, const std::string &serverIpAddress)
 	}
 }
 
-void SocketClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
+void TcpClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
 {
 	EventHandlersMap::iterator handlersMapIterator = m_handlersMap.find(socketEventName);
 	if (handlersMapIterator == m_handlersMap.end())
@@ -106,7 +106,7 @@ void SocketClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
 	}
 }
 
-void SocketClient::Send(const std::string &serializedSocketEvent)
+void TcpClient::Send(const std::string &serializedSocketEvent)
 {
 	if (m_connection.socket == -1)
 	{
@@ -122,7 +122,7 @@ void SocketClient::Send(const std::string &serializedSocketEvent)
 	SendWriteBuffer();
 }
 
-void SocketClient::Update()
+void TcpClient::Update()
 {
 	Read();
 	SendWriteBuffer();
@@ -131,7 +131,7 @@ void SocketClient::Update()
 // ***********
 // * PRIVATE *
 // ***********
-void SocketClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, const EventHandler& handler)
+void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, const EventHandler& handler)
 {
 	if (!handler)
 	{
@@ -161,7 +161,7 @@ void SocketClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner
 	handlerEntries.push_back(handlerEntry);
 }
 
-void SocketClient::DispatchSocketEvent(const std::string& serializedSocketEvent)
+void TcpClient::DispatchSocketEvent(const std::string& serializedSocketEvent)
 {
 	SocketEvent<std::string> socketEvent = m_socketEventDeserializer.Deserialize(serializedSocketEvent);
 
@@ -184,7 +184,7 @@ void SocketClient::DispatchSocketEvent(const std::string& serializedSocketEvent)
 	}
 }
 
-void SocketClient::Read()
+void TcpClient::Read()
 {
 	if (m_connection.socket == -1)
 	{
@@ -258,7 +258,7 @@ void SocketClient::Read()
 	}
 }
 
-void SocketClient::SendWriteBuffer()
+void TcpClient::SendWriteBuffer()
 {
 	if (m_connection.socket == -1 || m_connection.writeBuffer.empty())
 	{
@@ -302,6 +302,6 @@ void SocketClient::SendWriteBuffer()
 		return;
 	}
 
-	// NOTE: Removes what was sent in one erase just like SendWriteBuffer() from SocketServer
+	// NOTE: Removes what was sent in one erase just like SendWriteBuffer() from TcpServer
 	m_connection.writeBuffer.erase(0, sentSize);
 }

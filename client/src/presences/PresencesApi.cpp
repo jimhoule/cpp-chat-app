@@ -3,22 +3,22 @@
 // **********
 // * PUBLIC *
 // **********
-PresencesApi::PresencesApi(SocketClient& socketClient, Logger& logger)
-    : m_socketClient(socketClient)
+PresencesApi::PresencesApi(TcpClient& tcpClient, Logger& logger)
+    : m_tcpClient(tcpClient)
     , m_logger(logger)
 {
-    m_socketClient.On(SocketEventName::ALL_PRESENCES_FOUND_BY_CONVERSATION_ID, this, &PresencesApi::HandleAllPresencesFound);
-    m_socketClient.On(SocketEventName::ALL_OPEN_PRESENCES_FOUND_BY_USER_ID, this, &PresencesApi::HandleAllOpenPresencesFound);
-    m_socketClient.On(SocketEventName::USER_OFFLINE, this, &PresencesApi::HandleUserOffline);
-    m_socketClient.On(SocketEventName::USER_ONLINE, this, &PresencesApi::HandleUserOnline);
+    m_tcpClient.On(SocketEventName::ALL_PRESENCES_FOUND_BY_CONVERSATION_ID, this, &PresencesApi::HandleAllPresencesFound);
+    m_tcpClient.On(SocketEventName::ALL_OPEN_PRESENCES_FOUND_BY_USER_ID, this, &PresencesApi::HandleAllOpenPresencesFound);
+    m_tcpClient.On(SocketEventName::USER_OFFLINE, this, &PresencesApi::HandleUserOffline);
+    m_tcpClient.On(SocketEventName::USER_ONLINE, this, &PresencesApi::HandleUserOnline);
 }
 
 PresencesApi::~PresencesApi()
 {
-    m_socketClient.Off(SocketEventName::ALL_PRESENCES_FOUND_BY_CONVERSATION_ID, this);
-    m_socketClient.Off(SocketEventName::ALL_OPEN_PRESENCES_FOUND_BY_USER_ID, this);
-    m_socketClient.Off(SocketEventName::USER_OFFLINE, this);
-    m_socketClient.Off(SocketEventName::USER_ONLINE, this);
+    m_tcpClient.Off(SocketEventName::ALL_PRESENCES_FOUND_BY_CONVERSATION_ID, this);
+    m_tcpClient.Off(SocketEventName::ALL_OPEN_PRESENCES_FOUND_BY_USER_ID, this);
+    m_tcpClient.Off(SocketEventName::USER_OFFLINE, this);
+    m_tcpClient.Off(SocketEventName::USER_ONLINE, this);
 }
 
 IObservable<AllPresencesFoundEvent>& PresencesApi::GetAllPresencesFoundSubject()
@@ -47,7 +47,7 @@ void PresencesApi::FindAll(const FindAllPresencesParams& findAllPresencesParams)
     const FindAllPresencesByConversationIdSocketEvent findAllPresencesByConversationIdSocketEvent(findAllPresencesByConversationIdSocketEventPayload);
     const std::string serializedFindAllPresencesByConversationIdSocketEvent = m_findAllPresencesByConversationIdSocketEventSerializer.Serialize(findAllPresencesByConversationIdSocketEvent);
 
-    m_socketClient.Send(serializedFindAllPresencesByConversationIdSocketEvent);
+    m_tcpClient.Send(serializedFindAllPresencesByConversationIdSocketEvent);
 }
 
 void PresencesApi::FindAllOpen()
@@ -56,13 +56,13 @@ void PresencesApi::FindAllOpen()
     const FindAllOpenPresencesByUserIdSocketEvent findAllOpenPresencesByUserIdSocketEvent(findAllOpenPresencesByUserIdSocketEventPayload);
     const std::string serializedFindAllOpenPresencesByUserIdSocketEvent = m_findAllOpenPresencesByUserIdSocketEventSerializer.Serialize(findAllOpenPresencesByUserIdSocketEvent);
 
-    m_socketClient.Send(serializedFindAllOpenPresencesByUserIdSocketEvent);
+    m_tcpClient.Send(serializedFindAllOpenPresencesByUserIdSocketEvent);
 }
 
 // ***********
 // * PRIVATE *
 // ***********
-void PresencesApi::HandleAllPresencesFound(const SocketClient::EventContext& context)
+void PresencesApi::HandleAllPresencesFound(const TcpClient::EventContext& context)
 {
     // Gets all presences found by conversation id socket event payload
     const AllPresencesFoundByConversationIdSocketEventPayload allPresencesFoundByConversationIdSocketEventPayload = m_allPresencesFoundByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -72,7 +72,7 @@ void PresencesApi::HandleAllPresencesFound(const SocketClient::EventContext& con
     m_allPresencesFoundSubject.Notify(allPresencesFoundEvent);
 }
 
-void PresencesApi::HandleAllOpenPresencesFound(const SocketClient::EventContext& context)
+void PresencesApi::HandleAllOpenPresencesFound(const TcpClient::EventContext& context)
 {
     // Gets all open presences found by user id socket event payload
     const AllOpenPresencesFoundByUserIdSocketEventPayload allOpenPresencesFoundByUserIdSocketEventPayload = m_allOpenPresencesFoundByUserIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -82,7 +82,7 @@ void PresencesApi::HandleAllOpenPresencesFound(const SocketClient::EventContext&
     m_allOpenPresencesFoundSubject.Notify(allOpenPresencesFoundEvent);
 }
 
-void PresencesApi::HandleUserOffline(const SocketClient::EventContext& context)
+void PresencesApi::HandleUserOffline(const TcpClient::EventContext& context)
 {
     // Gets user offline socket event payload
     const UserOfflineSocketEventPayload userOfflineSocketEventPayload = m_userOfflineSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -92,7 +92,7 @@ void PresencesApi::HandleUserOffline(const SocketClient::EventContext& context)
     m_userOfflineSubject.Notify(userOfflineEvent);
 }
 
-void PresencesApi::HandleUserOnline(const SocketClient::EventContext& context)
+void PresencesApi::HandleUserOnline(const TcpClient::EventContext& context)
 {
     // Gets user online socket event payload
     const UserOnlineSocketEventPayload userOnlineSocketEventPayload = m_userOnlineSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);

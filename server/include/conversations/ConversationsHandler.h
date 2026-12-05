@@ -9,7 +9,7 @@
 #include "serializer/ConversationFoundByUserIdsSocketEventSerializer.h"
 #include "serializer/ConversationOpenedSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 
 // Forward declarations
 class Logger;
@@ -17,15 +17,15 @@ class Logger;
 class ConversationsHandler
 {
 public:
-    ConversationsHandler(SocketServer& socketServer, ConversationsService& conversationsService, Logger& logger);
+    ConversationsHandler(TcpServer& tcpServer, ConversationsService& conversationsService, Logger& logger);
 
-    void HandleCloseConversation(const SocketServer::EventContext& context);
-    void HandleFindAllOpenConversationsByUserId(const SocketServer::EventContext& context);
-    void HandleFindConversationByUserIds(const SocketServer::EventContext& context);
-    void HandleOpenConversation(const SocketServer::EventContext& context);
+    void HandleCloseConversation(const TcpServer::EventContext& context);
+    void HandleFindAllOpenConversationsByUserId(const TcpServer::EventContext& context);
+    void HandleFindConversationByUserIds(const TcpServer::EventContext& context);
+    void HandleOpenConversation(const TcpServer::EventContext& context);
 
 private:
-    SocketServer& m_socketServer;
+    TcpServer& m_tcpServer;
     
     ConversationsService& m_conversationsService;
 

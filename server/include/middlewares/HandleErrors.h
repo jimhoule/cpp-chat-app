@@ -1,5 +1,5 @@
 #pragma once
 
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 
-SocketServer::EventErrorHandler HandleErrors(SocketServer& socketServer, Logger& logger);
+TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, Logger& logger);

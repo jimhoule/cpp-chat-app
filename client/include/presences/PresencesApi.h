@@ -12,7 +12,7 @@
 #include "presences/UserOnlineEvent.h"
 #include "serializer/FindAllPresencesByConversationIdSocketEventSerializer.h"
 #include "serializer/FindAllOpenPresencesByUserIdSocketEventSerializer.h"
-#include "socket/SocketClient.h"
+#include "socket/TcpClient.h"
 
 // Forward declarations
 class Logger;
@@ -25,7 +25,7 @@ public:
         std::string conversationId;
     };
 
-    PresencesApi(SocketClient& socketClient, Logger& logger);
+    PresencesApi(TcpClient& tcpClient, Logger& logger);
     ~PresencesApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
@@ -38,7 +38,7 @@ public:
     void FindAllOpen();
     
 private:
-    SocketClient& m_socketClient;
+    TcpClient& m_tcpClient;
 
     Subject<AllPresencesFoundEvent> m_allPresencesFoundSubject = {};
     Subject<AllOpenPresencesFoundEvent> m_allOpenPresencesFoundSubject = {};
@@ -57,8 +57,8 @@ private:
 
     Logger& m_logger;
 
-    void HandleAllPresencesFound(const SocketClient::EventContext& context);
-    void HandleAllOpenPresencesFound(const SocketClient::EventContext& context);
-    void HandleUserOffline(const SocketClient::EventContext& context);
-    void HandleUserOnline(const SocketClient::EventContext& context);
+    void HandleAllPresencesFound(const TcpClient::EventContext& context);
+    void HandleAllOpenPresencesFound(const TcpClient::EventContext& context);
+    void HandleUserOffline(const TcpClient::EventContext& context);
+    void HandleUserOnline(const TcpClient::EventContext& context);
 };

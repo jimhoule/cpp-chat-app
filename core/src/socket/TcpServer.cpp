@@ -1,4 +1,4 @@
-#include "socket/SocketServer.h"
+#include "socket/TcpServer.h"
 
 #include "log/Logger.h"
 
@@ -20,12 +20,12 @@ constexpr int BUFFER_SIZE = 4096;
 // **********
 // * PUBLIC *
 // **********
-SocketServer::SocketServer(unsigned int Port, Logger& logger)
+TcpServer::TcpServer(unsigned int Port, Logger& logger)
 	: m_port(Port)
 	, m_logger(logger)
 {}
 
-void SocketServer::BindConnectionUser(int clientSocket, const std::string& userId)
+void TcpServer::BindConnectionUser(int clientSocket, const std::string& userId)
 {
 	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
 	if (connectionsMapIterator == m_connectionsMap.end())
@@ -72,12 +72,12 @@ void SocketServer::BindConnectionUser(int clientSocket, const std::string& userI
 	}
 }
 
-void SocketServer::Close()
+void TcpServer::Close()
 {
 	close(m_socket);
 }
 
-const std::string* SocketServer::GetConnectionUserId(int clientSocket)
+const std::string* TcpServer::GetConnectionUserId(int clientSocket)
 {
 	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
 	if (connectionsMapIterator == m_connectionsMap.end())
@@ -95,7 +95,7 @@ const std::string* SocketServer::GetConnectionUserId(int clientSocket)
 	return &connectionsMapIterator->second.userId.value();
 }
 
-void SocketServer::Init()
+void TcpServer::Init()
 {
 	// Creates socket file descriptor
 	m_socket = socket(AF_INET, SOCK_STREAM, 0);
@@ -123,7 +123,7 @@ void SocketServer::Init()
 	SetNonBlockingSocket(m_socket);
 }
 
-void SocketServer::Listen()
+void TcpServer::Listen()
 {
 	// Listens for incoming connections
 	int listenResult = listen(m_socket, MAX_PENDING_CONNECTIONS);
@@ -241,12 +241,12 @@ void SocketServer::Listen()
 	}
 }
 
-void SocketServer::OnError(const EventErrorHandler& errorHandler)
+void TcpServer::OnError(const EventErrorHandler& errorHandler)
 {
 	m_errorHandler = errorHandler;
 }
 
-void SocketServer::SendAll(const std::string& serializedSocketEvent)
+void TcpServer::SendAll(const std::string& serializedSocketEvent)
 {
 	// NOTE: The map stores pair<const int, Connection> so without the int key being a const the reference binds to a copy of each connection
 	for (const std::pair<const int, Connection>& pair : m_connectionsMap)
@@ -255,7 +255,7 @@ void SocketServer::SendAll(const std::string& serializedSocketEvent)
 	}
 }
 
-void SocketServer::SendAllExcept(int exceptionClientSocket, const std::string& serializedSocketEvent)
+void TcpServer::SendAllExcept(int exceptionClientSocket, const std::string& serializedSocketEvent)
 {
 	// NOTE: The map stores pair<const int, Connection> so without the int key being a const the reference binds to a copy of each connection
 	for (const std::pair<const int, Connection>& pair : m_connectionsMap)
@@ -276,7 +276,7 @@ void SocketServer::SendAllExcept(int exceptionClientSocket, const std::string& s
     }
 }
 
-void SocketServer::SendAllExcept(const std::unordered_set<int>& exceptionClientSockets, const std::string& serializedSocketEvent)
+void TcpServer::SendAllExcept(const std::unordered_set<int>& exceptionClientSockets, const std::string& serializedSocketEvent)
 {
 	// NOTE: The map stores pair<const int, Connection> so without the int key being a const the reference binds to a copy of each connection
 	for (const std::pair<const int, Connection>& pair : m_connectionsMap)
@@ -298,7 +298,7 @@ void SocketServer::SendAllExcept(const std::unordered_set<int>& exceptionClientS
     }
 }
 
-void SocketServer::SendTo(int clientSocket, const std::string& serializedSocketEvent)
+void TcpServer::SendTo(int clientSocket, const std::string& serializedSocketEvent)
 {
 	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
 	if (connectionsMapIterator == m_connectionsMap.end())
@@ -317,7 +317,7 @@ void SocketServer::SendTo(int clientSocket, const std::string& serializedSocketE
 	SendWriteBuffer(connection);
 }
 
-void SocketServer::SendTo(const std::string& userId, const std::string& serializedSocketEvent)
+void TcpServer::SendTo(const std::string& userId, const std::string& serializedSocketEvent)
 {
 	// NOTE: User has no socket (offline) so there is nothing to send
 	UserClientSocketsMap::iterator userClientSocketsMapIterator = m_userClientSocketsMap.find(userId);
@@ -329,7 +329,7 @@ void SocketServer::SendTo(const std::string& userId, const std::string& serializ
 	SendTo(userClientSocketsMapIterator->second, serializedSocketEvent);
 }
 
-void SocketServer::SendTo(const std::vector<int>& clientSockets, const std::string& serializedSocketEvent)
+void TcpServer::SendTo(const std::vector<int>& clientSockets, const std::string& serializedSocketEvent)
 {
 	for (int clientSocket : clientSockets)
 	{
@@ -337,7 +337,7 @@ void SocketServer::SendTo(const std::vector<int>& clientSockets, const std::stri
 	}
 }
 
-void SocketServer::UnbindConnectionUser(int clientSocket)
+void TcpServer::UnbindConnectionUser(int clientSocket)
 {
 	// Finds connection
 	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
@@ -390,7 +390,7 @@ void SocketServer::UnbindConnectionUser(int clientSocket)
 	}
 }
 
-void SocketServer::Use(const EventMiddleware& middleware)
+void TcpServer::Use(const EventMiddleware& middleware)
 {
 	if (!m_routesMap.empty())
 	{
@@ -404,7 +404,7 @@ void SocketServer::Use(const EventMiddleware& middleware)
 // ***********
 // * PRIVATE *
 // ***********
-void SocketServer::AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, const EventHandler& handler)
+void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, const EventHandler& handler)
 {
 	if (!handler)
 	{
@@ -428,7 +428,7 @@ void SocketServer::AddRoute(SocketEventName socketEventName, const std::vector<E
 	m_routesMap.insert(std::pair(socketEventName, route));
 }
 
-void SocketServer::AddUserBoundListener(const UserBoundListener& listener)
+void TcpServer::AddUserBoundListener(const UserBoundListener& listener)
 {
 	if (!listener)
 	{
@@ -439,7 +439,7 @@ void SocketServer::AddUserBoundListener(const UserBoundListener& listener)
 	m_userBoundListeners.push_back(listener);
 }
 
-void SocketServer::AddUserUnboundListener(const UserUnboundListener& listener)
+void TcpServer::AddUserUnboundListener(const UserUnboundListener& listener)
 {
 	if (!listener)
 	{
@@ -450,7 +450,7 @@ void SocketServer::AddUserUnboundListener(const UserUnboundListener& listener)
 	m_userUnboundListeners.push_back(listener);
 }
 
-void SocketServer::CloseClientSocket(int clientSocket)
+void TcpServer::CloseClientSocket(int clientSocket)
 {
 	close(clientSocket);
 
@@ -461,7 +461,7 @@ void SocketServer::CloseClientSocket(int clientSocket)
 	m_connectionsMap.erase(clientSocket);
 }
 
-std::optional<SocketEvent<std::string>> SocketServer::DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent)
+std::optional<SocketEvent<std::string>> TcpServer::DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent)
 {
 	try
 	{
@@ -475,7 +475,7 @@ std::optional<SocketEvent<std::string>> SocketServer::DeserializeSocketEvent(int
 	}	
 }
 
-void SocketServer::DispatchSocketEvent(int clientSocket, const std::string& serializedSocketEvent)
+void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& serializedSocketEvent)
 {
 	std::optional<SocketEvent<std::string>> socketEvent = DeserializeSocketEvent(clientSocket, serializedSocketEvent);
 	if (!socketEvent.has_value())
@@ -515,7 +515,7 @@ void SocketServer::DispatchSocketEvent(int clientSocket, const std::string& seri
 	}
 }
 
-void SocketServer::ExecuteRoute(const EventRoute& route, EventContext& context)
+void TcpServer::ExecuteRoute(const EventRoute& route, EventContext& context)
 {
 	// NOTE: A middleware stops the route by throwing which exits this loop before the handler runs
 	for (const EventMiddleware& middleware : route.middlewares)
@@ -526,7 +526,7 @@ void SocketServer::ExecuteRoute(const EventRoute& route, EventContext& context)
 	route.handler(context);
 }
 
-void SocketServer::ReadClientSocket(int clientSocket)
+void TcpServer::ReadClientSocket(int clientSocket)
 {
 	// Finds connection
 	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
@@ -604,7 +604,7 @@ void SocketServer::ReadClientSocket(int clientSocket)
 	}
 }
 
-void SocketServer::SendWriteBuffer(Connection& connection)
+void TcpServer::SendWriteBuffer(Connection& connection)
 {
 	// NOTE: How many bytes of write buffer have been sent so far
 	std::size_t sentSize = 0;
@@ -649,13 +649,13 @@ void SocketServer::SendWriteBuffer(Connection& connection)
 	connection.writeBuffer.erase(0, sentSize);
 }
 
-void SocketServer::SetNonBlockingSocket(int socket)
+void TcpServer::SetNonBlockingSocket(int socket)
 {
 	int flags = fcntl(socket, F_GETFL, 0);
     fcntl(socket, F_SETFL, flags | O_NONBLOCK);
 }
 
-void SocketServer::WriteClientSocket(int clientSocket)
+void TcpServer::WriteClientSocket(int clientSocket)
 {
 	// Finds connection
 	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
