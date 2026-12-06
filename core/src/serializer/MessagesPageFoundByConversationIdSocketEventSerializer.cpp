@@ -6,6 +6,7 @@
 #include "views/MessageView.h"
 #include "views/MessagesPageView.h"
 
+#include <utility>
 #include <vector>
 
 // **********
@@ -16,15 +17,15 @@ std::string MessagesPageFoundByConversationIdSocketEventSerializer::Serialize(co
     // NOTE: Borrowed from the event, which outlives this call
     const MessagesPageView& messagesPageView = messagesPageFoundByConversationIdSocketEvent.payload.messagesPage;
 
-    const Json messagesPageViewJson = ConvertPageViewToJson<MessageView, decltype(&ConvertMessageViewToJson)>(messagesPageView, ConvertMessageViewToJson);
+    Json messagesPageViewJson = ConvertPageViewToJson<MessageView, decltype(&ConvertMessageViewToJson)>(messagesPageView, ConvertMessageViewToJson);
 
     Json payloadJson = {};
-    payloadJson.Set("messagesPage", messagesPageViewJson);
+    payloadJson.Set("messagesPage", std::move(messagesPageViewJson));
     payloadJson.Set("conversationId", messagesPageFoundByConversationIdSocketEvent.payload.conversationId);
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", messagesPageFoundByConversationIdSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

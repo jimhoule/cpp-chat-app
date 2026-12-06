@@ -2,6 +2,8 @@
 
 #include "json/Json.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -12,7 +14,7 @@ std::string UserOfflineSocketEventSerializer::Serialize(const UserOfflineSocketE
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", userOfflineSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

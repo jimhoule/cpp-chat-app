@@ -2,6 +2,8 @@
 
 #include "json/Json.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -13,7 +15,7 @@ std::string FindMessagesPageByConversationIdSocketEventSerializer::Serialize(con
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", findMessagesPageByConversationIdSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

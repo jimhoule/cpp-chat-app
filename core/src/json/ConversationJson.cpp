@@ -14,12 +14,12 @@ Json ConvertConversationViewToJson(const ConversationView& conversationView)
     for (const ConversationUserView& conversationUserView : conversationView.users)
     {
         Json conversationUserViewJson = ConvertConversationUserViewToJson(conversationUserView);
-        conversationUserViewJsons.push_back(conversationUserViewJson);
+        conversationUserViewJsons.push_back(std::move(conversationUserViewJson));
     }
 
     Json conversationViewJson = {};
     conversationViewJson.Set("id", conversationView.id);
-    conversationViewJson.Set("users", conversationUserViewJsons);
+    conversationViewJson.Set("users", std::move(conversationUserViewJsons));
     conversationViewJson.Set("createdAt", conversationView.createdAt);
 
     return conversationViewJson;
@@ -48,7 +48,7 @@ Json ConvertConversationUserViewToJson(const ConversationUserView& conversationU
     Json userViewJson = ConvertUserViewToJson(conversationUserView.user);
 
     Json conversationUserViewJson = {};
-    conversationUserViewJson.Set("user", userViewJson);
+    conversationUserViewJson.Set("user", std::move(userViewJson));
     conversationUserViewJson.Set("isOpen", conversationUserView.isOpen);
 
     return conversationUserViewJson;

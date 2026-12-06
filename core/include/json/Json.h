@@ -6,7 +6,7 @@
 #include <ctime>
 #include <nlohmann/json.hpp>
 #include <string>
-#include <utility>
+#include <vector>
 
 class Json
 {
@@ -45,16 +45,23 @@ public:
         return fieldJson.get<TEnum>();
     }
 
-    // Writing
     void Set(const std::string& key, bool boolValue);
     // NOTE: Without this overload a string literal would pick Set(key, bool), const char* converts to bool as a standard conversion while converting to std::string is user defined and loses
     void Set(const std::string& key, const char* cStringValue);
-    // NOTE: The type is known at compile time, so overloads are enough and none of these can fail
-    void Set(const std::string& key, const Json& jsonValue);
+    /**
+     * NOTES:
+     *  - The type is known at compile time, so overloads are enough and none of these can fail
+     *  - By value so a caller passing std::move(json) gives it away with no copy (an lvalue is copied once just like before)
+     */
+    void Set(const std::string& key, Json jsonValue);
     void Set(const std::string& key, const std::string& stringValue);
     void Set(const std::string& key, std::time_t timestampValue);
-    // NOTE: An empty vector writes an empty array, never null
-    void Set(const std::string& key, const std::vector<Json>& jsonValues);
+    /**
+     * NOTES:
+     *  - An empty vector writes an empty array, never null
+     *  - By value so a caller passing std::move(json) gives it away with no copy (an lvalue is copied once just like before)
+     */
+    void Set(const std::string& key, std::vector<Json> jsonValues);
     void Set(const std::string& key, const std::vector<std::string>& stringValues);
     void Set(const std::string& key, std::uint64_t uint64Value);
     void SetNull(const std::string& key);

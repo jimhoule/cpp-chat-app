@@ -2,6 +2,8 @@
 
 #include "json/Json.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -13,7 +15,7 @@ std::string LoginSocketEventSerializer::Serialize(const LoginSocketEvent& loginS
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", loginSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

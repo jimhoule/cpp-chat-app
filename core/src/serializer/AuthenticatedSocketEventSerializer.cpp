@@ -4,21 +4,23 @@
 #include "json/PresenceJson.h"
 #include "json/UserJson.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
 std::string AuthenticatedSocketEventSerializer::Serialize(const AuthenticatedSocketEvent& authenticatedSocketEvent)
 {
-    const Json userViewJson = ConvertUserViewToJson(authenticatedSocketEvent.payload.user);
-    const Json presenceViewJson = ConvertPresenceViewToJson(authenticatedSocketEvent.payload.presence);
+    Json userViewJson = ConvertUserViewToJson(authenticatedSocketEvent.payload.user);
+    Json presenceViewJson = ConvertPresenceViewToJson(authenticatedSocketEvent.payload.presence);
 
     Json payloadJson = {};
-    payloadJson.Set("user", userViewJson);
-    payloadJson.Set("presence", presenceViewJson);
+    payloadJson.Set("user", std::move(userViewJson));
+    payloadJson.Set("presence", std::move(presenceViewJson));
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", authenticatedSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

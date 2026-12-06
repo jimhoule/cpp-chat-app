@@ -3,19 +3,21 @@
 #include "json/ConversationJson.h"
 #include "json/Json.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
 std::string ConversationOpenedSocketEventSerializer::Serialize(const ConversationOpenedSocketEvent& conversationOpenedSocketEvent)
 {
-    const Json conversationViewJson = ConvertConversationViewToJson(conversationOpenedSocketEvent.payload.conversation);
+    Json conversationViewJson = ConvertConversationViewToJson(conversationOpenedSocketEvent.payload.conversation);
 
     Json payloadJson = {};
-    payloadJson.Set("conversation", conversationViewJson);
+    payloadJson.Set("conversation", std::move(conversationViewJson));
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", conversationOpenedSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

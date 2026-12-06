@@ -13,12 +13,12 @@ Json ConvertPageViewToJson(const PageView<TItem>& pageView, TItemToJsonConverter
     itemJsons.reserve(pageView.items.size());
     for (const TItem& item : pageView.items)
     {
-        const Json itemJson = convertItemToJson(item);
-        itemJsons.push_back(itemJson);
+        Json itemJson = convertItemToJson(item);
+        itemJsons.push_back(std::move(itemJson));
     }
 
     Json pageViewJson = {};
-    pageViewJson.Set("items", itemJsons);
+    pageViewJson.Set("items", std::move(itemJsons));
     pageViewJson.Set("nextCursor", pageView.nextCursor);
 
     return pageViewJson;

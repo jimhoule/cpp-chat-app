@@ -1,5 +1,7 @@
 #include "json/Json.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -146,10 +148,10 @@ void Json::Set(const std::string& key, const char* cStringValue)
     Set(key, std::string(cStringValue));
 }
 
-void Json::Set(const std::string& key, const Json& jsonValue)
+void Json::Set(const std::string& key, Json jsonValue)
 {
     // NOTE: m_json is reachable here because private access is per class, not per object
-    m_json[key] = jsonValue.m_json;
+    m_json[key] = std::move(jsonValue.m_json);
 }
 
 void Json::Set(const std::string& key, const std::string& stringValue)
@@ -168,14 +170,16 @@ std::string Json::ToString() const
     return m_json.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
-void Json::Set(const std::string& key, const std::vector<Json>& jsonValues)
+void Json::Set(const std::string& key, std::vector<Json> jsonValues)
 {
     // NOTE: Starts from an empty array so an empty vector writes [] instead of null
     nlohmann::json arrayJson = nlohmann::json::array();
-    for (const Json& jsonValue : jsonValues)
+    arrayJson.get_ref<nlohmann::json::array_t&>().reserve(jsonValues.size());
+
+    for (Json& jsonValue : jsonValues)
     {
         // NOTE: m_json is reachable here because private access is per class, not per object
-        arrayJson.push_back(jsonValue.m_json);
+        arrayJson.push_back(std::move(jsonValue.m_json));
     }
 
     m_json[key] = std::move(arrayJson);

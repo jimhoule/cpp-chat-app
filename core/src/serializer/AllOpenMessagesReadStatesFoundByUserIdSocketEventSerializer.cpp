@@ -4,6 +4,7 @@
 #include "json/MessageJson.h"
 #include "views/MessagesReadStateView.h"
 
+#include <utility>
 #include <vector>
 
 // **********
@@ -19,16 +20,16 @@ std::string AllOpenMessagesReadStatesFoundByUserIdSocketEventSerializer::Seriali
     messagesReadStateViewJsons.reserve(messagesReadStateViews.size());
     for (const MessagesReadStateView& messagesReadStateView : messagesReadStateViews)
     {
-        const Json messagesReadStateViewJson = ConvertMessagesReadStateViewToJson(messagesReadStateView);
-        messagesReadStateViewJsons.push_back(messagesReadStateViewJson);
+        Json messagesReadStateViewJson = ConvertMessagesReadStateViewToJson(messagesReadStateView);
+        messagesReadStateViewJsons.push_back(std::move(messagesReadStateViewJson));
     }
 
     Json payloadJson = {};
-    payloadJson.Set("messagesReadStates", messagesReadStateViewJsons);
+    payloadJson.Set("messagesReadStates", std::move(messagesReadStateViewJsons));
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", allOpenMessagesReadStatesFoundByUserIdSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

@@ -3,6 +3,8 @@
 #include "json/ConversationJson.h"
 #include "json/Json.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -11,8 +13,8 @@ std::string ConversationFoundByUserIdsSocketEventSerializer::Serialize(const Con
     Json payloadJson = {};
     if (conversationFoundByUserIdsSocketEvent.payload.conversation.has_value())
     {
-        const Json conversationViewJson = ConvertConversationViewToJson(conversationFoundByUserIdsSocketEvent.payload.conversation.value());
-        payloadJson.Set("conversation", conversationViewJson);
+        Json conversationViewJson = ConvertConversationViewToJson(conversationFoundByUserIdsSocketEvent.payload.conversation.value());
+        payloadJson.Set("conversation", std::move(conversationViewJson));
     }
     else
     {
@@ -22,7 +24,7 @@ std::string ConversationFoundByUserIdsSocketEventSerializer::Serialize(const Con
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", conversationFoundByUserIdsSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

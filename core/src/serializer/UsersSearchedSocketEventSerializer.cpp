@@ -4,6 +4,7 @@
 #include "json/Json.h"
 #include "views/UserView.h"
 
+#include <utility>
 #include <vector>
 
 // **********
@@ -19,16 +20,16 @@ std::string UsersSearchedSocketEventSerializer::Serialize(const UsersSearchedSoc
     userViewJsons.reserve(userViews.size());
     for (const UserView& userView : userViews)
     {
-        const Json userViewJson = ConvertUserViewToJson(userView);
-        userViewJsons.push_back(userViewJson);
+        Json userViewJson = ConvertUserViewToJson(userView);
+        userViewJsons.push_back(std::move(userViewJson));
     }
 
     Json payloadJson = {};
-    payloadJson.Set("users", userViewJsons);
+    payloadJson.Set("users", std::move(userViewJsons));
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", usersSearchedSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

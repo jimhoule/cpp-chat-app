@@ -3,19 +3,21 @@
 #include "json/Json.h"
 #include "json/MessageJson.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
 std::string MessagesMarkedReadSocketEventSerializer::Serialize(const MessagesMarkedReadSocketEvent& messagesMarkedReadSocketEvent)
 {
-    const Json messagesReadStateViewJson = ConvertMessagesReadStateViewToJson(messagesMarkedReadSocketEvent.payload.messagesReadState);
+    Json messagesReadStateViewJson = ConvertMessagesReadStateViewToJson(messagesMarkedReadSocketEvent.payload.messagesReadState);
 
     Json payloadJson = {};
-    payloadJson.Set("messagesReadState", messagesReadStateViewJson);
+    payloadJson.Set("messagesReadState", std::move(messagesReadStateViewJson));
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", messagesMarkedReadSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }

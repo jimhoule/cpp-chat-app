@@ -4,6 +4,7 @@
 #include "json/PresenceJson.h"
 #include "views/PresenceView.h"
 
+#include <utility>
 #include <vector>
 
 // **********
@@ -20,16 +21,16 @@ std::string AllPresencesFoundByConversationIdSocketEventSerializer::Serialize(co
 
     for (const PresenceView& presenceView : presenceViews)
     {
-        const Json presenceViewJson = ConvertPresenceViewToJson(presenceView);
-        presenceViewJsons.push_back(presenceViewJson);
+        Json presenceViewJson = ConvertPresenceViewToJson(presenceView);
+        presenceViewJsons.push_back(std::move(presenceViewJson));
     }
 
     Json payloadJson = {};
-    payloadJson.Set("presences", presenceViewJsons);
+    payloadJson.Set("presences", std::move(presenceViewJsons));
 
     Json json = {};
     json.SetEnum<SocketEventName>("name", allPresencesFoundByConversationIdSocketEvent.name);
-    json.Set("payload", payloadJson);
+    json.Set("payload", std::move(payloadJson));
 
     return json.ToString();
 }
