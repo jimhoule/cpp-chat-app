@@ -1,6 +1,8 @@
 #pragma once
 
 #include "deserializer/SocketEventDeserializer.h"
+#include "deserializer/TcpFrameDeserializer.h"
+#include "serializer/TcpFrameSerializer.h"
 #include "socket/Framer.h"
 #include "socket/SocketEventName.h"
 
@@ -172,13 +174,19 @@ private:
     int m_socket = -1;
     unsigned int m_port = 0;
     sockaddr_in m_address = {};
+
     ConnectionsMap m_connectionsMap = {};
     UserClientSocketsMap m_userClientSocketsMap = {};
     // NOTE: These middlewares are globals
     std::vector<EventMiddleware> m_middlewares = {};
     EventRoutesMap m_routesMap = {};
     EventErrorHandler m_errorHandler = nullptr;
+
+    TcpFrameSerializer m_tcpFrameSerializer = {};
+    TcpFrameDeserializer m_tcpFrameDeserializer = {};
+
     SocketEventDeserializer m_socketEventDeserializer = {};
+
     std::vector<UserBoundListener> m_userBoundListeners = {};
     std::vector<UserUnboundListener> m_userUnboundListeners = {};
 
@@ -188,7 +196,9 @@ private:
     void AddUserBoundListener(const UserBoundListener& listener);
     void AddUserUnboundListener(const UserUnboundListener& listener);
     void CloseClientSocket(int clientSocket);
+    std::optional<TcpFrame> DeserializeTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
     std::optional<SocketEvent<std::string>> DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
+    void DispatchTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
     void DispatchSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
     // NOTE: Runs every middleware in order, then the handler
     void ExecuteRoute(const EventRoute& route, EventContext& context);

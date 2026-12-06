@@ -1,6 +1,8 @@
 #include "socket/TcpClient.h"
 
 #include "log/Logger.h"
+#include "socket/TcpFrame.h"
+#include "socket/TcpFrameType.h"
 
 #include <arpa/inet.h>
 #include <array>
@@ -117,8 +119,12 @@ void TcpClient::Send(const std::string &serializedSocketEvent)
 	 * NOTES:
 	 *	- Never waits so a slow server cannot freeze the render loop
 	 *	- Send what it can now and SendWriteBuffer() sends the rest on the next frame
+	 *	- The app event is wrapped in an EVENT frame (app code never sees the envelope)
 	 */
-	m_connection.writeBuffer += Framer::Encode(serializedSocketEvent);
+	const TcpFrame tcpFrame(serializedSocketEvent, TcpFrameType::EVENT);
+	const std::string serializedTcpFrame = m_tcpFrameSerializer.Serialize(tcpFrame);
+
+	m_connection.writeBuffer += Framer::Encode(serializedTcpFrame);
 	SendWriteBuffer();
 }
 
@@ -159,6 +165,24 @@ void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner ow
 	handlerEntry.handler = handler;
 	handlerEntry.owner = owner;
 	handlerEntries.push_back(handlerEntry);
+}
+
+void TcpClient::DispatchTcpFrame(const std::string& serializedTcpFrame)
+{
+	const TcpFrame tcpFrame = m_tcpFrameDeserializer.Deserialize(serializedTcpFrame);
+
+	// NOTE: Routes by frame type (only EVENT frames reach the handler)
+	switch (tcpFrame.type)
+	{
+		case TcpFrameType::EVENT:
+			DispatchSocketEvent(tcpFrame.event);
+			break;
+
+		// NOTE: UNKNOWN is a garbage type
+		default:
+			m_logger.Warning("Dropped tcp frame with unexpected type from server");
+			break;
+	}
 }
 
 void TcpClient::DispatchSocketEvent(const std::string& serializedSocketEvent)
@@ -233,16 +257,16 @@ void TcpClient::Read()
 
 	/**
 	 * NOTES:
-	 * 	- Can return several events (sent close together) or none (payload not fully arrived yet)
+	 * 	- Can return several frames (sent close together) or none (payload not fully arrived yet)
 	 * 	- Throws when stream is out of sync (ex: server without framing) and if left uncaught it would
 	 * 	  reach the main loop and terminate the client
 	 * 	- The try only covers ExtractFrames() so an std::length_error thrown by a handler is not reported
 	 * 	  as an invalid frame
 	 */
-	std::vector<std::string> serializedSocketEvents = {};
+	std::vector<std::string> serializedTcpFrames = {};
 	try
 	{
-		serializedSocketEvents = m_connection.framer.ExtractFrames();
+		serializedTcpFrames = m_connection.framer.ExtractFrames();
 	}
 	catch(const std::length_error& exception)
 	{
@@ -252,9 +276,9 @@ void TcpClient::Read()
 		return;
 	}
 
-	for (const std::string& serializedSocketEvent : serializedSocketEvents)
+	for (const std::string& serializedTcpFrame : serializedTcpFrames)
 	{
-		DispatchSocketEvent(serializedSocketEvent);
+		DispatchTcpFrame(serializedTcpFrame);
 	}
 }
 

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "deserializer/SocketEventDeserializer.h"
+#include "deserializer/TcpFrameDeserializer.h"
+#include "serializer/TcpFrameSerializer.h"
 #include "socket/Framer.h"
 #include "socket/SocketEvent.h"
 
@@ -79,11 +81,16 @@ private:
 
     Connection m_connection = {};
     EventHandlersMap m_handlersMap = {};
+
+    TcpFrameSerializer m_tcpFrameSerializer = {};
+    TcpFrameDeserializer m_tcpFrameDeserializer = {};
+
     SocketEventDeserializer m_socketEventDeserializer = {};
 
     Logger& m_logger;
 
     void AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, const EventHandler& handler);
+    void DispatchTcpFrame(const std::string& serializedTcpFrame);
     void DispatchSocketEvent(const std::string& serializedSocketEvent);
     void Read();
     void SendWriteBuffer();

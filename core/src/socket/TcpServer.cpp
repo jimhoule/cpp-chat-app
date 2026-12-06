@@ -1,5 +1,7 @@
 #include "socket/TcpServer.h"
 
+#include "socket/TcpFrame.h"
+#include "socket/TcpFrameType.h"
 #include "log/Logger.h"
 
 #include <algorithm>
@@ -311,9 +313,13 @@ void TcpServer::SendTo(int clientSocket, const std::string& serializedSocketEven
 	 * NOTES:
 	 * 	- Adds the frame behind the bytes already written so frames always go out in order
 	 * 	- Usually the socket has room and everything is sent right away
+	 * 	- The app event is wrapped in an EVENT frame (app code never sees the envelope)
 	 */
+	const TcpFrame tcpFrame(serializedSocketEvent, TcpFrameType::EVENT);
+	const std::string serializedTcpFrame = m_tcpFrameSerializer.Serialize(tcpFrame);
+
 	Connection& connection = connectionsMapIterator->second;
-	connection.writeBuffer += Framer::Encode(serializedSocketEvent);
+	connection.writeBuffer += Framer::Encode(serializedTcpFrame);
 	SendWriteBuffer(connection);
 }
 
@@ -461,6 +467,19 @@ void TcpServer::CloseClientSocket(int clientSocket)
 	m_connectionsMap.erase(clientSocket);
 }
 
+std::optional<TcpFrame> TcpServer::DeserializeTcpFrame(int clientSocket, const std::string& serializedTcpFrame)
+{
+	try
+	{
+		return m_tcpFrameDeserializer.Deserialize(serializedTcpFrame);
+	}
+	catch(const std::exception& exception)
+	{
+		m_logger.Warning("Dropped unreadable tcp frame from client socket " + std::to_string(clientSocket) + ", " + exception.what());
+		return std::nullopt;
+	}	
+}
+
 std::optional<SocketEvent<std::string>> TcpServer::DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent)
 {
 	try
@@ -473,6 +492,28 @@ std::optional<SocketEvent<std::string>> TcpServer::DeserializeSocketEvent(int cl
 		m_logger.Warning("Dropped unreadable socket event from client socket " + std::to_string(clientSocket) + ", " + exception.what());
 		return std::nullopt;
 	}	
+}
+
+void TcpServer::DispatchTcpFrame(int clientSocket, const std::string& serializedTcpFrame)
+{
+	const std::optional<TcpFrame> tcpFrame = DeserializeTcpFrame(clientSocket, serializedTcpFrame);
+	if (!tcpFrame.has_value())
+	{
+		return;
+	}
+
+	// NOTE: Routes by frame type (only EVENT frames reach the app)
+	switch (tcpFrame.value().type)
+	{
+		case TcpFrameType::EVENT:
+			DispatchSocketEvent(clientSocket, tcpFrame.value().event);
+			break;
+
+		// NOTE: UNKNOWN is a garbage type
+		default:
+			m_logger.Warning("Dropped tcp frame with unexpected type from client socket " + std::to_string(clientSocket));
+			break;
+	}
 }
 
 void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& serializedSocketEvent)
@@ -580,15 +621,15 @@ void TcpServer::ReadClientSocket(int clientSocket)
 
 	/**
 	 * NOTES:
-	 * 	- Can return several events (sent close together) or none (payload not fully arrived yet)
+	 * 	- Can return several frames (sent close together) or none (not fully arrived yet)
 	 * 	- Throws when stream is out of sync (ex: client without framing) and nothing can recover it
 	 * 	- The try only covers ExtractFrames() so an std::length_error thrown by a handler is not reported
 	 * 	  as an invalid frame
 	 */
-	std::vector<std::string> serializedSocketEvents = {};
+	std::vector<std::string> serializedTcpFrames = {};
 	try
 	{
-		serializedSocketEvents = framer.ExtractFrames();
+		serializedTcpFrames = framer.ExtractFrames();
 	}
 	catch(const std::length_error& exception)
 	{
@@ -598,9 +639,9 @@ void TcpServer::ReadClientSocket(int clientSocket)
 		return;
 	}
 
-	for (const std::string& serializedSocketEvent : serializedSocketEvents)
+	for (const std::string& serializedTcpFrame : serializedTcpFrames)
 	{
-		DispatchSocketEvent(clientSocket, serializedSocketEvent);
+		DispatchTcpFrame(clientSocket, serializedTcpFrame);
 	}
 }
 
