@@ -4,9 +4,9 @@
 
 #include <algorithm>
 
-const int RGBA_EMPTY_VALUE = -1;
-const int RGBA_MIN_VALUE = 0;
-const int RGBA_MAX_VALUE = 255;
+constexpr int RGBA_EMPTY_VALUE = -1;
+constexpr int RGBA_MIN_VALUE = 0;
+constexpr int RGBA_MAX_VALUE = 255;
 
 struct Rgba
 {
@@ -28,9 +28,13 @@ struct Rgba
 
 	Vector4 ToVector4()
 	{
-		const float RGBA_MAX_VALUE_FLOAT = static_cast<float>(RGBA_MAX_VALUE);
-		return Vector4(static_cast<float>(r) / RGBA_MAX_VALUE_FLOAT, static_cast<float>(g) / RGBA_MAX_VALUE_FLOAT,
-		               static_cast<float>(b) / RGBA_MAX_VALUE_FLOAT, static_cast<float>(a) / RGBA_MAX_VALUE_FLOAT);
+		constexpr float RGBA_MAX_VALUE_FLOAT = static_cast<float>(RGBA_MAX_VALUE);
+		return Vector4(
+			static_cast<float>(r) / RGBA_MAX_VALUE_FLOAT,
+			static_cast<float>(g) / RGBA_MAX_VALUE_FLOAT,
+			static_cast<float>(b) / RGBA_MAX_VALUE_FLOAT,
+			static_cast<float>(a) / RGBA_MAX_VALUE_FLOAT
+		);
 	}
 
   private:

@@ -10,8 +10,6 @@
 
 #include <algorithm>
 
-constexpr int SERVER_PORT =  5000;
-
 // **********
 // * PUBLIC *
 // **********

@@ -5,7 +5,7 @@
 #include <utility>
 
 // 7 days in seconds
-const std::time_t SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+constexpr std::time_t SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 // **********
 // * PUBLIC *
