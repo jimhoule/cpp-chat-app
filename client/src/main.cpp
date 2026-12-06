@@ -21,6 +21,7 @@
 #include <GLFW/glfw3.h>
 
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <utility>
 
@@ -29,7 +30,7 @@ int main()
     if(!glfwInit())
     {
         std::cout << "Failed to initialize GLFW" << std::endl;
-        return -1;
+        return EXIT_FAILURE;
     }
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
@@ -52,14 +53,14 @@ int main()
     if(glfwWindow == nullptr)
     {
         std::cout << "Failed to open GLFW Window" << std::endl;
-        return -1;
+        return EXIT_FAILURE;
     }
     glfwMakeContextCurrent(glfwWindow);
 
     if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
     {
         std::cout << "Failed to initialize GLAD" << std::endl;
-        return -1;
+        return EXIT_FAILURE;
     }
 
     glViewport(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
@@ -92,7 +93,11 @@ int main()
     constexpr std::chrono::seconds PING_INTERVAL = std::chrono::seconds(30);
     TcpClient tcpClient(PING_INTERVAL, tcpClientLogger);
     constexpr int SERVER_PORT = 5000;
-    tcpClient.Connect(SERVER_PORT, "127.0.0.1");
+    const bool isConnected = tcpClient.Connect(SERVER_PORT, "127.0.0.1");
+    if (!isConnected)
+    {
+        return EXIT_FAILURE;
+    }
 
     // Stores
     SessionStore sessionStore(sessionStoreLogger);
@@ -151,5 +156,5 @@ int main()
     glfwDestroyWindow(glfwWindow);
     glfwTerminate();
 
-    return 0;
+    return EXIT_SUCCESS;
 }

@@ -4,7 +4,9 @@
 #include "deserializer/TcpFrameDeserializer.h"
 #include "serializer/TcpFrameSerializer.h"
 #include "socket/Framer.h"
+#include "socket/Socket.h"
 #include "socket/SocketEvent.h"
+#include "socket/SocketEventName.h"
 #include "socket/TcpFrame.h"
 
 #include <chrono>
@@ -32,7 +34,9 @@ struct EventContext
     TcpClient(std::chrono::seconds pingInterval, Logger& logger);
 
     void Close();
-    void Connect(int serverPort, const std::string &serverIpAddress);
+    bool Connect(int serverPort, const std::string &serverIpAddress);
+    // NOTE: False once the socket is closed (server gone, connection refused, invalid frame)
+    bool IsConnected() const;
     void Off(SocketEventName socketEventName, EventHandlerOwner owner);
     void Send(const std::string &serializedSocketEvent);
     void Update();
@@ -64,7 +68,7 @@ struct EventContext
 private:
     struct Connection
     {
-        int socket = -1;
+        int socket = NO_SOCKET;
         Framer framer = {};
         // NOTE: Bytes waiting to be sent (SendWriteBuffer() sends them on the next frame)
         std::string writeBuffer = "";

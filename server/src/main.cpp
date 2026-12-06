@@ -10,6 +10,7 @@
 #include "uuid/UuidModule.h"
 
 #include <chrono>
+#include <cstdlib>
 
 int main()
 {
@@ -35,9 +36,20 @@ int main()
 	AuthModule authModule(tcpServer, presencesModule.GetService(), sessionsModule.GetService(), usersModule.GetService());
 	MessagesModule messagesModule(tcpServer, conversationsModule.GetService(), uuidModule.GetService());
 
-	tcpServer.Init();
-	tcpServer.Listen();
+	const bool isInitialized = tcpServer.Init();
+	if (!isInitialized)
+	{
+		return EXIT_FAILURE;
+	}
+
+	const bool isListening = tcpServer.Listen();
+	if (!isListening)
+	{
+		tcpServer.Close();
+		return EXIT_FAILURE;
+	}
+
 	tcpServer.Close();
 
-	return 0;
+	return EXIT_SUCCESS;
 }

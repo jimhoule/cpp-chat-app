@@ -7,24 +7,12 @@
 #include <arpa/inet.h>
 #include <array>
 #include <cerrno>
-#include <cstdlib>
-#include <fcntl.h>
+#include <cstring>
 #include <stdexcept>
 #include <sys/socket.h>
 #include <unistd.h>
 
-constexpr int BUFFER_SIZE = 4096;
-/**
- * NOTES:
- * 	- Sending to a server that is gone must return an error instead of killing the client (SIGPIPE)
- * 	- Linux has MSG_NOSIGNAL per send()
- * 	- MacOS has SO_NOSIGPIPE per socket (set in Connect())
- */
-#ifdef MSG_NOSIGNAL
-constexpr int SEND_FLAGS = MSG_NOSIGNAL;
-#else
-constexpr int SEND_FLAGS = 0;
-#endif
+constexpr int READ_CHUNK_SIZE = 4096;
 
 // **********
 // * PUBLIC *
@@ -36,38 +24,41 @@ TcpClient::TcpClient(std::chrono::seconds pingInterval, Logger& logger)
 
 void TcpClient::Close()
 {
+	/**
+	 * NOTES:
+	 * 	- Safe to call twice
+	 * 	- A closed socket is NO_SOCKET os its number (maybe reused) is never closed again
+	 */
+	if (m_connection.socket == NO_SOCKET)
+	{
+		return;
+	}
+
 	close(m_connection.socket);
 	// NOTE: Resets everything tied to old socket's byte stream so a reconnect starts clean
 	m_connection = {};
 }
 
-void TcpClient::Connect(int serverPort, const std::string &serverIpAddress)
+bool TcpClient::Connect(int serverPort, const std::string &serverIpAddress)
 {
 	// Creates socket file descriptor
 	m_connection.socket = socket(AF_INET, SOCK_STREAM, 0);
-	if (m_connection.socket == -1)
+	if (m_connection.socket == NO_SOCKET)
 	{
-		perror("socket creation failed");
-		exit(EXIT_FAILURE);
+		m_logger.Error("Failed to create socket");
+		return false;
 	}
 
-	// Sets the socket to non-blocking mode
-	int fcntlResult = fcntl(m_connection.socket, F_SETFL, O_NONBLOCK);
-	if (fcntlResult < 0)
+	// NOTE: SIGPIPE is disabled per socket on MacOS (Linux uses SOCKET_SEND_FLAGS on each send)
+	const bool isSetNonBlocking = SetSocketNonBlocking(m_connection.socket);
+	const bool isSigPipeDisabled = DisableSocketSigPipe(m_connection.socket);
+	if (!isSetNonBlocking || !isSigPipeDisabled)
 	{
-		perror("fcntl failed");
-		exit(EXIT_FAILURE);
-	}
+		Close();
+		m_logger.Error("Failed to set socket options");
 
-	/**
-	 * NOTES:
-	 * 	- On macos sending to a server that is gone kills the client (SIGPIPE)
-	 * 	- SO_NOSIGPIPE makes send() return an error (EPIPE) instead
-	 */
-	#ifdef SO_NOSIGPIPE
-		int noSigPipe = 1;
-		setsockopt(m_connection.socket, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe, sizeof(noSigPipe));
-	#endif
+		return false;
+	}
 
 	// Connects to server
 	sockaddr_in serverAddress = sockaddr_in{};
@@ -75,20 +66,29 @@ void TcpClient::Connect(int serverPort, const std::string &serverIpAddress)
 	serverAddress.sin_port = htons(serverPort);
 	serverAddress.sin_addr.s_addr = inet_addr(serverIpAddress.c_str());
 
+	/**
+	 * NOTES:
+	 * 	- Non-blocking connect will return right away (EINPROGRESS means it is still connecting)
+	 * 	- A refused connect can also show up later in Read() (ECONNREFUSED) which closes the socket
+	 */
 	int connectResult = connect(m_connection.socket, reinterpret_cast<sockaddr *>(&serverAddress), sizeof(serverAddress));
-	if (connectResult < 0)
+	if (connectResult < 0 && errno != EINPROGRESS)
 	{
-		// Non-blocking connect will return immediately
-		// Checks errno to distinguish between connection in progress and connection failed
-		if (errno != EINPROGRESS)
-		{
-			perror("connection failed");
-			exit(EXIT_FAILURE);
-		}
+		Close();
+		m_logger.Error("Failed to connect to server");
+
+		return false;
 	}
 
 	// NOTE: Starts the quiet time at connect so the first PING goes out one interval later
 	m_connection.lastSentAt = std::chrono::steady_clock::now();
+
+	return true;
+}
+
+bool TcpClient::IsConnected() const
+{
+	return m_connection.socket != NO_SOCKET;
 }
 
 void TcpClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
@@ -211,7 +211,7 @@ void TcpClient::DispatchSocketEvent(const std::string& serializedSocketEvent)
 
 void TcpClient::Read()
 {
-	if (m_connection.socket == -1)
+	if (m_connection.socket == NO_SOCKET)
 	{
 		return;
 	}
@@ -221,11 +221,11 @@ void TcpClient::Read()
 	 * 	- Reads until socket is empty
 	 *	- One read() per Read() call would take several render frames to receive a big payload
 	 */
-	std::array<char, BUFFER_SIZE> chunk = {};
+	std::array<char, READ_CHUNK_SIZE> chunk = {};
 	while (true)
 	{
 		// Reads response from server
-		ssize_t readResult = read(m_connection.socket, chunk.data(), BUFFER_SIZE);
+		ssize_t readResult = read(m_connection.socket, chunk.data(), READ_CHUNK_SIZE);
 
 		// Adds chunk to frame
 		if (readResult > 0)
@@ -237,8 +237,8 @@ void TcpClient::Read()
 		// NOTE: Server is closed
 		if (readResult == 0)
 		{
-			m_logger.Info("Server closed");
 			Close();
+			m_logger.Info("Server closed");
 			
 			return;
 		}
@@ -249,8 +249,12 @@ void TcpClient::Read()
 			break;
 		}
 
-		// NOTE: Real error and also how a failed connect shows up (ECONNREFUSED)
-		perror("read failed");
+		/**
+		 * NOTES:
+		 * 	- Real error and also how a failed connect shows up (ECONNREFUSED)
+		 * 	- Logs before closing socket because closing may change errno
+		 */
+		m_logger.Error("Failed to read from server " + std::string(std::strerror(errno)));
 		Close();
 
 		return;
@@ -271,8 +275,8 @@ void TcpClient::Read()
 	}
 	catch(const std::length_error& exception)
 	{
-		m_logger.Error("Invalid frame from server, " + std::string(exception.what()));
 		Close();
+		m_logger.Error("Invalid frame from server, " + std::string(exception.what()));
 
 		return;
 	}
@@ -297,7 +301,7 @@ void TcpClient::SendPing()
 
 void TcpClient::SendTcpFrame(const TcpFrame& tcpFrame)
 {
-	if (m_connection.socket == -1)
+	if (m_connection.socket == NO_SOCKET)
 	{
 		return;
 	}
@@ -317,7 +321,7 @@ void TcpClient::SendTcpFrame(const TcpFrame& tcpFrame)
 
 void TcpClient::SendWriteBuffer()
 {
-	if (m_connection.socket == -1 || m_connection.writeBuffer.empty())
+	if (m_connection.socket == NO_SOCKET || m_connection.writeBuffer.empty())
 	{
 		return;
 	}
@@ -327,7 +331,7 @@ void TcpClient::SendWriteBuffer()
 	while (sentSize < m_connection.writeBuffer.size())
 	{
 		std::size_t size = m_connection.writeBuffer.size() - sentSize;
-		ssize_t sendResult = send(m_connection.socket, m_connection.writeBuffer.data() + sentSize, size, SEND_FLAGS);
+		ssize_t sendResult = send(m_connection.socket, m_connection.writeBuffer.data() + sentSize, size, SOCKET_SEND_FLAGS);
 
 		// Sends the rest of the bytes that did not go out
 		if (sendResult > 0)
@@ -352,8 +356,12 @@ void TcpClient::SendWriteBuffer()
 			break;
 		}
 
-		// NOTE: Real error so the server is gone (EPIPE, ECONNRESET)
-		perror("Send failed");
+		/**
+		 * NOTES:
+		 * 	- Real error so the server is gone (EPIPE, ECONNRESET)
+		 * 	- Logs before closing socket because closing may change errno
+		 */
+		m_logger.Error("Failed to send to server " + std::string(std::strerror(errno)));
 		Close();
 
 		return;

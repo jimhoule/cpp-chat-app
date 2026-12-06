@@ -1,23 +1,21 @@
 #include "socket/TcpServer.h"
 
-#include "socket/TcpFrame.h"
-#include "socket/TcpFrameType.h"
 #include "log/Logger.h"
+#include "socket/TcpFrameType.h"
 
 #include <algorithm>
 #include <array>
 #include <cerrno>
-#include <cstdlib>
 #include <cstring>
-#include <fcntl.h>
-#include <iostream>
 #include <stdexcept>
 #include <sys/epoll.h>
+#include <sys/socket.h>
 #include <unistd.h>
+#include <utility>
 
 constexpr int MAX_EPOLL_EVENTS = 10;
 constexpr int MAX_PENDING_CONNECTIONS = 5;
-constexpr int BUFFER_SIZE = 4096;
+constexpr int READ_CHUNK_SIZE = 4096;
 // NOTE: Wakes the loop up at leats once a second so silent connections are closed even when nothing happens
 constexpr int EPOLL_WAIT_TIMEOUT_MILLISECONDS = 1000;
 
@@ -79,7 +77,13 @@ void TcpServer::BindConnectionUser(int clientSocket, const std::string& userId)
 
 void TcpServer::Close()
 {
+	if (m_socket == NO_SOCKET)
+	{
+		return;
+	}
+
 	close(m_socket);
+	m_socket = NO_SOCKET;
 }
 
 const std::string* TcpServer::GetConnectionUserId(int clientSocket)
@@ -100,14 +104,14 @@ const std::string* TcpServer::GetConnectionUserId(int clientSocket)
 	return &connectionsMapIterator->second.userId.value();
 }
 
-void TcpServer::Init()
+bool TcpServer::Init()
 {
 	// Creates socket file descriptor
 	m_socket = socket(AF_INET, SOCK_STREAM, 0);
-	if (m_socket < 0)
+	if (m_socket == NO_SOCKET)
 	{
 		m_logger.Error("Failed to create socket");
-		exit(EXIT_FAILURE);
+		return false;
 	}
 
 	// Sets server address parameters
@@ -121,29 +125,37 @@ void TcpServer::Init()
 	{
 		m_logger.Error("Failed to bind socket");
 		Close();
-		exit(EXIT_FAILURE);
+		return false;
 	}
 
 	// Sets the server socket to non-blocking mode
-	SetNonBlockingSocket(m_socket);
+	const bool isSetNonBlocking = SetSocketNonBlocking(m_socket);
+	if (!isSetNonBlocking)
+	{
+		Close();
+		m_logger.Error("Failed to set server socket non-blocking");
+
+		return false;
+	}
+
+	return true;
 }
 
-void TcpServer::Listen()
+bool TcpServer::Listen()
 {
 	// Listens for incoming connections
 	int listenResult = listen(m_socket, MAX_PENDING_CONNECTIONS);
 	if (listenResult < 0)
 	{
 		m_logger.Error("Failed to listen");
-		Close();
-		exit(EXIT_FAILURE);
+		return false;
 	}
 
 	// Creates epoll instance
     int epoll = epoll_create1(0);
 	if (epoll == -1) {
 		m_logger.Error("Failed to create epoll");
-		exit(EXIT_FAILURE);
+		return false;
 	}
 
     /**
@@ -158,8 +170,10 @@ void TcpServer::Listen()
     int listeningSocketEpollResult = epoll_ctl(epoll, EPOLL_CTL_ADD, m_socket, &interestEvent);
 	if (listeningSocketEpollResult == -1)
 	{
+		close(epoll);
 		m_logger.Error("Failed to add listening socket to epoll");
-		exit(EXIT_FAILURE);
+		
+		return false;
 	}
 
 	m_logger.Info("Server listening on port " + std::to_string(m_port));
@@ -171,8 +185,10 @@ void TcpServer::Listen()
 		int readyEventsCount = epoll_wait(epoll, events, MAX_EPOLL_EVENTS, EPOLL_WAIT_TIMEOUT_MILLISECONDS);
 		if (readyEventsCount == -1)
 		{
+			close(epoll);
 			m_logger.Error("Failed to wait for client socket connections");
-			break;
+			
+			return false;
 		}
 
 		// Loops through all the events that have occurred
@@ -211,14 +227,25 @@ void TcpServer::Listen()
 			// NEW CONNECTION
 			int clientSocket = accept(m_socket, reinterpret_cast<sockaddr *>(&m_address), &address_length);
 			// Handles non-blocking accept errors
-			if (clientSocket == -1 && (errno == EAGAIN || errno == EWOULDBLOCK))
+			if (clientSocket == NO_SOCKET && (errno == EAGAIN || errno == EWOULDBLOCK))
 			{
 				continue;
 			}
 
-			if (clientSocket == -1)
+			if (clientSocket == NO_SOCKET)
 			{
 				m_logger.Error("Failed to accept client socket connection");
+				continue;
+			}
+
+			// NOTE: SIGPIPE is disabled per socket on MacOS (Linux uses SOCKET_SEND_FLAGS on each send)
+			const bool isSetNonBlocking = SetSocketNonBlocking(clientSocket);
+			const bool isSigPipeDisabled = DisableSocketSigPipe(clientSocket);
+			if (!isSetNonBlocking || !isSigPipeDisabled)
+			{
+				close(clientSocket);
+				m_logger.Error("Failed to set options on client socket " + std::to_string(clientSocket));
+
 				continue;
 			}
 
@@ -229,7 +256,6 @@ void TcpServer::Listen()
 			// NOTE: Start the silence time at accept so a client that never sends anything is closed too
 			connection.lastReceivedAt = std::chrono::steady_clock::now();
 			m_connectionsMap.insert(std::pair(clientSocket, connection));
-			SetNonBlockingSocket(clientSocket);
 
 			/**
 			 * NOTES:
@@ -611,10 +637,10 @@ void TcpServer::ReadClientSocket(int clientSocket)
 	 * 	- Reads until client socket is empty
 	 * 	- Client sockets are edge triggered (EPOLLET) and epoll does not notify again for bytes left in the socket
 	 */
-	std::array<char, BUFFER_SIZE> chunk = {};
+	std::array<char, READ_CHUNK_SIZE> chunk = {};
 	while (true)
 	{
-		ssize_t readResult = read(clientSocket, chunk.data(), BUFFER_SIZE);
+		ssize_t readResult = read(clientSocket, chunk.data(), READ_CHUNK_SIZE);
 
 		// Adds chunk to frame
 		if (readResult > 0)
@@ -700,9 +726,9 @@ void TcpServer::SendWriteBuffer(Connection& connection)
 	std::size_t sentSize = 0;
 	while (sentSize < connection.writeBuffer.size())
 	{
-		// NOTE: Using MSG_NOSIGNAL so sending to a client that is gone returns an error instead of killing the server (SIGPIPE)
+		// NOTE: SOCKET_SEND_FLAGS so sending to a client that is gone returns an error instead of killing the server (SIGPIPE)
 		std::size_t size = connection.writeBuffer.size() - sentSize;
-		ssize_t sendResult = send(connection.clientSocket, connection.writeBuffer.data() + sentSize, size, MSG_NOSIGNAL);
+		ssize_t sendResult = send(connection.clientSocket, connection.writeBuffer.data() + sentSize, size, SOCKET_SEND_FLAGS);
 
 		// Sends the rest of the bytes that did not go out
 		if (sendResult > 0)
@@ -737,12 +763,6 @@ void TcpServer::SendWriteBuffer(Connection& connection)
 
 	// NOTE: Removes what was sent in one erase just like ExtractFrames() from Framer
 	connection.writeBuffer.erase(0, sentSize);
-}
-
-void TcpServer::SetNonBlockingSocket(int socket)
-{
-	int flags = fcntl(socket, F_GETFL, 0);
-    fcntl(socket, F_SETFL, flags | O_NONBLOCK);
 }
 
 void TcpServer::WriteClientSocket(int clientSocket)

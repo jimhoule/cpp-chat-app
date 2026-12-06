@@ -4,12 +4,15 @@
 #include "deserializer/TcpFrameDeserializer.h"
 #include "serializer/TcpFrameSerializer.h"
 #include "socket/Framer.h"
+#include "socket/Socket.h"
+#include "socket/SocketEvent.h"
 #include "socket/SocketEventName.h"
+#include "socket/TcpFrame.h"
 
-#include <arpa/inet.h>
 #include <chrono>
 #include <exception>
 #include <functional>
+#include <netinet/in.h>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -24,7 +27,7 @@ class TcpServer
 public:
     struct EventContext
     {
-        int clientSocket = -1;
+        int clientSocket = NO_SOCKET;
         std::string serializedPayload = "";
         // NOTE: Set by the authentication middleware, stays null on routes that do not require it
         const std::string* userId = nullptr;
@@ -32,14 +35,14 @@ public:
 
     struct EventErrorContext
     {
-        int clientSocket = -1;
+        int clientSocket = NO_SOCKET;
         SocketEventName eventName = SocketEventName::ERROR;
     };
 
     struct UserBoundContext
     {
         // NOTE: The socket thats was bound so listeners can skip it (user's own socket does not need its own USER_ONLINE)
-        int clientSocket = -1;
+        int clientSocket = NO_SOCKET;
         std::string userId = "";
     };
 
@@ -65,8 +68,8 @@ public:
     void BindConnectionUser(int clientSocket, const std::string& userId);
     void Close();
     const std::string* GetConnectionUserId(int clientSocket);
-    void Init();
-    void Listen();
+    bool Init();
+    bool Listen();
     void OnError(const EventErrorHandler& errorHandler);
     void SendAll(const std::string& serializedSocketEvent);
     void SendAllExcept(int exceptionClientSocket, const std::string& serializedSocketEvent);
@@ -147,7 +150,7 @@ public:
 private:
     struct Connection
     {
-        int clientSocket = -1;
+        int clientSocket = NO_SOCKET;
         std::optional<std::string> userId = std::nullopt;
         Framer framer = {};
         /**
@@ -178,7 +181,7 @@ private:
     using UserClientSocketsMap = std::unordered_map<std::string, std::vector<int>>;
     using UserUnboundListener = std::function<void(const UserUnboundContext&)>;
 
-    int m_socket = -1;
+    int m_socket = NO_SOCKET;
     unsigned int m_port = 0;
     // NOTE: How long a client can stay silent before its connection is closed
     std::chrono::seconds m_silenceTimeout = {};
@@ -215,6 +218,5 @@ private:
     void ReadClientSocket(int clientSocket);
     void SendTcpFrame(int clientSocket, const TcpFrame& tcpFrame);
     void SendWriteBuffer(Connection& connection);
-    void SetNonBlockingSocket(int socket);
     void WriteClientSocket(int clientSocket);
 };
