@@ -20,6 +20,7 @@
 #include <GLAD/glad.h>
 #include <GLFW/glfw3.h>
 
+#include <chrono>
 #include <iostream>
 #include <utility>
 
@@ -88,8 +89,9 @@ int main()
     DebugLogger splashLogger("SPLASH", "client/src/layer/SplashLayer", debugOverlay);
 
     // Tcp client
-    TcpClient tcpClient(tcpClientLogger);
-    const int SERVER_PORT = 5000;
+    constexpr std::chrono::seconds PING_INTERVAL = std::chrono::seconds(30);
+    TcpClient tcpClient(PING_INTERVAL, tcpClientLogger);
+    constexpr int SERVER_PORT = 5000;
     tcpClient.Connect(SERVER_PORT, "127.0.0.1");
 
     // Stores

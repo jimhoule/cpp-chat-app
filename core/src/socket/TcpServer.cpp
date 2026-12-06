@@ -18,12 +18,15 @@
 constexpr int MAX_EPOLL_EVENTS = 10;
 constexpr int MAX_PENDING_CONNECTIONS = 5;
 constexpr int BUFFER_SIZE = 4096;
+// NOTE: Wakes the loop up at leats once a second so silent connections are closed even when nothing happens
+constexpr int EPOLL_WAIT_TIMEOUT_MILLISECONDS = 1000;
 
 // **********
 // * PUBLIC *
 // **********
-TcpServer::TcpServer(unsigned int Port, Logger& logger)
-	: m_port(Port)
+TcpServer::TcpServer(unsigned int port, std::chrono::seconds silenceTimeout, Logger& logger)
+	: m_port(port)
+	, m_silenceTimeout(silenceTimeout)
 	, m_logger(logger)
 {}
 
@@ -165,15 +168,16 @@ void TcpServer::Listen()
 	socklen_t address_length = sizeof(m_address);
 	while (true)
 	{
-		int reeadyEventsCount = epoll_wait(epoll, events, MAX_EPOLL_EVENTS, -1);
-		if (reeadyEventsCount == -1)
+		int readyEventsCount = epoll_wait(epoll, events, MAX_EPOLL_EVENTS, EPOLL_WAIT_TIMEOUT_MILLISECONDS);
+		if (readyEventsCount == -1)
 		{
 			m_logger.Error("Failed to wait for client socket connections");
 			break;
 		}
 
 		// Loops through all the events that have occurred
-		for (int index = 0; index < reeadyEventsCount; index++) {
+		for (int index = 0; index < readyEventsCount; index++)
+		{
 			const epoll_event& readyEvent = events[index];
 
 			// EXISTING CONNECTION
@@ -222,6 +226,8 @@ void TcpServer::Listen()
 
 			Connection connection = {};
 			connection.clientSocket = clientSocket;
+			// NOTE: Start the silence time at accept so a client that never sends anything is closed too
+			connection.lastReceivedAt = std::chrono::steady_clock::now();
 			m_connectionsMap.insert(std::pair(clientSocket, connection));
 			SetNonBlockingSocket(clientSocket);
 
@@ -240,6 +246,9 @@ void TcpServer::Listen()
 				CloseClientSocket(clientSocket);
 			}
 		}
+
+		// NOTE: After the events so data that just arrived counts before a connection is judged silent
+		CloseSilentConnections();
 	}
 }
 
@@ -302,25 +311,9 @@ void TcpServer::SendAllExcept(const std::unordered_set<int>& exceptionClientSock
 
 void TcpServer::SendTo(int clientSocket, const std::string& serializedSocketEvent)
 {
-	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
-	if (connectionsMapIterator == m_connectionsMap.end())
-	{
-		m_logger.Error("Socket connection not found for client socket " + std::to_string(clientSocket));
-		return;
-	}
-
-	/**
-	 * NOTES:
-	 * 	- Adds the frame behind the bytes already written so frames always go out in order
-	 * 	- Usually the socket has room and everything is sent right away
-	 * 	- The app event is wrapped in an EVENT frame (app code never sees the envelope)
-	 */
+	// NOTE: The app event is wrapped in an EVENT frame (app code never sees the envelope)
 	const TcpFrame tcpFrame(serializedSocketEvent, TcpFrameType::EVENT);
-	const std::string serializedTcpFrame = m_tcpFrameSerializer.Serialize(tcpFrame);
-
-	Connection& connection = connectionsMapIterator->second;
-	connection.writeBuffer += Framer::Encode(serializedTcpFrame);
-	SendWriteBuffer(connection);
+	SendTcpFrame(clientSocket, tcpFrame);
 }
 
 void TcpServer::SendTo(const std::string& userId, const std::string& serializedSocketEvent)
@@ -467,6 +460,30 @@ void TcpServer::CloseClientSocket(int clientSocket)
 	m_connectionsMap.erase(clientSocket);
 }
 
+void TcpServer::CloseSilentConnections()
+{
+	const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+
+	// NOTE: Collected first because CloseClientSocket() erases from the map and erasing while looping over it breaks the loop
+	std::vector<int> silentClientSockets = {};
+	for (const std::pair<const int, Connection>& pair : m_connectionsMap)
+	{
+		const std::chrono::steady_clock::duration silenceDuration = now - pair.second.lastReceivedAt;
+		if (silenceDuration < m_silenceTimeout)
+		{
+			continue;
+		}
+
+		silentClientSockets.push_back(pair.first);
+	}
+
+	for (int silentClientSocket : silentClientSockets)
+	{
+		CloseClientSocket(silentClientSocket);
+		m_logger.Info("Closed silent client socket " + std::to_string(silentClientSocket));
+	}
+}
+
 std::optional<TcpFrame> TcpServer::DeserializeTcpFrame(int clientSocket, const std::string& serializedTcpFrame)
 {
 	try
@@ -507,6 +524,15 @@ void TcpServer::DispatchTcpFrame(int clientSocket, const std::string& serialized
 	{
 		case TcpFrameType::EVENT:
 			DispatchSocketEvent(clientSocket, tcpFrame.value().event);
+			break;
+
+		/**
+		 * NOTES:
+		 * 	- Heartbeat
+		 *	- Answered here so it wrks before authentication and never reaches the app
+		 */
+		case TcpFrameType::PING:
+			SendTcpFrame(clientSocket, TcpFrame("", TcpFrameType::PONG));
 			break;
 
 		// NOTE: UNKNOWN is a garbage type
@@ -577,7 +603,8 @@ void TcpServer::ReadClientSocket(int clientSocket)
 		return;
 	}
 
-	Framer& framer = connectionsMapIterator->second.framer;
+	Connection& connection = connectionsMapIterator->second;
+	Framer& framer = connection.framer;
 
 	/**
 	 * NOTES:
@@ -593,6 +620,7 @@ void TcpServer::ReadClientSocket(int clientSocket)
 		if (readResult > 0)
 		{
 			framer.Append(chunk.data(), readResult);
+			connection.lastReceivedAt = std::chrono::steady_clock::now();
 			continue;
 		}
 
@@ -643,6 +671,27 @@ void TcpServer::ReadClientSocket(int clientSocket)
 	{
 		DispatchTcpFrame(clientSocket, serializedTcpFrame);
 	}
+}
+
+void TcpServer::SendTcpFrame(int clientSocket, const TcpFrame& tcpFrame)
+{
+	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
+	if (connectionsMapIterator == m_connectionsMap.end())
+	{
+		m_logger.Error("Socket connection not found for client socket " + std::to_string(clientSocket));
+		return;
+	}
+
+	/**
+	 * NOTES:
+	 * 	- Adds the frame behind the bytes already written so frames always go out in order
+	 * 	- Usually the socket has room and everything is sent right away
+	 */
+	const std::string serializedTcpFrame = m_tcpFrameSerializer.Serialize(tcpFrame);
+
+	Connection& connection = connectionsMapIterator->second;
+	connection.writeBuffer += Framer::Encode(serializedTcpFrame);
+	SendWriteBuffer(connection);
 }
 
 void TcpServer::SendWriteBuffer(Connection& connection)

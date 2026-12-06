@@ -29,8 +29,9 @@ constexpr int SEND_FLAGS = 0;
 // **********
 // * PUBLIC *
 // **********
-TcpClient::TcpClient(Logger& logger)
-	: m_logger(logger)
+TcpClient::TcpClient(std::chrono::seconds pingInterval, Logger& logger)
+	: m_pingInterval(pingInterval)
+	, m_logger(logger)
 {}
 
 void TcpClient::Close()
@@ -85,6 +86,9 @@ void TcpClient::Connect(int serverPort, const std::string &serverIpAddress)
 			exit(EXIT_FAILURE);
 		}
 	}
+
+	// NOTE: Starts the quiet time at connect so the first PING goes out one interval later
+	m_connection.lastSentAt = std::chrono::steady_clock::now();
 }
 
 void TcpClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
@@ -110,27 +114,15 @@ void TcpClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
 
 void TcpClient::Send(const std::string &serializedSocketEvent)
 {
-	if (m_connection.socket == -1)
-	{
-		return;
-	}
-
-	/**
-	 * NOTES:
-	 *	- Never waits so a slow server cannot freeze the render loop
-	 *	- Send what it can now and SendWriteBuffer() sends the rest on the next frame
-	 *	- The app event is wrapped in an EVENT frame (app code never sees the envelope)
-	 */
+	// NOTE: The app event is wrapped in an EVENT frame (app code never sees the envelope)
 	const TcpFrame tcpFrame(serializedSocketEvent, TcpFrameType::EVENT);
-	const std::string serializedTcpFrame = m_tcpFrameSerializer.Serialize(tcpFrame);
-
-	m_connection.writeBuffer += Framer::Encode(serializedTcpFrame);
-	SendWriteBuffer();
+	SendTcpFrame(tcpFrame);
 }
 
 void TcpClient::Update()
 {
 	Read();
+	SendPing();
 	SendWriteBuffer();
 }
 
@@ -176,6 +168,15 @@ void TcpClient::DispatchTcpFrame(const std::string& serializedTcpFrame)
 	{
 		case TcpFrameType::EVENT:
 			DispatchSocketEvent(tcpFrame.event);
+			break;
+
+		/**
+		 * NOTES:
+		 * 	- Server's answer to PING
+		 * 	- Nothing to do yet
+		 * 	- Later no PONG after a PING means the connection is dead (show "disconnected" and reconnects)
+		 */
+		case TcpFrameType::PONG:
 			break;
 
 		// NOTE: UNKNOWN is a garbage type
@@ -280,6 +281,38 @@ void TcpClient::Read()
 	{
 		DispatchTcpFrame(serializedTcpFrame);
 	}
+}
+
+void TcpClient::SendPing()
+{
+	// NOTE: Any frame sent resets lastSentAt so PING only goes out when the client had nothing else to send
+	const std::chrono::steady_clock::duration quietDuration = std::chrono::steady_clock::now() - m_connection.lastSentAt;
+	if (quietDuration < m_pingInterval)
+	{
+		return;
+	}
+
+	SendTcpFrame(TcpFrame("", TcpFrameType::PING));
+}
+
+void TcpClient::SendTcpFrame(const TcpFrame& tcpFrame)
+{
+	if (m_connection.socket == -1)
+	{
+		return;
+	}
+
+	/**
+	 * NOTES:
+	 *	- Never waits so a slow server cannot freeze the render loop
+	 *	- Send what it can now and SendWriteBuffer() sends the rest on the next frame
+	 *	- Any frame counts as activity so PING only goes out when nothing else did
+	 */
+	const std::string serializedTcpFrame = m_tcpFrameSerializer.Serialize(tcpFrame);
+
+	m_connection.writeBuffer += Framer::Encode(serializedTcpFrame);
+	m_connection.lastSentAt = std::chrono::steady_clock::now();
+	SendWriteBuffer();
 }
 
 void TcpClient::SendWriteBuffer()

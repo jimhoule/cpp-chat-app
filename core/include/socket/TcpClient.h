@@ -5,7 +5,9 @@
 #include "serializer/TcpFrameSerializer.h"
 #include "socket/Framer.h"
 #include "socket/SocketEvent.h"
+#include "socket/TcpFrame.h"
 
+#include <chrono>
 #include <functional>
 #include <unordered_map>
 #include <string>
@@ -27,7 +29,7 @@ struct EventContext
     using EventHandlerMethod = void (TOwner::*)(const EventContext&);
     using EventHandlerOwner = const void*;
 
-    TcpClient(Logger& logger);
+    TcpClient(std::chrono::seconds pingInterval, Logger& logger);
 
     void Close();
     void Connect(int serverPort, const std::string &serverIpAddress);
@@ -66,6 +68,8 @@ private:
         Framer framer = {};
         // NOTE: Bytes waiting to be sent (SendWriteBuffer() sends them on the next frame)
         std::string writeBuffer = "";
+        // NOTE: steady_clock cannot jump like the wall clock (heartbeat sends PING when quiet for too long)
+        std::chrono::steady_clock::time_point lastSentAt = {};
     };
 
     using EventHandler = std::function<void(const EventContext&)>;
@@ -79,6 +83,8 @@ private:
     using EventHandlerEntries = std::vector<EventHandlerEntry>;
     using EventHandlersMap = std::unordered_map<SocketEventName, EventHandlerEntries>;
 
+    // NOTE: How long the client can stay quiet before sending a PING
+    std::chrono::seconds m_pingInterval = {};
     Connection m_connection = {};
     EventHandlersMap m_handlersMap = {};
 
@@ -93,5 +99,7 @@ private:
     void DispatchTcpFrame(const std::string& serializedTcpFrame);
     void DispatchSocketEvent(const std::string& serializedSocketEvent);
     void Read();
+    void SendPing();
+    void SendTcpFrame(const TcpFrame& tcpFrame);
     void SendWriteBuffer();
 };

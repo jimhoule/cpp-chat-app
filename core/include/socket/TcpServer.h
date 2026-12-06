@@ -7,6 +7,7 @@
 #include "socket/SocketEventName.h"
 
 #include <arpa/inet.h>
+#include <chrono>
 #include <exception>
 #include <functional>
 #include <optional>
@@ -59,7 +60,7 @@ public:
     template<typename TOwner>
     using UserUnboundListenerMethod = void (TOwner::*)(const UserUnboundContext&);
 
-    TcpServer(unsigned int port, Logger& logger);
+    TcpServer(unsigned int port, std::chrono::seconds silenceTimeout, Logger& logger);
 
     void BindConnectionUser(int clientSocket, const std::string& userId);
     void Close();
@@ -155,6 +156,12 @@ private:
          *  - Sent once epoll says socket has room again (EPOLLOUT)
          */
         std::string writeBuffer = "";
+        /**
+         * NOTES:
+         *  - Last time anyhing arrived from the client (any frame counts so not only PING)
+         *  - steady_clock cannot jump like the wall clock
+         */
+        std::chrono::steady_clock::time_point lastReceivedAt = {};
     };
 
     using EventHandler = std::function<void(const EventContext&)>;
@@ -173,6 +180,8 @@ private:
 
     int m_socket = -1;
     unsigned int m_port = 0;
+    // NOTE: How long a client can stay silent before its connection is closed
+    std::chrono::seconds m_silenceTimeout = {};
     sockaddr_in m_address = {};
 
     ConnectionsMap m_connectionsMap = {};
@@ -196,6 +205,7 @@ private:
     void AddUserBoundListener(const UserBoundListener& listener);
     void AddUserUnboundListener(const UserUnboundListener& listener);
     void CloseClientSocket(int clientSocket);
+    void CloseSilentConnections();
     std::optional<TcpFrame> DeserializeTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
     std::optional<SocketEvent<std::string>> DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
     void DispatchTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
@@ -203,6 +213,7 @@ private:
     // NOTE: Runs every middleware in order, then the handler
     void ExecuteRoute(const EventRoute& route, EventContext& context);
     void ReadClientSocket(int clientSocket);
+    void SendTcpFrame(int clientSocket, const TcpFrame& tcpFrame);
     void SendWriteBuffer(Connection& connection);
     void SetNonBlockingSocket(int socket);
     void WriteClientSocket(int clientSocket);

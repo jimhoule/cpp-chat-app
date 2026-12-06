@@ -9,16 +9,20 @@
 #include "users/UsersModule.h"
 #include "uuid/UuidModule.h"
 
+#include <chrono>
+
 int main()
 {
-	// const int PORT = std::stoi(std::getenv("PORT"));
-	const unsigned int PORT = 5000;
-
+	// Loggers
 	// NOTE: Declared before the server and the error handler that borrow them
 	Logger tcpServerLogger("SERVER", "core/src/socket/TcpServer");
 	Logger handleErrorsLogger("ERRORS", "server/src/middlewares/HandleErrors");
 
-	TcpServer tcpServer(PORT, tcpServerLogger);
+	// Tcp server
+	// const int PORT = std::stoi(std::getenv("PORT"));
+	constexpr unsigned int PORT = 5000;
+	constexpr std::chrono::seconds SILENCE_TIMEOUT = std::chrono::seconds(90);
+	TcpServer tcpServer(PORT, SILENCE_TIMEOUT, tcpServerLogger);
 	tcpServer.OnError(HandleErrors(tcpServer, handleErrorsLogger));
 
 	// Modules
