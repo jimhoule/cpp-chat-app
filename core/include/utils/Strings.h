@@ -2,4 +2,4 @@
 
 #include <string>
 
-std::string ConvertStringToLowerCase(const std::string& string);
+[[nodiscard]] std::string ConvertStringToLowerCase(const std::string& string);

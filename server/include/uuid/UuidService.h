@@ -13,7 +13,7 @@ class UuidService
 public:
     UuidService(std::unique_ptr<IUuidProvider> uuidProvider, Logger& logger);
 
-    std::string Generate() const;
+    [[nodiscard]] std::string Generate() const;
 
 private:
     std::unique_ptr<IUuidProvider> m_uuidProvider = nullptr;

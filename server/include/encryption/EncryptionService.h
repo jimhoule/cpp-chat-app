@@ -25,8 +25,8 @@ public:
 
     EncryptionService(std::unique_ptr<IEncryptionProvider> encryptionProvider, Logger& logger);
 
-    std::string Encrypt(const EncryptStringDto& encryptStringDto) const;
-    bool Verify(const VerifyStringDto& verifyStringDto) const;
+    [[nodiscard]] std::string Encrypt(const EncryptStringDto& encryptStringDto) const;
+    [[nodiscard]] bool Verify(const VerifyStringDto& verifyStringDto) const;
 
 private:
     std::unique_ptr<IEncryptionProvider> m_encryptionProvider = nullptr;

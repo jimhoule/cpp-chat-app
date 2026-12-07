@@ -8,5 +8,5 @@ class LogoutSocketEventPayloadDeserializer: public IDeserializer<std::string, Lo
 public:
     LogoutSocketEventPayloadDeserializer() = default;
 
-    LogoutSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] LogoutSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

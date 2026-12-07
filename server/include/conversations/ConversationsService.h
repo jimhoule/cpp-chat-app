@@ -114,31 +114,31 @@ public:
         Logger& logger
     );
 
-    LastReadMessagePositionResult AdvanceLastReadMessagePosition(const AdvanceLastReadMessagePositionDto& advanceLastReadMessagePositionDto);
-    ConversationResult Close(const CloseConversationDto& closeConversationDto);
+    [[nodiscard]] LastReadMessagePositionResult AdvanceLastReadMessagePosition(const AdvanceLastReadMessagePositionDto& advanceLastReadMessagePositionDto);
+    [[nodiscard]] ConversationResult Close(const CloseConversationDto& closeConversationDto);
     /**
      * NOTES:
      *  - Returns the conversation for this exact set of users, creating it if none exists yet
      *  - Makes it open for the initiator, the other users stay closed until the first message is sent
      *  - Idempotent, calling it twice for the same users returns the same conversation
      */
-    ConversationResult Open(const OpenConversationDto& openConversationDto);
+    [[nodiscard]] ConversationResult Open(const OpenConversationDto& openConversationDto);
     /**
      * NOTES:
      *  - Opens the conversation for every user who still has it closed, called when a message is sent
      *  - Returns conversation with every user open whether or not anything changed
      */
-    ConversationResult OpenForAllUsers(const OpenConversationForAllUsersDto& openConversationForAllUsersDto);
+    [[nodiscard]] ConversationResult OpenForAllUsers(const OpenConversationForAllUsersDto& openConversationForAllUsersDto);
     // NOTE: UNKNOWN_CONVERSATION if the conversation does not exist
-    ConversationUserIdsResult FindAllUserIdsById(const FindAllConversationUserIdsByIdDto& findAllConversationUserIdsByIdDto);
-    ConversationsResult FindAllOpenByUserId(const FindAllOpenConversationsByUserIdDto& findAllOpenConversationsByUserIdDto);
+    [[nodiscard]] ConversationUserIdsResult FindAllUserIdsById(const FindAllConversationUserIdsByIdDto& findAllConversationUserIdsByIdDto);
+    [[nodiscard]] ConversationsResult FindAllOpenByUserId(const FindAllOpenConversationsByUserIdDto& findAllOpenConversationsByUserIdDto);
     /**
      * NOTES:
      *  - userId is the requester
      *  - The result is every user of the requester's open conversations
      *  - Includes the requester and each user once even if they share several conversations
      */
-    ConversationUserIdsResult FindAllOpenUserIdsByUserId(const FindAllOpenConversationUserIdsByUserIdDto& findAllOpenConversationUserIdsByUserIdDto);
+    [[nodiscard]] ConversationUserIdsResult FindAllOpenUserIdsByUserId(const FindAllOpenConversationUserIdsByUserIdDto& findAllOpenConversationUserIdsByUserIdDto);
     /**
      * NOTES:
      *  - Returns the user's lastReadMessagePosition for every open conversation
@@ -146,18 +146,18 @@ public:
      *  - It does not build any views (ConversationUserView leaves positions out so other participants can't
      *    see who read what)
      */
-    LastReadMessagePositionsResult FindAllOpenLastReadMessagePositionsByUserId(const FindAllOpenLastReadMessagePositionsByUserIdDto& findAllOpenLastReadMessagePositionsByUserIdDto);
-    ConversationResult FindById(const FindConversationByIdDto& findConversationByIdDto);
+    [[nodiscard]] LastReadMessagePositionsResult FindAllOpenLastReadMessagePositionsByUserId(const FindAllOpenLastReadMessagePositionsByUserIdDto& findAllOpenLastReadMessagePositionsByUserIdDto);
+    [[nodiscard]] ConversationResult FindById(const FindConversationByIdDto& findConversationByIdDto);
     // NOTE: Never creates anything, this is the lookup the client uses while picking the users of a new conversation
-    ConversationResult FindByUserIds(const FindConversationByUserIdsDto& findConversationByUserIdsDto);
+    [[nodiscard]] ConversationResult FindByUserIds(const FindConversationByUserIdsDto& findConversationByUserIdsDto);
     /**
      * NOTES:
      *  - Returns the user's lastReadMessagePosition in this conversation (no view)
      *  - UNKNOWN_CONVERSATION if the conversation is not found or the user is not in it
      */
-    LastReadMessagePositionResult FindLastReadMessagePositionById(const FindLastReadMessagePositionByIdDto& findLastReadMessagePositionByIdDto);
-    bool IsConversationUser(const IsConversationUserDto& isConversationUserDto);
-    std::string ConvertConversationsResultCodeToString(ConversationsResultCode conversationsResultCode);
+    [[nodiscard]] LastReadMessagePositionResult FindLastReadMessagePositionById(const FindLastReadMessagePositionByIdDto& findLastReadMessagePositionByIdDto);
+    [[nodiscard]] bool IsConversationUser(const IsConversationUserDto& isConversationUserDto);
+    [[nodiscard]] std::string ConvertConversationsResultCodeToString(ConversationsResultCode conversationsResultCode) const;
 
 private:
     using UserViewsMap = std::unordered_map<std::string, UserView>;
@@ -170,11 +170,11 @@ private:
     // NOTE: Borrowed from the module, which owns it and outlives this service
     Logger& m_logger;
 
-    UserViewsMap BuildUserViewsMap(const std::unordered_set<std::string>& userIds) const;
-    std::unordered_set<std::string> CollectUserIds(const std::vector<Conversation>& conversations) const;
-    std::vector<ConversationView> ConvertConversationsToConversationViews(const std::vector<Conversation>& conversations) const;
-    ConversationView ConvertConversationToConversationView(const Conversation& conversation) const;
-    ConversationView ConvertConversationToConversationView(const Conversation& conversation, const UserViewsMap& userViewsMap) const;
+    [[nodiscard]] UserViewsMap BuildUserViewsMap(const std::unordered_set<std::string>& userIds) const;
+    [[nodiscard]] std::unordered_set<std::string> CollectUserIds(const std::vector<Conversation>& conversations) const;
+    [[nodiscard]] std::vector<ConversationView> ConvertConversationsToConversationViews(const std::vector<Conversation>& conversations) const;
+    [[nodiscard]] ConversationView ConvertConversationToConversationView(const Conversation& conversation) const;
+    [[nodiscard]] ConversationView ConvertConversationToConversationView(const Conversation& conversation, const UserViewsMap& userViewsMap) const;
     // NOTE: Adds initiator user id to user ids, sorts and deduplicates, every method taking user ids goes through it
-    std::vector<std::string> NormalizeUserIds(const std::string& initiatorUserId, const std::vector<std::string>& userIds) const;
+    [[nodiscard]] std::vector<std::string> NormalizeUserIds(const std::string& initiatorUserId, const std::vector<std::string>& userIds) const;
 };

@@ -13,7 +13,7 @@ public:
     SessionStore(Logger& logger);
 
     void Clear();
-    std::optional<std::string> Load() const;
+    [[nodiscard]] std::optional<std::string> Load() const;
     void Save(const std::string& sessionId);
 
 private:
@@ -22,5 +22,5 @@ private:
 
     std::filesystem::path m_filePath = {};
 
-    std::filesystem::path ResolveDirectoryPath() const;
+    [[nodiscard]] std::filesystem::path ResolveDirectoryPath() const;
 };

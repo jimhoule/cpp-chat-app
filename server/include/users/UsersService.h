@@ -60,12 +60,12 @@ public:
 
     UsersService(std::unique_ptr<IUsersRepository> usersRepository, EncryptionService& encryptionService, UuidService& uuidService, Logger& logger);
 
-    UserResult Create(const CreateUserDto& createUserDto);
-    UserResult FindById(const FindUserByIdDto& findUserByIdDto);
-    UsersResult FindByIds(const FindUsersByIdsDto& findUsersByIdsDto);
-    UsersResult Search(const SearchUsersDto& searchUsersDto);
-    UserResult VerifyCredentials(const VerifyUserCredentialsDto& verifyUserCredentialsDto);
-    std::string ConvertUsersResultCodeToString(UsersResultCode usersResultCode);
+    [[nodiscard]] UserResult Create(const CreateUserDto& createUserDto);
+    [[nodiscard]] UserResult FindById(const FindUserByIdDto& findUserByIdDto);
+    [[nodiscard]] UsersResult FindByIds(const FindUsersByIdsDto& findUsersByIdsDto);
+    [[nodiscard]] UsersResult Search(const SearchUsersDto& searchUsersDto);
+    [[nodiscard]] UserResult VerifyCredentials(const VerifyUserCredentialsDto& verifyUserCredentialsDto);
+    [[nodiscard]] std::string ConvertUsersResultCodeToString(UsersResultCode usersResultCode) const;
 
 private:
     std::unique_ptr<IUsersRepository> m_usersRepository = nullptr;
@@ -76,5 +76,5 @@ private:
     // NOTE: Borrowed from the module, which owns it and outlives this service
     Logger& m_logger;
 
-    UserView ConvertUserToUserView(const User& user) const;
+    [[nodiscard]] UserView ConvertUserToUserView(const User& user) const;
 };

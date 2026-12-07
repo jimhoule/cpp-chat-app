@@ -15,6 +15,6 @@ public:
     IUuidProvider(const IUuidProvider&) = delete;
     IUuidProvider& operator=(const IUuidProvider&) = delete;
 
-    virtual std::string Generate() const = 0;
+    [[nodiscard]] virtual std::string Generate() const = 0;
 
 };

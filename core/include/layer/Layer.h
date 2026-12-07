@@ -18,8 +18,8 @@ public:
     virtual void OnUnsuspend();
     virtual void OnRender() = 0;
 
-    const std::string& GetId() const;
-    bool IsSuspended() const;
+    [[nodiscard]] const std::string& GetId() const;
+    [[nodiscard]] bool IsSuspended() const;
     void Suspend();
     void Unsuspend();
 

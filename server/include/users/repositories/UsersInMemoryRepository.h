@@ -16,11 +16,11 @@ class UsersInMemoryRepository : public IUsersRepository
 public:
     UsersInMemoryRepository(Logger& logger);
 
-    User Create(const User& user) override;
-    std::optional<User> FindByEmail(const std::string& email) const override;
-    std::optional<User> FindById(const std::string& id) const override;
-    std::vector<User> FindByIds(const std::unordered_set<std::string>& ids) const override;
-    std::vector<User> Search(const std::string& search) const override;
+    [[nodiscard]] User Create(const User& user) override;
+    [[nodiscard]] std::optional<User> FindByEmail(const std::string& email) const override;
+    [[nodiscard]] std::optional<User> FindById(const std::string& id) const override;
+    [[nodiscard]] std::vector<User> FindByIds(const std::unordered_set<std::string>& ids) const override;
+    [[nodiscard]] std::vector<User> Search(const std::string& search) const override;
 
 private:
     std::vector<User> m_users = {};

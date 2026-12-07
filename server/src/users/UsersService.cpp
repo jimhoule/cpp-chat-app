@@ -130,7 +130,7 @@ UsersService::UserResult UsersService::VerifyCredentials(const VerifyUserCredent
     return userResult;
 }
 
-std::string UsersService::ConvertUsersResultCodeToString(UsersResultCode usersResultCode)
+std::string UsersService::ConvertUsersResultCodeToString(UsersResultCode usersResultCode) const
 {
     switch (usersResultCode)
     {

@@ -3,5 +3,5 @@
 #include "json/Json.h"
 #include "views/UserView.h"
 
-Json ConvertUserViewToJson(const UserView& userView);
-UserView ConvertJsonToUserView(const Json& json);
+[[nodiscard]] Json ConvertUserViewToJson(const UserView& userView);
+[[nodiscard]] UserView ConvertJsonToUserView(const Json& json);

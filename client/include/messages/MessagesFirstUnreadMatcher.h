@@ -32,7 +32,7 @@ public:
      *  - True only for the first message after the captured read position not sent by the current user
      *  - False for every message once it matched the frame or while nothing is captured
      */
-    bool Match(const MessageView& message, const std::string& currentUserId);
+    [[nodiscard]] bool Match(const MessageView& message, const std::string& currentUserId);
     // NOTE: Called on selection (before Capture()), close and logout
     void Reset();
 

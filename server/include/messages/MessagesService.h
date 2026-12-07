@@ -78,18 +78,18 @@ public:
 
     MessagesService(std::unique_ptr<IMessagesRepository> messagesRepository, ConversationsService& conversationsService, UuidService& uuidService, Logger& logger);
 
-    CreateMessageResult Create(const CreateMessageDto& createMessageDto);
-    MessagesReadStatesResult FindAllOpenReadStatesByUserId(const FindAllOpenMessagesReadStatesByUserIdDto& findAllOpenMessagesReadStatesByUserIdDto);
-    MessagesPageResult FindPageByConversationId(const FindMessagesPageByConversationIdDto& findMessagesPageByConversationIdDto);
+    [[nodiscard]] CreateMessageResult Create(const CreateMessageDto& createMessageDto);
+    [[nodiscard]] MessagesReadStatesResult FindAllOpenReadStatesByUserId(const FindAllOpenMessagesReadStatesByUserIdDto& findAllOpenMessagesReadStatesByUserIdDto);
+    [[nodiscard]] MessagesPageResult FindPageByConversationId(const FindMessagesPageByConversationIdDto& findMessagesPageByConversationIdDto);
     /**
      * NOTES:
      *  - Read state of one conversation
      *  - Used when conversation becomes opened or reopened after login since 
      *    read states are only sent once at login 
      */
-    MessagesReadStateResult FindReadStateByConversationId(const FindMessagesReadStateByConversationIdDto& findMessagesReadStateByConversationIdDto);
-    MessagesReadStateResult MarkRead(const MarkMessagesReadDto& markMessagesReadDto);
-    std::string ConvertMessagesResultCodeToString(MessagesResultCode messagesResultCode);
+    [[nodiscard]] MessagesReadStateResult FindReadStateByConversationId(const FindMessagesReadStateByConversationIdDto& findMessagesReadStateByConversationIdDto);
+    [[nodiscard]] MessagesReadStateResult MarkRead(const MarkMessagesReadDto& markMessagesReadDto);
+    [[nodiscard]] std::string ConvertMessagesResultCodeToString(MessagesResultCode messagesResultCode) const;
 
 private:
     std::unique_ptr<IMessagesRepository> m_messagesRepository = nullptr;
@@ -100,6 +100,6 @@ private:
     // NOTE: Borrowed from the module, which owns it and outlives this service
     Logger& m_logger;
 
-    MessageView ConvertMessageToMessageView(const Message& message) const;
-    bool IsConversationUser(const std::string& conversationId, const std::string& userId) const;
+    [[nodiscard]] MessageView ConvertMessageToMessageView(const Message& message) const;
+    [[nodiscard]] bool IsConversationUser(const std::string& conversationId, const std::string& userId) const;
 };

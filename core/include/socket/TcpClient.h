@@ -34,9 +34,9 @@ struct EventContext
     TcpClient(std::chrono::seconds pingInterval, Logger& logger);
 
     void Close();
-    bool Connect(int serverPort, const std::string &serverIpAddress);
+    [[nodiscard]] bool Connect(int serverPort, const std::string &serverIpAddress);
     // NOTE: False once the socket is closed (server gone, connection refused, invalid frame)
-    bool IsConnected() const;
+    [[nodiscard]] bool IsConnected() const;
     void Off(SocketEventName socketEventName, EventHandlerOwner owner);
     void Send(const std::string &serializedSocketEvent);
     void Update();

@@ -8,5 +8,5 @@ class FindMessagesPageByConversationIdSocketEventPayloadDeserializer: public IDe
 public:
     FindMessagesPageByConversationIdSocketEventPayloadDeserializer() = default;
 
-    FindMessagesPageByConversationIdSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] FindMessagesPageByConversationIdSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

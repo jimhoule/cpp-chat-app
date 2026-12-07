@@ -68,7 +68,7 @@ void PresencesHandler::HandleFindAllPresencesByConversationId(const TcpServer::E
 // ***********
 // * PRIVATE *
 // ***********
-SocketErrorCode PresencesHandler::ConvertPresencesResultCodeToSocketErrorCode(PresencesService::PresencesResultCode presencesResultCode)
+SocketErrorCode PresencesHandler::ConvertPresencesResultCodeToSocketErrorCode(PresencesService::PresencesResultCode presencesResultCode) const
 {
     switch (presencesResultCode)
     {

@@ -109,7 +109,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(SocketEventName, {
     { SocketEventName::USERS_SEARCHED, "USERS_SEARCHED" }
 });
 
-std::string ConvertSocketEventNameToString(SocketEventName socketEventName);
+[[nodiscard]] std::string ConvertSocketEventNameToString(SocketEventName socketEventName);
 
 // NOTE: Overloads the stream insertion operator (<<)
 std::ostream& operator<<(std::ostream& Os, SocketEventName SocketEventName);

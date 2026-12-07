@@ -14,7 +14,7 @@ class UsersModule
 public:
     UsersModule(TcpServer& tcpServer, EncryptionService& encryptionService, UuidService& uuidService);
 
-    UsersService& GetService();
+    [[nodiscard]] UsersService& GetService();
 
 private:
 /**

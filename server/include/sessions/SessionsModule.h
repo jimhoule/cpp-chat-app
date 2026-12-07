@@ -11,7 +11,7 @@ class SessionsModule
 public:
     SessionsModule(UuidService& uuidService);
 
-    SessionsService& GetService();
+    [[nodiscard]] SessionsService& GetService();
 
 private:
     /**

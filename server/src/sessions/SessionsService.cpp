@@ -103,7 +103,7 @@ SessionsService::SessionResult SessionsService::Refresh(const RefreshSessionDto&
     return sessionResult;
 }
 
-std::string SessionsService::ConvertSessionsResultCodeToString(SessionsResultCode sessionsResultCode)
+std::string SessionsService::ConvertSessionsResultCodeToString(SessionsResultCode sessionsResultCode) const
 {
     switch (sessionsResultCode)
     {

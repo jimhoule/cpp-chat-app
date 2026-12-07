@@ -8,5 +8,5 @@ class AuthenticatedSocketEventPayloadDeserializer: public IDeserializer<std::str
 public:
     AuthenticatedSocketEventPayloadDeserializer() = default;
 
-    AuthenticatedSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] AuthenticatedSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

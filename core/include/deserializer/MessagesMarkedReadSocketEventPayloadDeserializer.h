@@ -8,5 +8,5 @@ class MessagesMarkedReadSocketEventPayloadDeserializer: public IDeserializer<std
 public:
     MessagesMarkedReadSocketEventPayloadDeserializer() = default;
 
-    MessagesMarkedReadSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] MessagesMarkedReadSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

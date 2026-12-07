@@ -18,6 +18,6 @@ public:
     IEncryptionProvider(const IEncryptionProvider&) = delete;
     IEncryptionProvider& operator=(const IEncryptionProvider&) = delete;
 
-    virtual std::string Encrypt(const std::string& string) const = 0;
-    virtual bool Verify(const std::string& string, const std::string& hashedString) const = 0;
+    [[nodiscard]] virtual std::string Encrypt(const std::string& string) const = 0;
+    [[nodiscard]] virtual bool Verify(const std::string& string, const std::string& hashedString) const = 0;
 };

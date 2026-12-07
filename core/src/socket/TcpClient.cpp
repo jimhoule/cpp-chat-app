@@ -51,11 +51,21 @@ bool TcpClient::Connect(int serverPort, const std::string &serverIpAddress)
 
 	// NOTE: SIGPIPE is disabled per socket on MacOS (Linux uses SOCKET_SEND_FLAGS on each send)
 	const bool isSetNonBlocking = SetSocketNonBlocking(m_connection.socket);
-	const bool isSigPipeDisabled = DisableSocketSigPipe(m_connection.socket);
-	if (!isSetNonBlocking || !isSigPipeDisabled)
+	if (!isSetNonBlocking)
 	{
+		// NOTE: Logs before closing socket because closing may change errno
+		m_logger.Error("Failed to set socket non-blocking, " + std::string(std::strerror(errno)));
 		Close();
-		m_logger.Error("Failed to set socket options");
+
+		return false;
+	}
+
+	const bool isSigPipeDisabled = DisableSocketSigPipe(m_connection.socket);
+	if (!isSigPipeDisabled)
+	{
+		// NOTE: Logs before closing socket because closing may change errno
+		m_logger.Error("Failed to disable SIGPIPE on socket, " + std::string(std::strerror(errno)));
+		Close();
 
 		return false;
 	}
@@ -254,7 +264,7 @@ void TcpClient::Read()
 		 * 	- Real error and also how a failed connect shows up (ECONNREFUSED)
 		 * 	- Logs before closing socket because closing may change errno
 		 */
-		m_logger.Error("Failed to read from server " + std::string(std::strerror(errno)));
+		m_logger.Error("Failed to read from server, " + std::string(std::strerror(errno)));
 		Close();
 
 		return;
@@ -361,7 +371,7 @@ void TcpClient::SendWriteBuffer()
 		 * 	- Real error so the server is gone (EPIPE, ECONNRESET)
 		 * 	- Logs before closing socket because closing may change errno
 		 */
-		m_logger.Error("Failed to send to server " + std::string(std::strerror(errno)));
+		m_logger.Error("Failed to send to server, " + std::string(std::strerror(errno)));
 		Close();
 
 		return;

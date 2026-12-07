@@ -181,7 +181,7 @@ Conversation* ConversationsInMemoryRepository::FindConversationPointer(const std
     return nullptr;
 }
 
-  ConversationUser* ConversationsInMemoryRepository::FindConversationUserPointer(Conversation& conversation, const std::string& userId)
+  ConversationUser* ConversationsInMemoryRepository::FindConversationUserPointer(Conversation& conversation, const std::string& userId) const
   {
     for (ConversationUser& conversationUser : conversation.users)
     {

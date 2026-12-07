@@ -15,7 +15,7 @@ class PresencesModule
 public:
     PresencesModule(TcpServer& tcpServer, ConversationsService& conversationsService, UsersService& usersService);
 
-    PresencesService& GetService();
+    [[nodiscard]] PresencesService& GetService();
 
 private:
 /**

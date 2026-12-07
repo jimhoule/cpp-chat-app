@@ -67,9 +67,9 @@ public:
 
     void BindConnectionUser(int clientSocket, const std::string& userId);
     void Close();
-    const std::string* GetConnectionUserId(int clientSocket);
-    bool Init();
-    bool Listen();
+    [[nodiscard]] const std::string* GetConnectionUserId(int clientSocket);
+    [[nodiscard]] bool Init();
+    [[nodiscard]] bool Listen();
     void OnError(const EventErrorHandler& errorHandler);
     void SendAll(const std::string& serializedSocketEvent);
     void SendAllExcept(int exceptionClientSocket, const std::string& serializedSocketEvent);
@@ -209,12 +209,12 @@ private:
     void AddUserUnboundListener(const UserUnboundListener& listener);
     void CloseClientSocket(int clientSocket);
     void CloseSilentConnections();
-    std::optional<TcpFrame> DeserializeTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
-    std::optional<SocketEvent<std::string>> DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
+    [[nodiscard]] std::optional<TcpFrame> DeserializeTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
+    [[nodiscard]] std::optional<SocketEvent<std::string>> DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
     void DispatchTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
     void DispatchSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
     // NOTE: Runs every middleware in order, then the handler
-    void ExecuteRoute(const EventRoute& route, EventContext& context);
+    void ExecuteRoute(const EventRoute& route, EventContext& context) const;
     void ReadClientSocket(int clientSocket);
     void SendTcpFrame(int clientSocket, const TcpFrame& tcpFrame);
     void SendWriteBuffer(Connection& connection);

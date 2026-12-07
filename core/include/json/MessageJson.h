@@ -4,8 +4,8 @@
 #include "views/MessageView.h"
 #include "views/MessagesReadStateView.h"
 
-Json ConvertMessageViewToJson(const MessageView& messageView);
-MessageView ConvertJsonToMessageView(const Json& json);
+[[nodiscard]] Json ConvertMessageViewToJson(const MessageView& messageView);
+[[nodiscard]] MessageView ConvertJsonToMessageView(const Json& json);
 
-Json ConvertMessagesReadStateViewToJson(const MessagesReadStateView& messagesReadStateView);
-MessagesReadStateView ConvertJsonToMessagesReadStateView(const Json& json);
+[[nodiscard]] Json ConvertMessagesReadStateViewToJson(const MessagesReadStateView& messagesReadStateView);
+[[nodiscard]] MessagesReadStateView ConvertJsonToMessagesReadStateView(const Json& json);

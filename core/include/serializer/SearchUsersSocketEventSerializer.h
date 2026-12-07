@@ -8,5 +8,5 @@ class SearchUsersSocketEventSerializer: public ISerializer<SearchUsersSocketEven
 public:
     SearchUsersSocketEventSerializer() = default;
 
-    std::string Serialize(const SearchUsersSocketEvent& searchUsersSocketEvent) override;
+    [[nodiscard]] std::string Serialize(const SearchUsersSocketEvent& searchUsersSocketEvent) override;
 };

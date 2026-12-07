@@ -4,6 +4,7 @@
 #include <imgui/imgui_stdlib.h>
 #include <imgui/imgui_impl_glfw.h>
 #include <imgui/imgui_impl_opengl3.h>
+#include <utility>
 
 // NOTE: ImGui leaves a scroll axis unchanged when given a negative value (SetNextWindowScroll)
 constexpr float IMGUI_SCROLL_UNCHANGED = -1.0f;
@@ -11,22 +12,46 @@ constexpr float IMGUI_SCROLL_UNCHANGED = -1.0f;
 // **********
 // * PUBLIC *
 // **********
-void Gui::Init(GLFWwindow* glfwWindow)
+Gui::InitResult Gui::Init(GLFWwindow* glfwWindow)
 {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
-    io.Fonts->AddFontFromFileTTF("../../assets/Lato-Regular.ttf");
-
+    ImFont* regularFont = io.Fonts->AddFontFromFileTTF("../../assets/Lato-Regular.ttf");
     // Stores bold font in member variable to apply dynamically when needed
     m_boldFont = io.Fonts->AddFontFromFileTTF("../../assets/Lato-Bold.ttf");
+
+    // NOTE: Undoes the context so a failed Init() leaves nothing behind
+    if (regularFont == nullptr || m_boldFont == nullptr)
+    {
+        ImGui::DestroyContext();
+        return InitResult::FONT_NOT_FOUND;
+    }
 
     // Sets up Dear ImGui style
     ImGui::StyleColorsDark();
 
-    // Sets up Platform/Renderer backends
-    ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true);
-    ImGui_ImplOpenGL3_Init("#version 150");
+    /**
+     * NOTES:
+     *  - Sets up Platform/Renderer backends
+     *  - Each failure undoes what was set up before it so a failed Init() leaves nothing behind
+     */
+    const bool isGlfwBackendInitialized = ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true);
+    if (!isGlfwBackendInitialized)
+    {
+        ImGui::DestroyContext();
+        return InitResult::GLFW_BACKEND_FAILED;
+    }
+
+    const bool isOpenGlBackendInitialized = ImGui_ImplOpenGL3_Init("#version 150");
+    if (!isOpenGlBackendInitialized)
+    {
+        ImGui_ImplGlfw_Shutdown();
+        ImGui::DestroyContext();
+        return InitResult::OPENGL_BACKEND_FAILED;
+    }
+
+    return InitResult::OK;
 }
 
 void Gui::Destroy() const
@@ -804,6 +829,27 @@ const Vector2 Gui::GetViewportSize() const
 float Gui::GetDeltaTime() const
 {
     return ImGui::GetIO().DeltaTime;
+}
+
+std::string Gui::ConvertInitResultToString(InitResult initResult) const
+{
+    switch (initResult)
+	{
+		case InitResult::OK:
+			return "OK";
+
+		case InitResult::FONT_NOT_FOUND:
+			return "FONT NOT FOUND";
+
+		case InitResult::GLFW_BACKEND_FAILED:
+			return "GLFW BACKEND FAILED";
+
+        case InitResult::OPENGL_BACKEND_FAILED:
+			return "OPENGL BACKEND FAILED";
+
+		default:
+			return "Unknown init result";
+	}
 }
 
 // ***********

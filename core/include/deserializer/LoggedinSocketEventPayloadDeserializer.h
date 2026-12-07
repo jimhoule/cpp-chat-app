@@ -8,5 +8,5 @@ class LoggedinSocketEventPayloadDeserializer: public IDeserializer<std::string, 
 public:
     LoggedinSocketEventPayloadDeserializer() = default;
 
-    LoggedinSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] LoggedinSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

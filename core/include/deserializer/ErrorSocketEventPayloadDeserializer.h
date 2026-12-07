@@ -8,5 +8,5 @@ class ErrorSocketEventPayloadDeserializer: public IDeserializer<std::string, Err
 public:
     ErrorSocketEventPayloadDeserializer() = default;
 
-    ErrorSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] ErrorSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

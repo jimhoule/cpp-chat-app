@@ -22,7 +22,7 @@ public:
     ~UsersApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
-    IObservable<UsersSearchedEvent>& GetUsersSearchedSubject();
+    [[nodiscard]] IObservable<UsersSearchedEvent>& GetUsersSearchedSubject();
 
     void Search(const SearchUsersParams& searchUsersParams);
     

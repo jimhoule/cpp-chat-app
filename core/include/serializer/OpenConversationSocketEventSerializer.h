@@ -8,5 +8,5 @@ class OpenConversationSocketEventSerializer: public ISerializer<OpenConversation
 public:
     OpenConversationSocketEventSerializer() = default;
 
-    std::string Serialize(const OpenConversationSocketEvent& openConversationSocketEvent) override;
+    [[nodiscard]] std::string Serialize(const OpenConversationSocketEvent& openConversationSocketEvent) override;
 };

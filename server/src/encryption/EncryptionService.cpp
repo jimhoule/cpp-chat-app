@@ -1,5 +1,7 @@
 #include "encryption/EncryptionService.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********

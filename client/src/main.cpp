@@ -67,7 +67,12 @@ int main()
 
     // Gui
     Gui gui = {};
-    gui.Init(glfwWindow);
+    const Gui::InitResult guiInitResult = gui.Init(glfwWindow);
+    if (guiInitResult != Gui::InitResult::OK)
+    {
+        std::cout << "Failed to initialize GUI, " + gui.ConvertInitResultToString(guiInitResult) << std::endl;
+        return EXIT_FAILURE;
+    }
 
     // Layer stack
     LayerStack layerStack = {};

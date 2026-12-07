@@ -23,6 +23,15 @@ public:
         REGULAR
     };
 
+    enum class InitResult
+    {
+        OK,
+        // NOTE: Assets are found relative to the working directory (ex: client not started from build/client)
+        FONT_NOT_FOUND,
+        GLFW_BACKEND_FAILED,
+        OPENGL_BACKEND_FAILED
+    };
+
     // Elements
     struct Border
     {
@@ -246,7 +255,8 @@ public:
 
     Gui() = default;
 
-    void Init(GLFWwindow* glfwWindow);
+    // NOTE: Returns why Init() failed (fonts not found or an ImGui backend could not start)
+    [[nodiscard]] InitResult Init(GLFWwindow* glfwWindow);
     void Destroy() const;
     void Render() const;
     void Clear() const;
@@ -326,38 +336,40 @@ public:
     void DrawRawWindow(const RawWindow& rawWindow) const;
 
     // Modals helpers
-    bool AreAnyModalsOpen() const;
+    [[nodiscard]] bool AreAnyModalsOpen() const;
     void OpenModal(const std::string& id);
     void CloseModal(const std::string& id);
 
-    // position helpers
+    // Position helpers
     void AlignCenter(Vector2 elementSize) const;
     void AlignCenterX(float elementWidth) const;
     void AlignCenterY(float elementHeigth) const;
     void DisplayInline() const;
     void ScrollToY(float x) const;
     void ScrollToX(float y) const;
-    float GetScrollPositionY() const;
-    float GetScrollPositionX() const;
-    float GetMaxScrollPositionY() const;
-    float GetMaxScrollPositionX() const;
-    const Vector2 GetPosition() const;
-    float GetPositionX() const;
-    float GetPositionY() const;
+    [[nodiscard]] float GetScrollPositionY() const;
+    [[nodiscard]] float GetScrollPositionX() const;
+    [[nodiscard]] float GetMaxScrollPositionY() const;
+    [[nodiscard]] float GetMaxScrollPositionX() const;
+    [[nodiscard]] const Vector2 GetPosition() const;
+    [[nodiscard]] float GetPositionX() const;
+    [[nodiscard]] float GetPositionY() const;
     void SetPosition(Vector2 position) const;
     void SetPositionX(float x) const;
     void SetPositionY(float y) const;
 
     // Dimension helpers
-    const Vector2 GetAvailableSpace() const;
-    const Vector2 GetParentContainerPaddingSize() const;
-    float GetTextInputSinglelineHeight() const;
-    const Vector2 GetTextSize(const std::string& text) const;
-    const Vector2 GetTextSize(const Text& text) const;
-    const Vector2 GetViewportSize() const;
+    [[nodiscard]] const Vector2 GetAvailableSpace() const;
+    [[nodiscard]] const Vector2 GetParentContainerPaddingSize() const;
+    [[nodiscard]] float GetTextInputSinglelineHeight() const;
+    [[nodiscard]] const Vector2 GetTextSize(const std::string& text) const;
+    [[nodiscard]] const Vector2 GetTextSize(const Text& text) const;
+    [[nodiscard]] const Vector2 GetViewportSize() const;
 
     // Config helpers
-    float GetDeltaTime() const;
+    [[nodiscard]] float GetDeltaTime() const;
+
+    [[nodiscard]] std::string ConvertInitResultToString(InitResult initResult) const;
 
 private:
     ImFont* m_boldFont = nullptr;
@@ -374,8 +386,8 @@ private:
     void DrawPlaceholder(const Placeholder& placeholder) const;
     // NOTE: Pushes the text's font with its height (one ImGui font push and the caller always pops it with PopFont())
     void PushTextFont(const Text& text) const;
-    const Vector2 ToVector2(const ImVec2& vector2) const;
-    const Vector4 ToVector4(const ImVec4& vector4) const;
-    const ImVec2 ToImVec2(const Vector2& vector2) const;
-    const ImVec4 ToImVec4(const Vector4& vector4) const;
+    [[nodiscard]] const Vector2 ToVector2(const ImVec2& vector2) const;
+    [[nodiscard]] const Vector4 ToVector4(const ImVec4& vector4) const;
+    [[nodiscard]] const ImVec2 ToImVec2(const Vector2& vector2) const;
+    [[nodiscard]] const ImVec4 ToImVec4(const Vector4& vector4) const;
 };

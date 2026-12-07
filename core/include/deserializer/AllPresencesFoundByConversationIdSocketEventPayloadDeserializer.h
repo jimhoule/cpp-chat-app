@@ -8,5 +8,5 @@ class AllPresencesFoundByConversationIdSocketEventPayloadDeserializer: public ID
 public:
     AllPresencesFoundByConversationIdSocketEventPayloadDeserializer() = default;
 
-    AllPresencesFoundByConversationIdSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] AllPresencesFoundByConversationIdSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

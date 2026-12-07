@@ -38,10 +38,10 @@ public:
     ~ConversationsApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
-    IObservable<AllOpenConversationsFoundEvent>& GetAllOpenConversationsFoundSubject();
-    IObservable<ConversationClosedEvent>& GetConversationClosedSubject();
-    IObservable<ConversationOpenedEvent>& GetConversationOpenedSubject();
-    IObservable<ConversationReopenedEvent>& GetConversationReopenedSubject();
+    [[nodiscard]] IObservable<AllOpenConversationsFoundEvent>& GetAllOpenConversationsFoundSubject();
+    [[nodiscard]] IObservable<ConversationClosedEvent>& GetConversationClosedSubject();
+    [[nodiscard]] IObservable<ConversationOpenedEvent>& GetConversationOpenedSubject();
+    [[nodiscard]] IObservable<ConversationReopenedEvent>& GetConversationReopenedSubject();
 
     void FindAllOpen();
     void Close(const CloseConversationParams& closeConversationParams);

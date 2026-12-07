@@ -48,20 +48,20 @@ public:
     ~AuthApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
-    IObservable<AuthenticatedEvent>& GetAuthenticatedSubject();
-    IObservable<AuthenticateFailedEvent>& GetAuthenticateFailedSubject();
-    IObservable<LoggedInEvent>& GetLoggedInSubject();
-    IObservable<LoggedOutEvent>& GetLoggedOutSubject();
-    IObservable<RegisteredEvent>& GetRegisteredSubject();
+    [[nodiscard]] IObservable<AuthenticatedEvent>& GetAuthenticatedSubject();
+    [[nodiscard]] IObservable<AuthenticateFailedEvent>& GetAuthenticateFailedSubject();
+    [[nodiscard]] IObservable<LoggedInEvent>& GetLoggedInSubject();
+    [[nodiscard]] IObservable<LoggedOutEvent>& GetLoggedOutSubject();
+    [[nodiscard]] IObservable<RegisteredEvent>& GetRegisteredSubject();
 
     void Authenticate();
     void Login(const LoginParams& loginParams);
     void Logout();
     void Register(const RegisterParams& registerParams);
-    const UserView* GetCurrentUser() const;
+    [[nodiscard]] const UserView* GetCurrentUser() const;
     // NOTE: nullptr if not logged in
-    const PresenceView* GetCurrentUserPresence() const;
-    bool HasStoredSession() const;
+    [[nodiscard]] const PresenceView* GetCurrentUserPresence() const;
+    [[nodiscard]] bool HasStoredSession() const;
 
 private:
     TcpClient& m_tcpClient;

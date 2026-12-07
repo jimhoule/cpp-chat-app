@@ -52,5 +52,5 @@ private:
     MessagesReadStateFoundByConversationIdSocketEventSerializer m_messagesReadStateFoundByConversationIdSocketEventSerializer = {};
     FindMessagesReadStateByConversationIdSocketEventPayloadDeserializer m_findMessagesReadStateByConversationIdSocketEventPayloadDeserializer = {};
 
-    SocketErrorCode ConvertMessagesResultCodeToSocketErrorCode(MessagesService::MessagesResultCode messagesResultCode);
+    [[nodiscard]] SocketErrorCode ConvertMessagesResultCodeToSocketErrorCode(MessagesService::MessagesResultCode messagesResultCode) const;
 };

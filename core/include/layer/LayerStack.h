@@ -16,10 +16,10 @@ public:
     void Unsuspend(const std::string& layerId) const;
     void Update() const;
     void Render() const;
-    const std::vector<Layer*>& GetLayers() const;
-    int GetSize() const;
-    Layer* GetTop() const;
-    bool IsEmpty() const;
+    [[nodiscard]] const std::vector<Layer*>& GetLayers() const;
+    [[nodiscard]] int GetSize() const;
+    [[nodiscard]] Layer* GetTop() const;
+    [[nodiscard]] bool IsEmpty() const;
 
 private:
     std::vector<Layer*> m_layers = {};

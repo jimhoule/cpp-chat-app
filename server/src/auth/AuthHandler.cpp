@@ -154,7 +154,7 @@ void AuthHandler::HandleRegister(const TcpServer::EventContext& context)
 // ***********
 // * PRIVATE *
 // ***********
-SocketErrorCode AuthHandler::ConvertAuthResultCodeToSocketErrorCode(AuthService::AuthResultCode authResultCode)
+SocketErrorCode AuthHandler::ConvertAuthResultCodeToSocketErrorCode(AuthService::AuthResultCode authResultCode) const
 {
     switch (authResultCode)
     {

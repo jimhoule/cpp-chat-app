@@ -183,7 +183,7 @@ void MessagesHandler::HandleMarkMessagesRead(const TcpServer::EventContext& cont
 // ***********
 // * PRIVATE *
 // ***********
-SocketErrorCode MessagesHandler::ConvertMessagesResultCodeToSocketErrorCode(MessagesService::MessagesResultCode messagesResultCode)
+SocketErrorCode MessagesHandler::ConvertMessagesResultCodeToSocketErrorCode(MessagesService::MessagesResultCode messagesResultCode) const
 {
     switch (messagesResultCode)
     {

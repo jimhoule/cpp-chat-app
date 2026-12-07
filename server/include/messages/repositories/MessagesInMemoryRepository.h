@@ -16,11 +16,11 @@ class MessagesInMemoryRepository : public IMessagesRepository
 public:
     MessagesInMemoryRepository(Logger& logger);
 
-    MessagesCount CountByConversationIdAfter(const std::string& conversationId, const std::string& excludedSenderId, std::uint64_t afterPosition) override;
-    MessagesCountsMap CountByConversationIdsAfter(const AfterPositionsMap& afterPositionsMap, const std::string& excludedSenderId) override;
-    Message Create(const Message& message) override;
-    std::vector<Message> FindByConversationIdBefore(const std::string& conversationId, const std::string& beforeMessageId, std::size_t limit) override;
-    std::optional<Message> FindById(const std::string& id) override;
+    [[nodiscard]] MessagesCount CountByConversationIdAfter(const std::string& conversationId, const std::string& excludedSenderId, std::uint64_t afterPosition) override;
+    [[nodiscard]] MessagesCountsMap CountByConversationIdsAfter(const AfterPositionsMap& afterPositionsMap, const std::string& excludedSenderId) override;
+    [[nodiscard]] Message Create(const Message& message) override;
+    [[nodiscard]] std::vector<Message> FindByConversationIdBefore(const std::string& conversationId, const std::string& beforeMessageId, std::size_t limit) override;
+    [[nodiscard]] std::optional<Message> FindById(const std::string& id) override;
 
 private:
     std::vector<Message> m_messages = {};

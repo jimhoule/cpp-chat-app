@@ -253,7 +253,7 @@ MessagesService::MessagesReadStateResult MessagesService::MarkRead(const MarkMes
     return messagesReadStateResult;
 }
 
-std::string MessagesService::ConvertMessagesResultCodeToString(MessagesResultCode messagesResultCode)
+std::string MessagesService::ConvertMessagesResultCodeToString(MessagesResultCode messagesResultCode) const
 {
     switch (messagesResultCode)
     {

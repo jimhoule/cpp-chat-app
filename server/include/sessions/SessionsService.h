@@ -41,11 +41,11 @@ public:
 
     SessionsService(std::unique_ptr<ISessionsRepository> usersRepository, UuidService& uuidService, Logger& logger);
 
-    SessionResult Create(const CreateSessionDto& createSessionDto);
+    [[nodiscard]] SessionResult Create(const CreateSessionDto& createSessionDto);
     SessionResult Delete(const DeleteSessionDto& deleteSessionDto);
-    SessionResult FindById(const FindSessionByIdDto& findSessionByIdDto);
-    SessionResult Refresh(const RefreshSessionDto& refreshSessionDto);
-    std::string ConvertSessionsResultCodeToString(SessionsResultCode sessionsResultCode);
+    [[nodiscard]] SessionResult FindById(const FindSessionByIdDto& findSessionByIdDto);
+    [[nodiscard]] SessionResult Refresh(const RefreshSessionDto& refreshSessionDto);
+    [[nodiscard]] std::string ConvertSessionsResultCodeToString(SessionsResultCode sessionsResultCode) const;
 
 private:
     std::unique_ptr<ISessionsRepository> m_sessionsRepository = nullptr;
@@ -55,6 +55,6 @@ private:
     // NOTE: Borrowed from the module, which owns it and outlives this service
     Logger& m_logger;
 
-    std::time_t GenerateExpirationTime(std::time_t now) const;
-    bool IsExpired(std::time_t expiredAt) const;
+    [[nodiscard]] std::time_t GenerateExpirationTime(std::time_t now) const;
+    [[nodiscard]] bool IsExpired(std::time_t expiredAt) const;
 };

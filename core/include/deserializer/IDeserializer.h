@@ -15,5 +15,5 @@ public:
     IDeserializer(IDeserializer&&) = delete;
     IDeserializer& operator=(IDeserializer&&) = delete;
 
-    virtual TDeserialized Deserialize(const TData& data) = 0;
+    [[nodiscard]] virtual TDeserialized Deserialize(const TData& data) = 0;
 };

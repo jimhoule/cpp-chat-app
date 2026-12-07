@@ -1,5 +1,7 @@
 #include "uuid/UuidService.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********

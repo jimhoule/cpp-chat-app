@@ -8,5 +8,5 @@ class AllOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer: publ
 public:
     AllOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer() = default;
 
-    AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

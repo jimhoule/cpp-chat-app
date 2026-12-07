@@ -12,7 +12,7 @@ public:
     UuidModule(const UuidModule&) = delete;
     UuidModule& operator=(const UuidModule&) = delete;
 
-    UuidService& GetService();
+    [[nodiscard]] UuidService& GetService();
 
 private:
     Logger m_uuidProviderLogger;

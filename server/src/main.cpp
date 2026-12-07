@@ -1,6 +1,7 @@
 #include "auth/AuthModule.h"
 #include "conversations/ConversationsModule.h"
 #include "encryption/EncryptionModule.h"
+#include "log/Logger.h"
 #include "messages/MessagesModule.h"
 #include "middlewares/HandleErrors.h"
 #include "presences/PresencesModule.h"
@@ -11,8 +12,10 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <exception>
+#include <string>
 
-int main()
+int Run()
 {
 	// Loggers
 	// NOTE: Declared before the server and the error handler that borrow them
@@ -52,4 +55,19 @@ int main()
 	tcpServer.Close();
 
 	return EXIT_SUCCESS;
+}
+
+int main()
+{
+	try
+	{
+		return Run();
+	}
+	catch(const std::exception& exception)
+	{
+		Logger mainLogger("MAIN", "server/src/main");
+		mainLogger.Error("Server stopped on an unhandled exception, " + std::string(exception.what()));
+
+		return EXIT_FAILURE;
+	}
 }

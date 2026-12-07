@@ -7,7 +7,7 @@
 #include <vector>
 
 template<typename TItem, typename TItemToJsonConverter>
-Json ConvertPageViewToJson(const PageView<TItem>& pageView, TItemToJsonConverter convertItemToJson)
+[[nodiscard]] Json ConvertPageViewToJson(const PageView<TItem>& pageView, TItemToJsonConverter convertItemToJson)
 {
     std::vector<Json> itemJsons = {};
     itemJsons.reserve(pageView.items.size());
@@ -25,7 +25,7 @@ Json ConvertPageViewToJson(const PageView<TItem>& pageView, TItemToJsonConverter
 }
 
 template<typename TItem, typename TJsonToItemConverter>
-PageView<TItem> ConvertJsonToPageView(const Json& json, TJsonToItemConverter convertJsonToItem)
+[[nodiscard]] PageView<TItem> ConvertJsonToPageView(const Json& json, TJsonToItemConverter convertJsonToItem)
 {
     // NOTE: Throws JsonException if items is not an array of objects
     const std::vector<Json> itemJsons = json.GetObjectArray("items");

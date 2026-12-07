@@ -171,7 +171,7 @@ void AuthApi::HandleError(const TcpClient::EventContext& context)
         return;
     }
 
-    m_logger.Warning("Authenticate failed: " + errorSocketEventPayload.code);
+    m_logger.Warning("Failed to authenticate, " + errorSocketEventPayload.code);
 
     if (errorSocketEventPayload.code == SocketErrorCode::EXPIRED_SESSION || errorSocketEventPayload.code == SocketErrorCode::UNKNOWN_SESSION)
     {
@@ -188,7 +188,6 @@ void AuthApi::HandleLoggedIn(const TcpClient::EventContext& context)
 {
     // Gets logged in socket event payload
     const LoggedinSocketEventPayload loggedinSocketEventPayload = m_loggedinSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
-    m_logger.Info("Logged in session id: " + loggedinSocketEventPayload.sessionId);
 
     // Saves session id in dedicated store
     m_sessionStore.Save(loggedinSocketEventPayload.sessionId);
@@ -220,7 +219,6 @@ void AuthApi::HandleRegistered(const TcpClient::EventContext& context)
 {
     // Gets registered socket event payload
     const RegisteredSocketEventPayload registeredSocketEventPayload = m_registeredSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
-    m_logger.Info("Registered session id: " + registeredSocketEventPayload.sessionId);
 
     // Saves session id in dedicated store
     m_sessionStore.Save(registeredSocketEventPayload.sessionId);

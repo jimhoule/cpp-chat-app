@@ -8,5 +8,5 @@ class ConversationFoundByUserIdsSocketEventSerializer: public ISerializer<Conver
 public:
     ConversationFoundByUserIdsSocketEventSerializer() = default;
 
-    std::string Serialize(const ConversationFoundByUserIdsSocketEvent& conversationFoundByUserIdsSocketEvent) override;
+    [[nodiscard]] std::string Serialize(const ConversationFoundByUserIdsSocketEvent& conversationFoundByUserIdsSocketEvent) override;
 };

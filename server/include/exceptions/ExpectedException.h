@@ -10,7 +10,7 @@ class ExpectedException : public std::runtime_error
 public:
     ExpectedException(SocketErrorCode socketErrorCode, const std::string& message);
 
-    SocketErrorCode GetSocketErrorCode() const;
+    [[nodiscard]] SocketErrorCode GetSocketErrorCode() const;
 
 private:
     SocketErrorCode m_socketErrorCode;

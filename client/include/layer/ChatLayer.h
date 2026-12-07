@@ -142,10 +142,10 @@ private:
     void HandleSearchedUserButtonClicked(const std::string& userId);
 
     void FindAllPresences(const std::string& conversationId);
-    const UserView* FindConversationUser(const std::string& conversationId, const std::string& userId) const;
+    [[nodiscard]] const UserView* FindConversationUser(const std::string& conversationId, const std::string& userId) const;
     void FindMessagesReadState(const std::string& conversationId);
-    PresenceViewStatus FindPresenceStatusByUserId(const std::string& userId) const;
-    bool IsConversationDisplayed(const std::string& conversationId) const;
+    [[nodiscard]] PresenceViewStatus FindPresenceStatusByUserId(const std::string& userId) const;
+    [[nodiscard]] bool IsConversationDisplayed(const std::string& conversationId) const;
     void MarkMessagesRead(const std::string& conversationId);
     void Reset();
     void SelectConversation(const std::string& conversationId);

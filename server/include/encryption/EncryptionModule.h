@@ -12,7 +12,7 @@ public:
     EncryptionModule(const EncryptionModule&) = delete;
     EncryptionModule& operator=(const EncryptionModule&) = delete;
 
-    EncryptionService& GetService();
+    [[nodiscard]] EncryptionService& GetService();
 
 private:
     Logger m_encryptionProviderLogger;

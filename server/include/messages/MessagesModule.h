@@ -18,7 +18,7 @@ public:
     MessagesModule(const MessagesModule&) = delete;
     MessagesModule& operator=(const MessagesModule&) = delete;
 
-    MessagesService& GetService();
+    [[nodiscard]] MessagesService& GetService();
 
 private:
     /**

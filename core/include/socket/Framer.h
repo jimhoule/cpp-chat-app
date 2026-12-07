@@ -23,7 +23,7 @@ public:
      *  - The prefix is always LENGTH_PREFIX_SIZE (4) bytes and the length written in it is
      *    the payload size so the frame is 4 + payload size
      */
-    static std::string Encode(const std::string& payload);
+    [[nodiscard]] static std::string Encode(const std::string& payload);
 
     void Append(const char* data, std::size_t size);
     /**
@@ -38,7 +38,7 @@ public:
      *  - Throws above MAX_MESSAGE_SIZE which means the stream is out of sync and caller
      *    closes socket
      */
-    std::vector<std::string> ExtractFrames();
+    [[nodiscard]] std::vector<std::string> ExtractFrames();
 
 private:
     std::string m_buffer = "";

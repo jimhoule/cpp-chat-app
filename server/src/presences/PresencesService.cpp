@@ -113,7 +113,7 @@ PresencesService::PresenceChangeResult PresencesService::MarkOnline(const MarkPr
     return presenceChangeResult;
 }
 
-std::string PresencesService::ConvertPresencesResultCodeToString(PresencesResultCode presencesResultCode)
+std::string PresencesService::ConvertPresencesResultCodeToString(PresencesResultCode presencesResultCode) const
 {
     switch (presencesResultCode)
     {
@@ -125,7 +125,7 @@ std::string PresencesService::ConvertPresencesResultCodeToString(PresencesResult
 
         // NOTE: Handles cases where the enum value might be out of range
         default:
-            return "Unknown presence result code";
+            return "Unknown presences result code";
     }
 }
 

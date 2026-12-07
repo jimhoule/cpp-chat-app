@@ -29,10 +29,10 @@ public:
     ~PresencesApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
-    IObservable<AllPresencesFoundEvent>& GetAllPresencesFoundSubject();
-    IObservable<AllOpenPresencesFoundEvent>& GetAllOpenPresencesFoundSubject();
-    IObservable<UserOfflineEvent>& GetUserOfflineSubject();
-    IObservable<UserOnlineEvent>& GetUserOnlineSubject();
+    [[nodiscard]] IObservable<AllPresencesFoundEvent>& GetAllPresencesFoundSubject();
+    [[nodiscard]] IObservable<AllOpenPresencesFoundEvent>& GetAllOpenPresencesFoundSubject();
+    [[nodiscard]] IObservable<UserOfflineEvent>& GetUserOfflineSubject();
+    [[nodiscard]] IObservable<UserOnlineEvent>& GetUserOnlineSubject();
 
     void FindAll(const FindAllPresencesParams& findAllPresencesParams);
     void FindAllOpen();

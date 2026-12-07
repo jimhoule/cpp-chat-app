@@ -8,5 +8,5 @@ class LoggedinSocketEventSerializer: public ISerializer<LoggedinSocketEvent, std
 public:
     LoggedinSocketEventSerializer() = default;
 
-    std::string Serialize(const LoggedinSocketEvent& loggedinSocketEvent) override;
+    [[nodiscard]] std::string Serialize(const LoggedinSocketEvent& loggedinSocketEvent) override;
 };

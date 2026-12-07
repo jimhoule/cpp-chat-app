@@ -15,13 +15,13 @@ class ScrollAnchor
 {
 public:
     // NOTE: Correction measured on the previous frame and handed over once (Gui::UNSET when none)
-    float ConsumeCorrectedScrollY();
+    [[nodiscard]] float ConsumeCorrectedScrollY();
     // NOTE: Called at the end of list's DrawContent with the cursor Y after the last item (moves to the next state and updates settled)
     void EndFrame(float contentHeight);
     // NOTE: True while an anchor waits to be measured (auto-scroll must not move the view)
-    bool HasAnchor() const;
+    [[nodiscard]] bool HasAnchor() const;
     // NOTE: True when the layout did not change since the previous frame (the load trigger must wait otherwise)
-    bool IsSettled() const;
+    [[nodiscard]] bool IsSettled() const;
     // NOTE: Called before drawing each item (itemOffsetY is the item Y minus the first item Y)
     void MeasureItem(const std::string& itemId, float itemOffsetY, float scrollY);
     void Reset();

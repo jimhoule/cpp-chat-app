@@ -23,10 +23,10 @@ constexpr int SOCKET_SEND_FLAGS = 0;
 #endif
 
 // NOTE: Adds O_NONBLOCK to the flags already set (returns false when fcntl fails)
-bool SetSocketNonBlocking(int socket);
+[[nodiscard]] bool SetSocketNonBlocking(int socket);
 /**
  * NOTES:
  *  - MacOS only (SO_NOSIGPIPE)
  *  - Nothing to do on Linux where SOCKET_SEND_FLAGS covers it
  */
-bool DisableSocketSigPipe(int socket);
+[[nodiscard]] bool DisableSocketSigPipe(int socket);

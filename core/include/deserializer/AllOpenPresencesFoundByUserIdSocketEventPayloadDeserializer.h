@@ -8,5 +8,5 @@ class AllOpenPresencesFoundByUserIdSocketEventPayloadDeserializer: public IDeser
 public:
     AllOpenPresencesFoundByUserIdSocketEventPayloadDeserializer() = default;
 
-    AllOpenPresencesFoundByUserIdSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] AllOpenPresencesFoundByUserIdSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

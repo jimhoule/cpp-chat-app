@@ -20,7 +20,7 @@ unsigned int Texture::GetUnit() const
 // **********
 // * PUBLIC *
 // **********
-void Texture::Load(const std::string &filePath, const unsigned int unit)
+Texture::LoadResult Texture::Load(const std::string &filePath, const unsigned int unit)
 {
 	m_unit = unit;
 
@@ -28,21 +28,16 @@ void Texture::Load(const std::string &filePath, const unsigned int unit)
 	int height = 0;
 	int channelsCount = 0;
 
+	/**
+	 * NOTES:
+	 * 	- Handles image load failure error
+	 * 	- File missing or not a readable image
+	 */
 	unsigned char *imageRawData = stbi_load(filePath.c_str(), &width, &height, &channelsCount, 0);
 	if (!imageRawData)
 	{
-		// Handles image load failure error
-		return;
+		return LoadResult::FILE_NOT_READABLE;
 	}
-
-	glGenTextures(1, &m_id);
-	Bind();
-
-	// Sets texture wrapping and filtering options
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
 	// Determines the format based on the number of channels
 	GLenum format = 0;
@@ -54,20 +49,44 @@ void Texture::Load(const std::string &filePath, const unsigned int unit)
 		format = GL_RGBA;
 	else
 	{
-		// Handles unsupported format error
+		/**
+		 * NOTES:
+		 * 	- Handles unsupported format error
+		 * 	- Checked before any GL call so a failed load creates no texture
+		 */
 		stbi_image_free(imageRawData);
-		return;
+		return LoadResult::UNSUPPORTED_CHANNEL_COUNT;
 	}
 
+	glGenTextures(1, &m_id);
+	Bind();
+
+	// Sets texture wrapping and filtering options
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
 	// Uploads the image data to the GPU
-	glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(format), width, height, 0, static_cast<GLint>(format),
-	             GL_UNSIGNED_BYTE, imageRawData);
+	glTexImage2D(
+		GL_TEXTURE_2D,
+		0,
+		static_cast<GLint>(format),
+		width,
+		height,
+		0,
+		static_cast<GLint>(format),
+		GL_UNSIGNED_BYTE,
+		imageRawData
+	);
 	// Generates mipmaps
 	glGenerateMipmap(GL_TEXTURE_2D);
 
 	// Frees the image data from CPU memory
 	stbi_image_free(imageRawData);
 	Unbind();
+
+	return LoadResult::OK;
 }
 
 void Texture::Destroy() const
@@ -86,4 +105,22 @@ void Texture::Bind() const
 void Texture::Unbind() const
 {
 	glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+std::string Texture::ConvertLoadResultToString(LoadResult loadResult) const
+{
+	switch (loadResult)
+	{
+		case LoadResult::OK:
+			return "OK";
+
+		case LoadResult::FILE_NOT_READABLE:
+			return "FILE NOT READABLE";
+
+		case LoadResult::UNSUPPORTED_CHANNEL_COUNT:
+			return "UNSUPPORTED CHANNEL COUNT";
+
+		default:
+			return "Unknown load result";
+	}
 }

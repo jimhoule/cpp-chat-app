@@ -74,21 +74,19 @@ void SessionStore::Save(const std::string& sessionId)
         return;
     }
 
+    // NOTE: Opening creates the file empty (or empties an existing one) so nothing secret is in it yet
     std::ofstream sessionFile(m_filePath, std::ios::trunc);
     if (!sessionFile.is_open())
     {
-        m_logger.Error("could not open session file for writing");
+        m_logger.Error("Could not open session file for writing");
         return;
     }
 
-    Json json = {};
-    json.Set("sessionId", sessionId);
-
-    sessionFile << json.ToString();
-    // NOTE: Closed before the permission are set so nothing is still buffered
-    sessionFile.close();
-
-    // NOTE: Only the owner can read the session id, the default would let every account on the machine read it
+    /**
+     * NOTES:
+     *  - Only the owner can read the session id and the default would let every account on the machine read it
+     *  - Restricted while the file is still empty so the session id is never in a file others can read
+     */
     std::filesystem::permissions(
         m_filePath,
         std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
@@ -97,7 +95,28 @@ void SessionStore::Save(const std::string& sessionId)
     );
     if (errorCode)
     {
-        m_logger.Warning("Could not restrict session file permissions, " + errorCode.message());
+        /**
+         * NOTES:
+         *  - A session id readable by every account is worse than logging in again next launch
+         *  - Logs before removing because remove() overwrites errorCode
+         */
+        m_logger.Error("Could not restrict session file permissions, " + errorCode.message());
+        sessionFile.close();
+        std::filesystem::remove(m_filePath, errorCode);
+
+        return;
+    }
+
+    Json json = {};
+    json.Set("sessionId", sessionId);
+
+    sessionFile << json.ToString();
+    // NOTE: Closed so everything buffered is written before checking for a failed write (ex: disk full)
+    sessionFile.close();
+
+    if (sessionFile.fail())
+    {
+        m_logger.Error("Could not write session file");
     }
 }
 

@@ -11,7 +11,7 @@ class Presences
 public:
     void Clear();
     // NOTE: nullptr if no presence yet
-    const PresenceView* Find(const std::string& userId) const;
+    [[nodiscard]] const PresenceView* Find(const std::string& userId) const;
     // NOTE: Adds or overwrites a presence
     void Set(const PresenceView& presence);
     // NOTE: Adds or overwrites these presences keeping every other entry

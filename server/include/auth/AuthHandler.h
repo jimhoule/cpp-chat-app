@@ -48,7 +48,7 @@ private:
     RegisteredSocketEventSerializer m_registeredSocketEventSerializer = {};
     RegisterSocketEventPayloadDeserializer m_registerSocketEventPayloadDeserializer = {};
 
-    SocketErrorCode ConvertAuthResultCodeToSocketErrorCode(AuthService::AuthResultCode authResultCode);
+    [[nodiscard]] SocketErrorCode ConvertAuthResultCodeToSocketErrorCode(AuthService::AuthResultCode authResultCode) const;
     // NOTE: Must be called after binding because binding is what marks the user online
-    PresenceView FindSelfPresenceByUserId(const std::string& userId);
+    [[nodiscard]] PresenceView FindSelfPresenceByUserId(const std::string& userId);
 };

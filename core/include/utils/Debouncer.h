@@ -13,7 +13,7 @@ public:
      *  - Called every frame
      *  - Returns once when value stopped changing for the delay and was not emitted yet
      */
-    bool Update(const std::string& value);
+    [[nodiscard]] bool Update(const std::string& value);
     void Reset();
 
 private:

@@ -8,5 +8,5 @@ class MessagesReadStateFoundByConversationIdSocketEventSerializer: public ISeria
 public:
     MessagesReadStateFoundByConversationIdSocketEventSerializer() = default;
 
-    std::string Serialize(const MessagesReadStateFoundByConversationIdSocketEvent& messagesReadStateFoundByConversationIdSocketEvent) override;
+    [[nodiscard]] std::string Serialize(const MessagesReadStateFoundByConversationIdSocketEvent& messagesReadStateFoundByConversationIdSocketEvent) override;
 };

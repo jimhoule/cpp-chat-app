@@ -25,7 +25,7 @@ public:
     void ApplyLiveMessage(const MessageView& message, bool isUnread);
     void Clear();
     // NOTE: nullptr if no read state yet
-    const MessagesReadStateView* Find(const std::string& conversationId) const;
+    [[nodiscard]] const MessagesReadStateView* Find(const std::string& conversationId) const;
     void Remove(const std::string& conversationId);
     // NOTE: Adds or overwrites a read state
     void Set(const MessagesReadStateView& messagesReadState);
@@ -37,5 +37,5 @@ private:
 
     MessagesReadStatesMap m_messagesReadStatesMap = {};
 
-    MessagesReadStateView* FindMutable(const std::string& conversationId);
+    [[nodiscard]] MessagesReadStateView* FindMutable(const std::string& conversationId);
 };

@@ -132,8 +132,9 @@ bool TcpServer::Init()
 	const bool isSetNonBlocking = SetSocketNonBlocking(m_socket);
 	if (!isSetNonBlocking)
 	{
+		// NOTE: Logs before closing socket because closing may change errno
+		m_logger.Error("Failed to set socket non-blocking, " + std::string(std::strerror(errno)));
 		Close();
-		m_logger.Error("Failed to set server socket non-blocking");
 
 		return false;
 	}
@@ -240,11 +241,21 @@ bool TcpServer::Listen()
 
 			// NOTE: SIGPIPE is disabled per socket on MacOS (Linux uses SOCKET_SEND_FLAGS on each send)
 			const bool isSetNonBlocking = SetSocketNonBlocking(clientSocket);
-			const bool isSigPipeDisabled = DisableSocketSigPipe(clientSocket);
-			if (!isSetNonBlocking || !isSigPipeDisabled)
+			if (!isSetNonBlocking)
 			{
+				// NOTE: Logs before closing client socket because closing may change errno
+				m_logger.Error("Failed to set client socket " + std::to_string(clientSocket) + " non-blocking, " + std::string(std::strerror(errno)));
 				close(clientSocket);
-				m_logger.Error("Failed to set options on client socket " + std::to_string(clientSocket));
+
+				continue;
+			}
+
+			const bool isSigPipeDisabled = DisableSocketSigPipe(clientSocket);
+			if (!isSigPipeDisabled)
+			{
+				// NOTE: Logs before closing client socket because closing may change errno
+				m_logger.Error("Failed to disable SIGPIPE on client socket " + std::to_string(clientSocket) + ", " + std::string(std::strerror(errno)));
+				close(clientSocket);
 
 				continue;
 			}
@@ -608,7 +619,7 @@ void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& seriali
 	}
 }
 
-void TcpServer::ExecuteRoute(const EventRoute& route, EventContext& context)
+void TcpServer::ExecuteRoute(const EventRoute& route, EventContext& context) const
 {
 	// NOTE: A middleware stops the route by throwing which exits this loop before the handler runs
 	for (const EventMiddleware& middleware : route.middlewares)

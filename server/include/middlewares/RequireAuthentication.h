@@ -2,4 +2,4 @@
 
 #include "socket/TcpServer.h"
 
-TcpServer::EventMiddleware RequireAuthentication(TcpServer& tcpServer);
+[[nodiscard]] TcpServer::EventMiddleware RequireAuthentication(TcpServer& tcpServer);

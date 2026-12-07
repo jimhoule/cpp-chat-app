@@ -8,5 +8,5 @@ class AuthenticateSocketEventSerializer: public ISerializer<AuthenticateSocketEv
 public:
     AuthenticateSocketEventSerializer() = default;
 
-    std::string Serialize(const AuthenticateSocketEvent& authenticateSocketEvent) override;
+    [[nodiscard]] std::string Serialize(const AuthenticateSocketEvent& authenticateSocketEvent) override;
 };

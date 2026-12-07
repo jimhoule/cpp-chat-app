@@ -71,13 +71,25 @@ void ChatLayer::OnAttach()
     m_conversationsApi.FindAllOpen();
 
     // Textures
-    m_blankImageTexture.Load("../../assets/Blank.jpg", 0);
+    const Texture::LoadResult blankImageTextureLoadResult = m_blankImageTexture.Load("../../assets/Blank.jpg", 0);
+    if (blankImageTextureLoadResult != Texture::LoadResult::OK)
+    {
+        m_logger.Error("Could not load texture Blank.jpg, " + m_blankImageTexture.ConvertLoadResultToString(blankImageTextureLoadResult));
+    }
     m_blankImageTexture.Bind();
 
-    m_closableImageTexture.Load("../../assets/Closable.png", 1);
+    const Texture::LoadResult closableImageTextureLoadResult = m_closableImageTexture.Load("../../assets/Closable.png", 1);
+    if (closableImageTextureLoadResult != Texture::LoadResult::OK)
+    {
+        m_logger.Error("Could not load texture Closable.png, " + m_closableImageTexture.ConvertLoadResultToString(closableImageTextureLoadResult));
+    }
     m_closableImageTexture.Bind();
 
-    m_whiteLeftArrowImageTexture.Load("../../assets/WhiteLeftArrow.png", 2);
+    const Texture::LoadResult whiteLeftArrowImageTextureLoadResult = m_whiteLeftArrowImageTexture.Load("../../assets/WhiteLeftArrow.png", 2);
+    if (whiteLeftArrowImageTextureLoadResult != Texture::LoadResult::OK)
+    {
+        m_logger.Error("Could not load texture WhiteLeftArrow.png, " + m_whiteLeftArrowImageTexture.ConvertLoadResultToString(whiteLeftArrowImageTextureLoadResult));
+    }
     m_whiteLeftArrowImageTexture.Bind();
 }
 

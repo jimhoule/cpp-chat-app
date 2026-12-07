@@ -8,5 +8,5 @@ class FindAllOpenMessagesReadStatesByUserIdSocketEventSerializer: public ISerial
 public:
     FindAllOpenMessagesReadStatesByUserIdSocketEventSerializer() = default;
 
-    std::string Serialize(const FindAllOpenMessagesReadStatesByUserIdSocketEvent& findAllOpenMessagesReadStatesByUserIdSocketEvent) override;
+    [[nodiscard]] std::string Serialize(const FindAllOpenMessagesReadStatesByUserIdSocketEvent& findAllOpenMessagesReadStatesByUserIdSocketEvent) override;
 };

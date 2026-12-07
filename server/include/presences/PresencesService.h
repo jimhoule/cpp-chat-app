@@ -62,13 +62,13 @@ public:
 
     PresencesService(std::unique_ptr<IPresencesRepository> presencesRepository, ConversationsService& conversationsService, Logger& logger);
 
-    PresencesResult FindAllByConversationId(const FindAllPresencesByConversationIdDto& findAllPresencesByConversationIdDto);
-    PresencesResult FindAllOpenByUserId(const FindAllOpenPresencesByUserIdDto& findAllOpenPresencesByUserIdDto);
-    PresenceResult FindByUserId(const FindPresenceByUserIdDto& findPresenceByUserIdDto);
-    PresencesResult FindByUserIds(const FindPresencesByUserIdsDto& findPresencesByUserIdsDto);
-    PresenceChangeResult MarkOffline(const MarkPresenceOfflineDto& markPresenceOfflineDto);
-    PresenceChangeResult MarkOnline(const MarkPresenceOnlineDto& markPresenceOnlineDto);
-    std::string ConvertPresencesResultCodeToString(PresencesResultCode presencesResultCode);
+    [[nodiscard]] PresencesResult FindAllByConversationId(const FindAllPresencesByConversationIdDto& findAllPresencesByConversationIdDto);
+    [[nodiscard]] PresencesResult FindAllOpenByUserId(const FindAllOpenPresencesByUserIdDto& findAllOpenPresencesByUserIdDto);
+    [[nodiscard]] PresenceResult FindByUserId(const FindPresenceByUserIdDto& findPresenceByUserIdDto);
+    [[nodiscard]] PresencesResult FindByUserIds(const FindPresencesByUserIdsDto& findPresencesByUserIdsDto);
+    [[nodiscard]] PresenceChangeResult MarkOffline(const MarkPresenceOfflineDto& markPresenceOfflineDto);
+    [[nodiscard]] PresenceChangeResult MarkOnline(const MarkPresenceOnlineDto& markPresenceOnlineDto);
+    [[nodiscard]] std::string ConvertPresencesResultCodeToString(PresencesResultCode presencesResultCode) const;
 
 private:
     std::unique_ptr<IPresencesRepository> m_presencesRepository = nullptr;
@@ -77,7 +77,7 @@ private:
 
     Logger& m_logger;
 
-    std::vector<PresenceView> ConvertPresencesToPresenceViews(const std::vector<Presence>& presences) const;
-    PresenceView ConvertPresenceToPresenceView(const Presence& presence) const;
-    PresenceViewStatus ConvertPresenceStatusToPresenceViewStatus(PresenceStatus presenceStatus) const;
+    [[nodiscard]] std::vector<PresenceView> ConvertPresencesToPresenceViews(const std::vector<Presence>& presences) const;
+    [[nodiscard]] PresenceView ConvertPresenceToPresenceView(const Presence& presence) const;
+    [[nodiscard]] PresenceViewStatus ConvertPresenceStatusToPresenceViewStatus(PresenceStatus presenceStatus) const;
 };

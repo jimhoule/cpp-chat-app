@@ -55,11 +55,11 @@ public:
     ~MessagesApi();
 
     // NOTE: Exposes observable view only so callers cannot notify
-    IObservable<AllOpenMessagesReadStatesFoundEvent>& GetAllOpenMessagesReadStatesFoundSubject();
-    IObservable<MessageCreatedEvent>& GetMessageCreatedSubject();
-    IObservable<MessagesMarkedReadEvent>& GetMessagesMarkedReadSubject();
-    IObservable<MessagesPageFoundEvent>& GetMessagesPageFoundSubject();
-    IObservable<MessagesReadStateFoundEvent>& GetMessagesReadStateFoundSubject();
+    [[nodiscard]] IObservable<AllOpenMessagesReadStatesFoundEvent>& GetAllOpenMessagesReadStatesFoundSubject();
+    [[nodiscard]] IObservable<MessageCreatedEvent>& GetMessageCreatedSubject();
+    [[nodiscard]] IObservable<MessagesMarkedReadEvent>& GetMessagesMarkedReadSubject();
+    [[nodiscard]] IObservable<MessagesPageFoundEvent>& GetMessagesPageFoundSubject();
+    [[nodiscard]] IObservable<MessagesReadStateFoundEvent>& GetMessagesReadStateFoundSubject();
 
     void Create(const CreateMessageParams& createMessageParams);
     void FindAllOpenReadStates();

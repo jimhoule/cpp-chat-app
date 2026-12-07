@@ -284,7 +284,7 @@ bool ConversationsService::IsConversationUser(const IsConversationUserDto& isCon
     return m_conversationsRepository->IsConversationUser(isConversationUserDto.id, isConversationUserDto.userId);
 }
 
-std::string ConversationsService::ConvertConversationsResultCodeToString(ConversationsResultCode conversationsResultCode)
+std::string ConversationsService::ConvertConversationsResultCodeToString(ConversationsResultCode conversationsResultCode) const
 {
     switch (conversationsResultCode)
     {

@@ -32,7 +32,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(SocketErrorCode, {
     { SocketErrorCode::EXPIRED_SESSION, "EXPIRED_SESSION" },
 });
 
-std::string ConvertSocketErrorCodeToString(SocketErrorCode socketErrorCode);
+[[nodiscard]] std::string ConvertSocketErrorCodeToString(SocketErrorCode socketErrorCode);
 
 // NOTE: Overloads the stream insertion operator (<<)
 std::ostream& operator<<(std::ostream& Os, SocketErrorCode socketErrorCode);

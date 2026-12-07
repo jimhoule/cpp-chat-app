@@ -165,7 +165,7 @@ AuthService::AuthResult AuthService::Register(const RegisterDto& registerDto)
     return authResult;
 }
 
-std::string AuthService::ConvertAuthResultCodeToString(AuthResultCode authResultCode)
+std::string AuthService::ConvertAuthResultCodeToString(AuthResultCode authResultCode) const
 {
     switch (authResultCode)
     {

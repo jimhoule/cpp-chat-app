@@ -3,5 +3,5 @@
 #include "json/Json.h"
 #include "views/PresenceView.h"
 
-Json ConvertPresenceViewToJson(const PresenceView& presenceView);
-PresenceView ConvertJsonToPresenceView(const Json& json);
+[[nodiscard]] Json ConvertPresenceViewToJson(const PresenceView& presenceView);
+[[nodiscard]] PresenceView ConvertJsonToPresenceView(const Json& json);

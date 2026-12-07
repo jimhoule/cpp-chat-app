@@ -8,5 +8,5 @@ class ErrorSocketEventSerializer: public ISerializer<ErrorSocketEvent, std::stri
 public:
     ErrorSocketEventSerializer() = default;
 
-    std::string Serialize(const ErrorSocketEvent& errorSocketEvent) override;
+    [[nodiscard]] std::string Serialize(const ErrorSocketEvent& errorSocketEvent) override;
 };

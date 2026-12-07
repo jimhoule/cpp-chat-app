@@ -21,12 +21,12 @@ struct Rgba
 	{
 	}
 
-	bool IsEmpty()
+	[[nodiscard]] bool IsEmpty() const
 	{
 		return r <= RGBA_EMPTY_VALUE && g <= RGBA_EMPTY_VALUE && b <= RGBA_EMPTY_VALUE && a <= RGBA_EMPTY_VALUE;
 	}
 
-	Vector4 ToVector4()
+	[[nodiscard]] Vector4 ToVector4() const
 	{
 		constexpr float RGBA_MAX_VALUE_FLOAT = static_cast<float>(RGBA_MAX_VALUE);
 		return Vector4(
@@ -38,7 +38,7 @@ struct Rgba
 	}
 
   private:
-	int Clamp(int value)
+	[[nodiscard]] int Clamp(int value) const
 	{
 		return std::clamp(value, RGBA_MIN_VALUE, RGBA_MAX_VALUE);
 	}

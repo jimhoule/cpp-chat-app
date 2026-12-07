@@ -31,9 +31,9 @@ public:
     void AppendLiveMessage(const MessageView& message);
     void Clear();
     // NOTE: nullptr if history not currently loading or already loaded
-    const MessageHistory* Find(const std::string& conversationId) const;
+    [[nodiscard]] const MessageHistory* Find(const std::string& conversationId) const;
     // NOTE: True if history is currently loading or already loaded
-    bool Has(const std::string& conversationId) const;
+    [[nodiscard]] bool Has(const std::string& conversationId) const;
     // NOTE: Ignored without an entry (conversation closed while the page was in flight)
     void MergePage(const std::string& conversationId, const MessagesPageView& messagesPage);
     void Remove(const std::string& conversationId);
@@ -45,5 +45,5 @@ private:
 
     MessageHistoriesMap m_messageHistoriesMap = {};
 
-    MessageHistory* FindMutable(const std::string& conversationId);
+    [[nodiscard]] MessageHistory* FindMutable(const std::string& conversationId);
 };

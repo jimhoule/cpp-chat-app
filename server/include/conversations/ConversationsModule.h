@@ -18,7 +18,7 @@ public:
     ConversationsModule(const ConversationsModule&) = delete;
     ConversationsModule& operator=(const ConversationsModule&) = delete;
 
-    ConversationsService& GetService();
+    [[nodiscard]] ConversationsService& GetService();
 
 private:
     /**

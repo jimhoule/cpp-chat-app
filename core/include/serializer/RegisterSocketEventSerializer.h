@@ -8,5 +8,5 @@ class RegisterSocketEventSerializer: public ISerializer<RegisterSocketEvent, std
 public:
     RegisterSocketEventSerializer() = default;
 
-    std::string Serialize(const RegisterSocketEvent& registerSocketEvent) override;
+    [[nodiscard]] std::string Serialize(const RegisterSocketEvent& registerSocketEvent) override;
 };

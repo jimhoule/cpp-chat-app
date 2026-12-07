@@ -8,5 +8,5 @@ class CloseConversationSocketEventPayloadDeserializer: public IDeserializer<std:
 public:
     CloseConversationSocketEventPayloadDeserializer() = default;
 
-    CloseConversationSocketEventPayload Deserialize(const std::string& jsonString) override;
+    [[nodiscard]] CloseConversationSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

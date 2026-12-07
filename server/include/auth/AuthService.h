@@ -65,17 +65,17 @@ public:
 
     AuthService(PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService, Logger& logger);
 
-    AuthResult Authenticate(const AuthenticateDto& authenticateDto);
+    [[nodiscard]] AuthResult Authenticate(const AuthenticateDto& authenticateDto);
     /**
      * NOTES:
      *  - The current user's presence for the auth responses (like Slack "self")
      *  - Called by the handler after binding is what marks the user online
      */
-    AuthPresenceResult FindSelfPresenceByUserId(const FindSelfPresenceByUserIdDto& findSelfPresenceByUserIdDto);
-    AuthResult Login(const LoginDto& loginDto);
-    AuthResult Logout(const LogoutDto& logoutDto);
-    AuthResult Register(const RegisterDto& registerDto);
-    std::string ConvertAuthResultCodeToString(AuthResultCode authResultCode);
+    [[nodiscard]] AuthPresenceResult FindSelfPresenceByUserId(const FindSelfPresenceByUserIdDto& findSelfPresenceByUserIdDto);
+    [[nodiscard]] AuthResult Login(const LoginDto& loginDto);
+    [[nodiscard]] AuthResult Logout(const LogoutDto& logoutDto);
+    [[nodiscard]] AuthResult Register(const RegisterDto& registerDto);
+    [[nodiscard]] std::string ConvertAuthResultCodeToString(AuthResultCode authResultCode) const;
 
 private:
     // NOTE: Here services must be a references because they are "borrowed" from other modules
@@ -86,5 +86,5 @@ private:
     // NOTE: Borrowed from the module, which owns it and outlives this service
     Logger& m_logger;
 
-    Session CreateSession(const std::string& userId);
+    [[nodiscard]] Session CreateSession(const std::string& userId);
 };

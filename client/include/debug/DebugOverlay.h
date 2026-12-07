@@ -30,5 +30,5 @@ private:
 	float m_fps = 0.0f;
 	bool m_isVisible = false;
 
-    float CalculateFps() const;
+    [[nodiscard]] float CalculateFps() const;
 };

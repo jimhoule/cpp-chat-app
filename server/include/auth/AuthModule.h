@@ -18,7 +18,7 @@ public:
     AuthModule(const AuthModule&) = delete;
     AuthModule& operator=(const AuthModule&) = delete;
 
-    AuthService& GetService();
+    [[nodiscard]] AuthService& GetService();
 
 private:
 /**

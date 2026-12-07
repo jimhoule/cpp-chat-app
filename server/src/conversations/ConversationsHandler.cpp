@@ -116,7 +116,7 @@ void ConversationsHandler::HandleOpenConversation(const TcpServer::EventContext&
 // ***********
 // * PRIVATE *
 // ***********
-SocketErrorCode ConversationsHandler::ConvertConversationsResultCodeToSocketErrorCode(ConversationsService::ConversationsResultCode conversationsResultCode)
+SocketErrorCode ConversationsHandler::ConvertConversationsResultCodeToSocketErrorCode(ConversationsService::ConversationsResultCode conversationsResultCode) const
 {
     switch (conversationsResultCode)
     {

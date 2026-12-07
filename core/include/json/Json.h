@@ -15,25 +15,25 @@ public:
     Json() = default;
 
     // NOTE: Throws JsonException if the string is not a valid json object
-    static Json Parse(const std::string& jsonString);
+    [[nodiscard]] static Json Parse(const std::string& jsonString);
 
     // Reading
-    bool GetBool(const std::string& key) const;
+    [[nodiscard]] bool GetBool(const std::string& key) const;
     // NOTE: The expected type is stated because the data comes from the other side of the socket
-    Json GetObject(const std::string& key) const;
-    std::string GetRaw(const std::string& key) const;
-    std::string GetString(const std::string& key) const;
+    [[nodiscard]] Json GetObject(const std::string& key) const;
+    [[nodiscard]] std::string GetRaw(const std::string& key) const;
+    [[nodiscard]] std::string GetString(const std::string& key) const;
     // NOTE: Throws JsonException if the field is not an array or if any of its values is not an object
-    std::vector<Json> GetObjectArray(const std::string& key) const;
+    [[nodiscard]] std::vector<Json> GetObjectArray(const std::string& key) const;
     // NOTE: Throws JsonException if the field is not an array or if any of its values is not a string
-    std::vector<std::string> GetStringArray(const std::string& key) const;
-    std::time_t GetTime(const std::string& key) const;
+    [[nodiscard]] std::vector<std::string> GetStringArray(const std::string& key) const;
+    [[nodiscard]] std::time_t GetTime(const std::string& key) const;
     // NOTE: Throws JsonException if the field is not an unsigned integer (negative numbers and floats are rejected)
-    std::uint64_t GetUint64(const std::string& key) const;
-    bool IsNull(const std::string& key) const;
+    [[nodiscard]] std::uint64_t GetUint64(const std::string& key) const;
+    [[nodiscard]] bool IsNull(const std::string& key) const;
 
     template<typename TEnum>
-    TEnum GetEnum(const std::string& key) const
+    [[nodiscard]] TEnum GetEnum(const std::string& key) const
     {
         const nlohmann::json& fieldJson = GetField(key);
         if (!fieldJson.is_string())
@@ -72,7 +72,7 @@ public:
         m_json[key] = enumValue;
     }
 
-    std::string ToString() const;
+    [[nodiscard]] std::string ToString() const;
 
 private:
     /**
@@ -83,7 +83,7 @@ private:
     Json(nlohmann::json json);
 
     // NOTE: Throws JsonException if the field is missing
-    const nlohmann::json& GetField(const std::string& key) const;
+    [[nodiscard]] const nlohmann::json& GetField(const std::string& key) const;
 
     nlohmann::json m_json = nlohmann::json::object();
 };
