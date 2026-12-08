@@ -41,7 +41,7 @@ public:
 	}
 
 private:
-	[[nodiscard]] constexpr int Clamp(int value) const
+	[[nodiscard]] static constexpr int Clamp(int value)
 	{
 		return std::clamp(value, RGBA_MIN_VALUE, RGBA_MAX_VALUE);
 	}
