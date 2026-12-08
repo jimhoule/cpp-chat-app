@@ -9,16 +9,16 @@
 // **********
 TcpFrame TcpFrameDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
+	const Json json = Json::Parse(jsonString);
 
-    const TcpFrameType type = json.GetEnum<TcpFrameType>("type");
-    if (type != TcpFrameType::EVENT)
-    {
-        return TcpFrame("", type);
-    }
+	const TcpFrameType type = json.GetEnum<TcpFrameType>("type");
+	if (type != TcpFrameType::EVENT)
+	{
+		return TcpFrame("", type);
+	}
 
-    std::string event = json.GetRaw("event");
-    TcpFrame tcpFrame(std::move(event), type);
+	std::string event = json.GetRaw("event");
+	TcpFrame tcpFrame(std::move(event), type);
 
-    return tcpFrame;
+	return tcpFrame;
 }

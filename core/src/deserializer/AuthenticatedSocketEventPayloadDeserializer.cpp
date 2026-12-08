@@ -13,16 +13,16 @@
 // **********
 AuthenticatedSocketEventPayload AuthenticatedSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
-    const Json userViewJson = json.GetObject("user");
-    const Json presenceViewJson = json.GetObject("presence");
+	const Json json = Json::Parse(jsonString);
+	const Json userViewJson = json.GetObject("user");
+	const Json presenceViewJson = json.GetObject("presence");
 
-    UserView userView = ConvertJsonToUserView(userViewJson);
-    PresenceView presenceView = ConvertJsonToPresenceView(presenceViewJson);
+	UserView userView = ConvertJsonToUserView(userViewJson);
+	PresenceView presenceView = ConvertJsonToPresenceView(presenceViewJson);
 
-    AuthenticatedSocketEventPayload authenticatedSocketEventPayload = {};
-    authenticatedSocketEventPayload.user = std::move(userView);
-    authenticatedSocketEventPayload.presence = std::move(presenceView);
+	AuthenticatedSocketEventPayload authenticatedSocketEventPayload = {};
+	authenticatedSocketEventPayload.user = std::move(userView);
+	authenticatedSocketEventPayload.presence = std::move(presenceView);
 
-    return authenticatedSocketEventPayload;
+	return authenticatedSocketEventPayload;
 }

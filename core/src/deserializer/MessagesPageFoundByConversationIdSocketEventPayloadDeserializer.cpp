@@ -14,14 +14,14 @@
 // **********
 MessagesPageFoundByConversationIdSocketEventPayload MessagesPageFoundByConversationIdSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
-    const Json messagesPageViewJson = json.GetObject("messagesPage");
+	const Json json = Json::Parse(jsonString);
+	const Json messagesPageViewJson = json.GetObject("messagesPage");
 
-    MessagesPageView messagesPageView = ConvertJsonToPageView<MessageView, decltype(&ConvertJsonToMessageView)>(messagesPageViewJson, ConvertJsonToMessageView);
-    
-    MessagesPageFoundByConversationIdSocketEventPayload messagesPageFoundByConversationIdSocketEventPayload = {};
-    messagesPageFoundByConversationIdSocketEventPayload.messagesPage = std::move(messagesPageView);
-    messagesPageFoundByConversationIdSocketEventPayload.conversationId = json.GetString("conversationId");
+	MessagesPageView messagesPageView = ConvertJsonToPageView<MessageView, decltype(&ConvertJsonToMessageView)>(messagesPageViewJson, ConvertJsonToMessageView);
 
-    return messagesPageFoundByConversationIdSocketEventPayload;
+	MessagesPageFoundByConversationIdSocketEventPayload messagesPageFoundByConversationIdSocketEventPayload = {};
+	messagesPageFoundByConversationIdSocketEventPayload.messagesPage = std::move(messagesPageView);
+	messagesPageFoundByConversationIdSocketEventPayload.conversationId = json.GetString("conversationId");
+
+	return messagesPageFoundByConversationIdSocketEventPayload;
 }

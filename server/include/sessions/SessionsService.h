@@ -10,51 +10,51 @@ class UuidService;
 class SessionsService
 {
 public:
-    enum class SessionsResultCode
-    {
-        OK,
-        EXPIRED_SESSION,
-        UNKNOWN_SESSION
-    };
+	enum class SessionsResultCode
+	{
+		OK,
+		EXPIRED_SESSION,
+		UNKNOWN_SESSION
+	};
 
-    using SessionResult = ServiceResult<SessionsResultCode, std::optional<Session>>;
+	using SessionResult = ServiceResult<SessionsResultCode, std::optional<Session>>;
 
-    struct CreateSessionDto
-    {
-        std::string userId;
-    };
+	struct CreateSessionDto
+	{
+		std::string userId;
+	};
 
-    struct DeleteSessionDto
-    {
-        std::string id;
-    };
+	struct DeleteSessionDto
+	{
+		std::string id;
+	};
 
-    struct FindSessionByIdDto
-    {
-        std::string id;
-    };
+	struct FindSessionByIdDto
+	{
+		std::string id;
+	};
 
-    struct RefreshSessionDto
-    {
-        std::string id;
-    };
+	struct RefreshSessionDto
+	{
+		std::string id;
+	};
 
-    SessionsService(std::unique_ptr<ISessionsRepository> usersRepository, UuidService& uuidService, Logger& logger);
+	SessionsService(std::unique_ptr<ISessionsRepository> usersRepository, UuidService& uuidService, Logger& logger);
 
-    [[nodiscard]] SessionResult Create(const CreateSessionDto& createSessionDto);
-    SessionResult Delete(const DeleteSessionDto& deleteSessionDto);
-    [[nodiscard]] SessionResult FindById(const FindSessionByIdDto& findSessionByIdDto);
-    [[nodiscard]] SessionResult Refresh(const RefreshSessionDto& refreshSessionDto);
-    [[nodiscard]] std::string ConvertSessionsResultCodeToString(SessionsResultCode sessionsResultCode) const;
+	[[nodiscard]] SessionResult Create(const CreateSessionDto& createSessionDto);
+	SessionResult Delete(const DeleteSessionDto& deleteSessionDto);
+	[[nodiscard]] SessionResult FindById(const FindSessionByIdDto& findSessionByIdDto);
+	[[nodiscard]] SessionResult Refresh(const RefreshSessionDto& refreshSessionDto);
+	[[nodiscard]] std::string ConvertSessionsResultCodeToString(SessionsResultCode sessionsResultCode) const;
 
 private:
-    std::unique_ptr<ISessionsRepository> m_sessionsRepository = nullptr;
+	std::unique_ptr<ISessionsRepository> m_sessionsRepository = nullptr;
 
-    UuidService& m_uuidService;
+	UuidService& m_uuidService;
 
-    // NOTE: Borrowed from the module, which owns it and outlives this service
-    Logger& m_logger;
+	// NOTE: Borrowed from the module, which owns it and outlives this service
+	Logger& m_logger;
 
-    [[nodiscard]] std::time_t GenerateExpirationTime(std::time_t now) const;
-    [[nodiscard]] bool IsExpired(std::time_t expiredAt) const;
+	[[nodiscard]] std::time_t GenerateExpirationTime(std::time_t now) const;
+	[[nodiscard]] bool IsExpired(std::time_t expiredAt) const;
 };

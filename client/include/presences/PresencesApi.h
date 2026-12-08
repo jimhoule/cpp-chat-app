@@ -20,45 +20,45 @@ class Logger;
 class PresencesApi
 {
 public:
-    struct FindAllPresencesParams
-    {
-        std::string conversationId;
-    };
+	struct FindAllPresencesParams
+	{
+		std::string conversationId;
+	};
 
-    PresencesApi(TcpClient& tcpClient, Logger& logger);
-    ~PresencesApi();
+	PresencesApi(TcpClient& tcpClient, Logger& logger);
+	~PresencesApi();
 
-    // NOTE: Exposes observable view only so callers cannot notify
-    [[nodiscard]] IObservable<AllPresencesFoundEvent>& GetAllPresencesFoundSubject();
-    [[nodiscard]] IObservable<AllOpenPresencesFoundEvent>& GetAllOpenPresencesFoundSubject();
-    [[nodiscard]] IObservable<UserOfflineEvent>& GetUserOfflineSubject();
-    [[nodiscard]] IObservable<UserOnlineEvent>& GetUserOnlineSubject();
+	// NOTE: Exposes observable view only so callers cannot notify
+	[[nodiscard]] IObservable<AllPresencesFoundEvent>& GetAllPresencesFoundSubject();
+	[[nodiscard]] IObservable<AllOpenPresencesFoundEvent>& GetAllOpenPresencesFoundSubject();
+	[[nodiscard]] IObservable<UserOfflineEvent>& GetUserOfflineSubject();
+	[[nodiscard]] IObservable<UserOnlineEvent>& GetUserOnlineSubject();
 
-    void FindAll(const FindAllPresencesParams& findAllPresencesParams);
-    void FindAllOpen();
-    
+	void FindAll(const FindAllPresencesParams& findAllPresencesParams);
+	void FindAllOpen();
+
 private:
-    TcpClient& m_tcpClient;
+	TcpClient& m_tcpClient;
 
-    Subject<AllPresencesFoundEvent> m_allPresencesFoundSubject = {};
-    Subject<AllOpenPresencesFoundEvent> m_allOpenPresencesFoundSubject = {};
-    Subject<UserOfflineEvent> m_userOfflineSubject = {};
-    Subject<UserOnlineEvent> m_userOnlineSubject = {};
+	Subject<AllPresencesFoundEvent> m_allPresencesFoundSubject = {};
+	Subject<AllOpenPresencesFoundEvent> m_allOpenPresencesFoundSubject = {};
+	Subject<UserOfflineEvent> m_userOfflineSubject = {};
+	Subject<UserOnlineEvent> m_userOnlineSubject = {};
 
-    FindAllPresencesByConversationIdSocketEventSerializer m_findAllPresencesByConversationIdSocketEventSerializer = {};
-    AllPresencesFoundByConversationIdSocketEventPayloadDeserializer m_allPresencesFoundByConversationIdSocketEventPayloadDeserializer = {};
+	FindAllPresencesByConversationIdSocketEventSerializer m_findAllPresencesByConversationIdSocketEventSerializer = {};
+	AllPresencesFoundByConversationIdSocketEventPayloadDeserializer m_allPresencesFoundByConversationIdSocketEventPayloadDeserializer = {};
 
-    FindAllOpenPresencesByUserIdSocketEventSerializer m_findAllOpenPresencesByUserIdSocketEventSerializer = {};
-    AllOpenPresencesFoundByUserIdSocketEventPayloadDeserializer m_allOpenPresencesFoundByUserIdSocketEventPayloadDeserializer = {};
+	FindAllOpenPresencesByUserIdSocketEventSerializer m_findAllOpenPresencesByUserIdSocketEventSerializer = {};
+	AllOpenPresencesFoundByUserIdSocketEventPayloadDeserializer m_allOpenPresencesFoundByUserIdSocketEventPayloadDeserializer = {};
 
-    UserOfflineSocketEventPayloadDeserializer m_userOfflineSocketEventPayloadDeserializer = {};
+	UserOfflineSocketEventPayloadDeserializer m_userOfflineSocketEventPayloadDeserializer = {};
 
-    UserOnlineSocketEventPayloadDeserializer m_userOnlineSocketEventPayloadDeserializer = {};
+	UserOnlineSocketEventPayloadDeserializer m_userOnlineSocketEventPayloadDeserializer = {};
 
-    Logger& m_logger;
+	Logger& m_logger;
 
-    void HandleAllPresencesFound(const TcpClient::EventContext& context);
-    void HandleAllOpenPresencesFound(const TcpClient::EventContext& context);
-    void HandleUserOffline(const TcpClient::EventContext& context);
-    void HandleUserOnline(const TcpClient::EventContext& context);
+	void HandleAllPresencesFound(const TcpClient::EventContext& context);
+	void HandleAllOpenPresencesFound(const TcpClient::EventContext& context);
+	void HandleUserOffline(const TcpClient::EventContext& context);
+	void HandleUserOnline(const TcpClient::EventContext& context);
 };

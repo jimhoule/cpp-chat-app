@@ -4,10 +4,10 @@
 
 struct MessageCreatedEvent
 {
-    MessageCreatedEvent() = default;
-    MessageCreatedEvent(const MessageView& message)
-        : message(message)
-    {}
+	MessageCreatedEvent() = default;
+	MessageCreatedEvent(const MessageView& message)
+		: message(message)
+	{}
 
-    MessageView message = {};
+	MessageView message = {};
 };

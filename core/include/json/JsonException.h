@@ -6,5 +6,5 @@
 class JsonException : public std::runtime_error
 {
 public:
-    JsonException(const std::string& message);
+	JsonException(const std::string& message);
 };

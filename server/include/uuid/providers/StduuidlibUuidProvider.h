@@ -9,11 +9,11 @@ class Logger;
 class StduuidlibUuidProvider : public IUuidProvider
 {
 public:
-    StduuidlibUuidProvider(Logger& logger);
+	StduuidlibUuidProvider(Logger& logger);
 
-    [[nodiscard]] std::string Generate() const override;
+	[[nodiscard]] std::string Generate() const override;
 
 private:
-    // NOTE: Borrowed from the module, which owns it and outlives this provider
-    Logger& m_logger;
+	// NOTE: Borrowed from the module, which owns it and outlives this provider
+	Logger& m_logger;
 };

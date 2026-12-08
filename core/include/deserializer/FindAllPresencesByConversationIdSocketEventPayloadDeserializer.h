@@ -6,7 +6,7 @@
 class FindAllPresencesByConversationIdSocketEventPayloadDeserializer: public IDeserializer<std::string, FindAllPresencesByConversationIdSocketEventPayload>
 {
 public:
-    FindAllPresencesByConversationIdSocketEventPayloadDeserializer() = default;
+	FindAllPresencesByConversationIdSocketEventPayloadDeserializer() = default;
 
-    [[nodiscard]] FindAllPresencesByConversationIdSocketEventPayload Deserialize(const std::string& jsonString) override;
+	[[nodiscard]] FindAllPresencesByConversationIdSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

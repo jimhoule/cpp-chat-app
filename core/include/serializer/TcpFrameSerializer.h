@@ -6,7 +6,7 @@
 class TcpFrameSerializer: public ISerializer<TcpFrame, std::string>
 {
 public:
-    TcpFrameSerializer() = default;
+	TcpFrameSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const TcpFrame& tcpFrame) override;
+	[[nodiscard]] std::string Serialize(const TcpFrame& tcpFrame) override;
 };

@@ -6,7 +6,7 @@
 class UsersSearchedSocketEventPayloadDeserializer: public IDeserializer<std::string, UsersSearchedSocketEventPayload>
 {
 public:
-    UsersSearchedSocketEventPayloadDeserializer() = default;
+	UsersSearchedSocketEventPayloadDeserializer() = default;
 
-    [[nodiscard]] UsersSearchedSocketEventPayload Deserialize(const std::string& jsonString) override;
+	[[nodiscard]] UsersSearchedSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

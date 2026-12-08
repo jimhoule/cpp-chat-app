@@ -7,15 +7,15 @@
 
 struct MessageCreatedSocketEventPayload
 {
-    MessageCreatedSocketEventPayload() = default;
-    MessageCreatedSocketEventPayload(const MessageView& message) : message(message)
-    {}
+	MessageCreatedSocketEventPayload() = default;
+	MessageCreatedSocketEventPayload(const MessageView& message) : message(message)
+	{}
 
-    MessageView message = {};
+	MessageView message = {};
 };
 
 struct MessageCreatedSocketEvent : public SocketEvent<MessageCreatedSocketEventPayload>
 {
-    MessageCreatedSocketEvent(MessageCreatedSocketEventPayload payload) :  SocketEvent(SocketEventName::MESSAGE_CREATED, payload)
-    {}
+	MessageCreatedSocketEvent(MessageCreatedSocketEventPayload payload) :  SocketEvent(SocketEventName::MESSAGE_CREATED, payload)
+	{}
 };

@@ -13,17 +13,17 @@
 // **********
 LoggedinSocketEventPayload LoggedinSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
-    const Json userViewJson = json.GetObject("user");
-    const Json presenceViewJson = json.GetObject("presence");
+	const Json json = Json::Parse(jsonString);
+	const Json userViewJson = json.GetObject("user");
+	const Json presenceViewJson = json.GetObject("presence");
 
-    UserView userView = ConvertJsonToUserView(userViewJson);
-    PresenceView presenceView = ConvertJsonToPresenceView(presenceViewJson);
+	UserView userView = ConvertJsonToUserView(userViewJson);
+	PresenceView presenceView = ConvertJsonToPresenceView(presenceViewJson);
 
-    LoggedinSocketEventPayload loggedinSocketEventPayload = {};
-    loggedinSocketEventPayload.sessionId = json.GetString("sessionId");
-    loggedinSocketEventPayload.user = std::move(userView);
-    loggedinSocketEventPayload.presence = std::move(presenceView);
+	LoggedinSocketEventPayload loggedinSocketEventPayload = {};
+	loggedinSocketEventPayload.sessionId = json.GetString("sessionId");
+	loggedinSocketEventPayload.user = std::move(userView);
+	loggedinSocketEventPayload.presence = std::move(presenceView);
 
-    return loggedinSocketEventPayload;
+	return loggedinSocketEventPayload;
 }

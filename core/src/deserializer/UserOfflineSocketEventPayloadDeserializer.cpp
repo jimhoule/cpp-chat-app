@@ -7,10 +7,10 @@
 // **********
 UserOfflineSocketEventPayload UserOfflineSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
+	const Json json = Json::Parse(jsonString);
 
-    UserOfflineSocketEventPayload userOfflineSocketEventPayload = {};
-    userOfflineSocketEventPayload.id = json.GetString("id");
+	UserOfflineSocketEventPayload userOfflineSocketEventPayload = {};
+	userOfflineSocketEventPayload.id = json.GetString("id");
 
-    return userOfflineSocketEventPayload;
+	return userOfflineSocketEventPayload;
 }

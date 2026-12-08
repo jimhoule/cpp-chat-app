@@ -6,10 +6,10 @@
 
 struct AllOpenConversationsFoundEvent
 {
-    AllOpenConversationsFoundEvent() = default;
-    AllOpenConversationsFoundEvent(const std::vector<ConversationView>& conversations)
-        : conversations(conversations)
-    {}
+	AllOpenConversationsFoundEvent() = default;
+	AllOpenConversationsFoundEvent(const std::vector<ConversationView>& conversations)
+		: conversations(conversations)
+	{}
 
-    std::vector<ConversationView> conversations = {};
+	std::vector<ConversationView> conversations = {};
 };

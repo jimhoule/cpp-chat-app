@@ -11,26 +11,26 @@ class Logger;
 class EncryptionService
 {
 public:
-    struct EncryptStringDto
-    {
-        std::string string;
-    };
+	struct EncryptStringDto
+	{
+		std::string string;
+	};
 
-    struct VerifyStringDto
-    {
-        std::string string;
-        std::string hashedString;
+	struct VerifyStringDto
+	{
+		std::string string;
+		std::string hashedString;
 
-    };
+	};
 
-    EncryptionService(std::unique_ptr<IEncryptionProvider> encryptionProvider, Logger& logger);
+	EncryptionService(std::unique_ptr<IEncryptionProvider> encryptionProvider, Logger& logger);
 
-    [[nodiscard]] std::string Encrypt(const EncryptStringDto& encryptStringDto) const;
-    [[nodiscard]] bool Verify(const VerifyStringDto& verifyStringDto) const;
+	[[nodiscard]] std::string Encrypt(const EncryptStringDto& encryptStringDto) const;
+	[[nodiscard]] bool Verify(const VerifyStringDto& verifyStringDto) const;
 
 private:
-    std::unique_ptr<IEncryptionProvider> m_encryptionProvider = nullptr;
+	std::unique_ptr<IEncryptionProvider> m_encryptionProvider = nullptr;
 
-    // NOTE: Borrowed from the module, which owns it and outlives this service
-    Logger& m_logger;
+	// NOTE: Borrowed from the module, which owns it and outlives this service
+	Logger& m_logger;
 };

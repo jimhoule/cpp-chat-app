@@ -2,5 +2,5 @@
 
 struct AuthenticateFailedEvent
 {
-    AuthenticateFailedEvent() = default;
+	AuthenticateFailedEvent() = default;
 };

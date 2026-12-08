@@ -13,23 +13,23 @@ class Logger;
 class PresencesHandler
 {
 public:
-    PresencesHandler(TcpServer& tcpServer, PresencesService& presencesService, Logger& logger);
+	PresencesHandler(TcpServer& tcpServer, PresencesService& presencesService, Logger& logger);
 
-    void HandleFindAllOpenPresencesByUserId(const TcpServer::EventContext& context);
-    void HandleFindAllPresencesByConversationId(const TcpServer::EventContext& context);
+	void HandleFindAllOpenPresencesByUserId(const TcpServer::EventContext& context);
+	void HandleFindAllPresencesByConversationId(const TcpServer::EventContext& context);
 
 private:
-    TcpServer& m_tcpServer;
-    
-    PresencesService& m_presencesService;
+	TcpServer& m_tcpServer;
 
-    // NOTE: Borrowed from the module, which owns it and outlives this handler
-    Logger& m_logger;
+	PresencesService& m_presencesService;
 
-    AllOpenPresencesFoundByUserIdSocketEventSerializer m_allOpenPresencesFoundByUserIdSocketEventSerializer = {};
+	// NOTE: Borrowed from the module, which owns it and outlives this handler
+	Logger& m_logger;
 
-    AllPresencesFoundByConversationIdSocketEventSerializer m_allPresencesFoundByConversationIdSocketEventSerializer = {};
-    FindAllPresencesByConversationIdSocketEventPayloadDeserializer m_findAllPresencesByConversationIdSocketEventPayloadDeserializer = {};
+	AllOpenPresencesFoundByUserIdSocketEventSerializer m_allOpenPresencesFoundByUserIdSocketEventSerializer = {};
 
-    [[nodiscard]] SocketErrorCode ConvertPresencesResultCodeToSocketErrorCode(PresencesService::PresencesResultCode presencesResultCode) const;
+	AllPresencesFoundByConversationIdSocketEventSerializer m_allPresencesFoundByConversationIdSocketEventSerializer = {};
+	FindAllPresencesByConversationIdSocketEventPayloadDeserializer m_findAllPresencesByConversationIdSocketEventPayloadDeserializer = {};
+
+	[[nodiscard]] SocketErrorCode ConvertPresencesResultCodeToSocketErrorCode(PresencesService::PresencesResultCode presencesResultCode) const;
 };

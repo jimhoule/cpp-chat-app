@@ -12,13 +12,13 @@
 // **********
 ConversationClosedSocketEventPayload ConversationClosedSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
-    const Json conversationViewJson = json.GetObject("conversation");
+	const Json json = Json::Parse(jsonString);
+	const Json conversationViewJson = json.GetObject("conversation");
 
-    ConversationView conversationView = ConvertJsonToConversationView(conversationViewJson);
+	ConversationView conversationView = ConvertJsonToConversationView(conversationViewJson);
 
-    ConversationClosedSocketEventPayload conversationClosedSocketEventPayload = {};
-    conversationClosedSocketEventPayload.conversation = std::move(conversationView);
+	ConversationClosedSocketEventPayload conversationClosedSocketEventPayload = {};
+	conversationClosedSocketEventPayload.conversation = std::move(conversationView);
 
-    return conversationClosedSocketEventPayload;
+	return conversationClosedSocketEventPayload;
 }

@@ -10,14 +10,14 @@
 // **********
 std::string MessagesReadStateFoundByConversationIdSocketEventSerializer::Serialize(const MessagesReadStateFoundByConversationIdSocketEvent& messagesReadStateFoundByConversationIdSocketEvent)
 {
-    Json messagesReadStateViewJson = ConvertMessagesReadStateViewToJson(messagesReadStateFoundByConversationIdSocketEvent.payload.messagesReadState);
+	Json messagesReadStateViewJson = ConvertMessagesReadStateViewToJson(messagesReadStateFoundByConversationIdSocketEvent.payload.messagesReadState);
 
-    Json payloadJson = {};
-    payloadJson.Set("messagesReadState", std::move(messagesReadStateViewJson));
+	Json payloadJson = {};
+	payloadJson.Set("messagesReadState", std::move(messagesReadStateViewJson));
 
-    Json json = {};
-    json.SetEnum<SocketEventName>("name", messagesReadStateFoundByConversationIdSocketEvent.name);
-    json.Set("payload", std::move(payloadJson));
+	Json json = {};
+	json.SetEnum<SocketEventName>("name", messagesReadStateFoundByConversationIdSocketEvent.name);
+	json.Set("payload", std::move(payloadJson));
 
-    return json.ToString();
+	return json.ToString();
 }

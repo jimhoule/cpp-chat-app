@@ -6,7 +6,7 @@
 class UsersSearchedSocketEventSerializer: public ISerializer<UsersSearchedSocketEvent, std::string>
 {
 public:
-    UsersSearchedSocketEventSerializer() = default;
+	UsersSearchedSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const UsersSearchedSocketEvent& usersSearchedSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const UsersSearchedSocketEvent& usersSearchedSocketEvent) override;
 };

@@ -6,10 +6,10 @@
 
 struct UsersSearchedEvent
 {
-    UsersSearchedEvent() = default;
-    UsersSearchedEvent(const std::vector<UserView>& users)
-        : users(users)
-    {}
+	UsersSearchedEvent() = default;
+	UsersSearchedEvent(const std::vector<UserView>& users)
+		: users(users)
+	{}
 
-    std::vector<UserView> users = {};
+	std::vector<UserView> users = {};
 };

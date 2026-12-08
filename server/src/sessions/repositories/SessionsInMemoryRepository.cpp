@@ -4,58 +4,58 @@
 // * PUBLIC *
 // **********
 SessionsInMemoryRepository::SessionsInMemoryRepository(Logger& logger)
-    : m_logger(logger)
+	: m_logger(logger)
 {}
 
 Session SessionsInMemoryRepository::Create(const Session& session)
 {
-    m_sessions.push_back(session);
+	m_sessions.push_back(session);
 
-    return session;
+	return session;
 }
 
 std::optional<Session> SessionsInMemoryRepository::Delete(const std::string& id)
 {
-    for (std::vector<Session>::iterator sessionsIterator = m_sessions.begin(); sessionsIterator != m_sessions.end(); sessionsIterator++)
-    {
-        if (sessionsIterator->id != id)
-        {
-            continue;
-        }
-        
-        // Copies session before erasing it as erase destroys the element
-        const Session session = *sessionsIterator;
-        m_sessions.erase(sessionsIterator);
+	for (std::vector<Session>::iterator sessionsIterator = m_sessions.begin(); sessionsIterator != m_sessions.end(); sessionsIterator++)
+	{
+		if (sessionsIterator->id != id)
+		{
+			continue;
+		}
 
-        return session;
-    }
+		// Copies session before erasing it as erase destroys the element
+		const Session session = *sessionsIterator;
+		m_sessions.erase(sessionsIterator);
 
-    return std::nullopt;
+		return session;
+	}
+
+	return std::nullopt;
 }
 
 std::optional<Session> SessionsInMemoryRepository::FindById(const std::string& id) const
 {
-    for (const Session& session : m_sessions)
-    {
-        if (session.id == id)
-        {
-            return session;
-        }
-    }
+	for (const Session& session : m_sessions)
+	{
+		if (session.id == id)
+		{
+			return session;
+		}
+	}
 
-    return std::nullopt;
+	return std::nullopt;
 }
 
 std::optional<Session> SessionsInMemoryRepository::Refresh(const std::string& id, std::time_t expiredAt)
 {
-    for (Session& session : m_sessions)
-    {
-        if (session.id == id)
-        {
-            session.expiredAt = expiredAt;
-            return session;
-        }
-    }
+	for (Session& session : m_sessions)
+	{
+		if (session.id == id)
+		{
+			session.expiredAt = expiredAt;
+			return session;
+		}
+	}
 
-    return std::nullopt;
+	return std::nullopt;
 }

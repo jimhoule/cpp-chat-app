@@ -2,6 +2,6 @@
 
 enum class PresenceStatus
 {
-    OFFLINE,
-    ONLINE
+	OFFLINE,
+	ONLINE
 };

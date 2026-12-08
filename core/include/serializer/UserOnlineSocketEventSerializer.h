@@ -6,7 +6,7 @@
 class UserOnlineSocketEventSerializer: public ISerializer<UserOnlineSocketEvent, std::string>
 {
 public:
-    UserOnlineSocketEventSerializer() = default;
+	UserOnlineSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const UserOnlineSocketEvent& userOnlineSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const UserOnlineSocketEvent& userOnlineSocketEvent) override;
 };

@@ -4,10 +4,10 @@
 
 struct MessagesMarkedReadEvent
 {
-    MessagesMarkedReadEvent() = default;
-    MessagesMarkedReadEvent(const MessagesReadStateView& messagesReadState)
-        : messagesReadState(messagesReadState)
-    {}
+	MessagesMarkedReadEvent() = default;
+	MessagesMarkedReadEvent(const MessagesReadStateView& messagesReadState)
+		: messagesReadState(messagesReadState)
+	{}
 
-    MessagesReadStateView messagesReadState = {};
+	MessagesReadStateView messagesReadState = {};
 };

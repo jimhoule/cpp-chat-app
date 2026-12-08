@@ -6,15 +6,15 @@
 
 struct AuthenticateSocketEventPayload
 {
-    AuthenticateSocketEventPayload() = default;
-    AuthenticateSocketEventPayload(const std::string& sessionId) : sessionId(sessionId)
-    {}
+	AuthenticateSocketEventPayload() = default;
+	AuthenticateSocketEventPayload(const std::string& sessionId) : sessionId(sessionId)
+	{}
 
-    std::string sessionId;
+	std::string sessionId;
 };
 
 struct AuthenticateSocketEvent : public SocketEvent<AuthenticateSocketEventPayload>
 {
-    AuthenticateSocketEvent(AuthenticateSocketEventPayload payload) :  SocketEvent(SocketEventName::AUTHENTICATE, payload)
-    {}
+	AuthenticateSocketEvent(AuthenticateSocketEventPayload payload) :  SocketEvent(SocketEventName::AUTHENTICATE, payload)
+	{}
 };

@@ -6,7 +6,7 @@
 class LoggedoutSocketEventSerializer: public ISerializer<LoggedoutSocketEvent, std::string>
 {
 public:
-    LoggedoutSocketEventSerializer() = default;
+	LoggedoutSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const LoggedoutSocketEvent& loggedoutSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const LoggedoutSocketEvent& loggedoutSocketEvent) override;
 };

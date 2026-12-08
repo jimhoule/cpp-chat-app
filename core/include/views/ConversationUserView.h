@@ -4,6 +4,6 @@
 
 struct ConversationUserView
 {
-    UserView user;
-    bool isOpen;
+	UserView user;
+	bool isOpen;
 };

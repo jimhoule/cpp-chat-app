@@ -6,7 +6,7 @@
 class FindMessagesReadStateByConversationIdSocketEventPayloadDeserializer: public IDeserializer<std::string, FindMessagesReadStateByConversationIdSocketEventPayload>
 {
 public:
-    FindMessagesReadStateByConversationIdSocketEventPayloadDeserializer() = default;
+	FindMessagesReadStateByConversationIdSocketEventPayloadDeserializer() = default;
 
-    [[nodiscard]] FindMessagesReadStateByConversationIdSocketEventPayload Deserialize(const std::string& jsonString) override;
+	[[nodiscard]] FindMessagesReadStateByConversationIdSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

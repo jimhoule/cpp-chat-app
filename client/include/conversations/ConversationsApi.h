@@ -24,52 +24,52 @@ class Logger;
 class ConversationsApi
 {
 public:
-    struct CloseConversationParams
-    {
-        std::string id;
-    };
+	struct CloseConversationParams
+	{
+		std::string id;
+	};
 
-    struct OpenConversationParams
-    {
-        std::vector<std::string> userIds;
-    };
+	struct OpenConversationParams
+	{
+		std::vector<std::string> userIds;
+	};
 
-    ConversationsApi(TcpClient& tcpClient, Logger& logger);
-    ~ConversationsApi();
+	ConversationsApi(TcpClient& tcpClient, Logger& logger);
+	~ConversationsApi();
 
-    // NOTE: Exposes observable view only so callers cannot notify
-    [[nodiscard]] IObservable<AllOpenConversationsFoundEvent>& GetAllOpenConversationsFoundSubject();
-    [[nodiscard]] IObservable<ConversationClosedEvent>& GetConversationClosedSubject();
-    [[nodiscard]] IObservable<ConversationOpenedEvent>& GetConversationOpenedSubject();
-    [[nodiscard]] IObservable<ConversationReopenedEvent>& GetConversationReopenedSubject();
+	// NOTE: Exposes observable view only so callers cannot notify
+	[[nodiscard]] IObservable<AllOpenConversationsFoundEvent>& GetAllOpenConversationsFoundSubject();
+	[[nodiscard]] IObservable<ConversationClosedEvent>& GetConversationClosedSubject();
+	[[nodiscard]] IObservable<ConversationOpenedEvent>& GetConversationOpenedSubject();
+	[[nodiscard]] IObservable<ConversationReopenedEvent>& GetConversationReopenedSubject();
 
-    void FindAllOpen();
-    void Close(const CloseConversationParams& closeConversationParams);
-    void Open(const OpenConversationParams& openConversationParams);
-    
+	void FindAllOpen();
+	void Close(const CloseConversationParams& closeConversationParams);
+	void Open(const OpenConversationParams& openConversationParams);
+
 private:
-    TcpClient& m_tcpClient;
+	TcpClient& m_tcpClient;
 
-    Subject<AllOpenConversationsFoundEvent> m_allOpenConversationsFoundSubject = {};
-    Subject<ConversationClosedEvent> m_conversationClosedSubject = {};
-    Subject<ConversationOpenedEvent> m_conversationOpenedSubject = {};
-    Subject<ConversationReopenedEvent> m_conversationReopenedSubject = {};
+	Subject<AllOpenConversationsFoundEvent> m_allOpenConversationsFoundSubject = {};
+	Subject<ConversationClosedEvent> m_conversationClosedSubject = {};
+	Subject<ConversationOpenedEvent> m_conversationOpenedSubject = {};
+	Subject<ConversationReopenedEvent> m_conversationReopenedSubject = {};
 
-    FindAllOpenConversationsByUserIdSocketEventSerializer m_findAllOpenConversationsByUserIdSocketEventSerializer = {};
-    AllOpenConversationsFoundByUserIdSocketEventPayloadDeserializer m_allOpenConversationsFoundByUserIdSocketEventPayloadDeserializer = {};
+	FindAllOpenConversationsByUserIdSocketEventSerializer m_findAllOpenConversationsByUserIdSocketEventSerializer = {};
+	AllOpenConversationsFoundByUserIdSocketEventPayloadDeserializer m_allOpenConversationsFoundByUserIdSocketEventPayloadDeserializer = {};
 
-    CloseConversationSocketEventSerializer m_closeConversationSocketEventSerializer = {};
-    ConversationClosedSocketEventPayloadDeserializer m_conversationClosedSocketEventPayloadDeserializer = {};
+	CloseConversationSocketEventSerializer m_closeConversationSocketEventSerializer = {};
+	ConversationClosedSocketEventPayloadDeserializer m_conversationClosedSocketEventPayloadDeserializer = {};
 
-    OpenConversationSocketEventSerializer m_openConversationSocketEventSerializer = {};
-    ConversationOpenedSocketEventPayloadDeserializer m_conversationOpenedSocketEventPayloadDeserializer = {};
+	OpenConversationSocketEventSerializer m_openConversationSocketEventSerializer = {};
+	ConversationOpenedSocketEventPayloadDeserializer m_conversationOpenedSocketEventPayloadDeserializer = {};
 
-    ConversationReopenedSocketEventPayloadDeserializer m_conversationReopenedSocketEventPayloadDeserializer = {};
+	ConversationReopenedSocketEventPayloadDeserializer m_conversationReopenedSocketEventPayloadDeserializer = {};
 
-    Logger& m_logger;
+	Logger& m_logger;
 
-    void HandleAllOpenConversationsFound(const TcpClient::EventContext& context);
-    void HandleConversationClosed(const TcpClient::EventContext& context);
-    void HandleConversationOpened(const TcpClient::EventContext& context);
-    void HandleConversationReopened(const TcpClient::EventContext& context);
+	void HandleAllOpenConversationsFound(const TcpClient::EventContext& context);
+	void HandleConversationClosed(const TcpClient::EventContext& context);
+	void HandleConversationOpened(const TcpClient::EventContext& context);
+	void HandleConversationReopened(const TcpClient::EventContext& context);
 };

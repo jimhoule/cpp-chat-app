@@ -9,19 +9,19 @@ class UuidService;
 class SessionsModule
 {
 public:
-    SessionsModule(UuidService& uuidService);
+	SessionsModule(UuidService& uuidService);
 
-    [[nodiscard]] SessionsService& GetService();
+	[[nodiscard]] SessionsService& GetService();
 
 private:
-    /**
-     * NOTES
-     *  - Declaration order is initialization order because these loggers must be declared before the service and the handler that borrow them
-     *  - Their order relative to each other does not matter, they are sorted by dependency depth for readability only
-     */
-    Logger m_sessionsRepositoryLogger;
-    Logger m_sessionsServiceLogger;
+	/**
+	 * NOTES
+	 * 	- Declaration order is initialization order because these loggers must be declared before the service and the handler that borrow them
+	 * 	- Their order relative to each other does not matter, they are sorted by dependency depth for readability only
+	 */
+	Logger m_sessionsRepositoryLogger;
+	Logger m_sessionsServiceLogger;
 
-    // NOTE: Here the service is not a reference because sessions service is owned by sessions module (when sessions module dies, so does sessions service)
-    SessionsService m_sessionsService;
+	// NOTE: Here the service is not a reference because sessions service is owned by sessions module (when sessions module dies, so does sessions service)
+	SessionsService m_sessionsService;
 };

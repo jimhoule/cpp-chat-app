@@ -8,26 +8,26 @@
 
 struct LoggedinSocketEventPayload
 {
-    LoggedinSocketEventPayload() = default;
-    LoggedinSocketEventPayload(const std::string& sessionId, const UserView& user, const PresenceView& presence)
-        : sessionId(sessionId)
-        , user(user)
-        , presence(presence)
-    {}
+	LoggedinSocketEventPayload() = default;
+	LoggedinSocketEventPayload(const std::string& sessionId, const UserView& user, const PresenceView& presence)
+		: sessionId(sessionId)
+		, user(user)
+		, presence(presence)
+	{}
 
-    std::string sessionId;
-    UserView user;
-    /**
-     * NOTES:
-     *  - The current user's own presence (like Slack's "self")
-     *  - Other users presences come from the presence fetches
-     */
-    PresenceView presence;
+	std::string sessionId;
+	UserView user;
+	/**
+	 * NOTES:
+	 * 	- The current user's own presence (like Slack's "self")
+	 * 	- Other users presences come from the presence fetches
+	 */
+	PresenceView presence;
 };
 
 struct LoggedinSocketEvent : public SocketEvent<LoggedinSocketEventPayload>
 {
-    LoggedinSocketEvent(LoggedinSocketEventPayload payload)
-        : SocketEvent(SocketEventName::LOGGEDIN, payload)
-    {}
+	LoggedinSocketEvent(LoggedinSocketEventPayload payload)
+		: SocketEvent(SocketEventName::LOGGEDIN, payload)
+	{}
 };

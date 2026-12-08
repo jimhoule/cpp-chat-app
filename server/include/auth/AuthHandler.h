@@ -21,34 +21,34 @@ class Logger;
 class AuthHandler
 {
 public:
-    AuthHandler(TcpServer& tcpServer, AuthService& authService, Logger& logger);
+	AuthHandler(TcpServer& tcpServer, AuthService& authService, Logger& logger);
 
-    void HandleAuthenticate(const TcpServer::EventContext& context);
-    void HandleLogin(const TcpServer::EventContext& context);
-    void HandleLogout(const TcpServer::EventContext& context);
-    void HandleRegister(const TcpServer::EventContext& context);
+	void HandleAuthenticate(const TcpServer::EventContext& context);
+	void HandleLogin(const TcpServer::EventContext& context);
+	void HandleLogout(const TcpServer::EventContext& context);
+	void HandleRegister(const TcpServer::EventContext& context);
 
 private:
-    TcpServer& m_tcpServer;
-    
-    AuthService& m_authService;
+	TcpServer& m_tcpServer;
 
-    // NOTE: Borrowed from the module, which owns it and outlives this handler
-    Logger& m_logger;
+	AuthService& m_authService;
 
-    AuthenticatedSocketEventSerializer m_authenticatedSocketEventSerializer = {};
-    AuthenticateSocketEventPayloadDeserializer m_authenticateSocketEventPayloadDeserializer = {};
+	// NOTE: Borrowed from the module, which owns it and outlives this handler
+	Logger& m_logger;
 
-    LoggedinSocketEventSerializer m_loggedinSocketEventSerializer = {};
-    LoginSocketEventPayloadDeserializer m_loginSocketEventPayloadDeserializer = {};
+	AuthenticatedSocketEventSerializer m_authenticatedSocketEventSerializer = {};
+	AuthenticateSocketEventPayloadDeserializer m_authenticateSocketEventPayloadDeserializer = {};
 
-    LoggedoutSocketEventSerializer m_loggedoutSocketEventSerializer = {};
-    LogoutSocketEventPayloadDeserializer m_logoutSocketEventPayloadDeserializer = {};
+	LoggedinSocketEventSerializer m_loggedinSocketEventSerializer = {};
+	LoginSocketEventPayloadDeserializer m_loginSocketEventPayloadDeserializer = {};
 
-    RegisteredSocketEventSerializer m_registeredSocketEventSerializer = {};
-    RegisterSocketEventPayloadDeserializer m_registerSocketEventPayloadDeserializer = {};
+	LoggedoutSocketEventSerializer m_loggedoutSocketEventSerializer = {};
+	LogoutSocketEventPayloadDeserializer m_logoutSocketEventPayloadDeserializer = {};
 
-    [[nodiscard]] SocketErrorCode ConvertAuthResultCodeToSocketErrorCode(AuthService::AuthResultCode authResultCode) const;
-    // NOTE: Must be called after binding because binding is what marks the user online
-    [[nodiscard]] PresenceView FindSelfPresenceByUserId(const std::string& userId);
+	RegisteredSocketEventSerializer m_registeredSocketEventSerializer = {};
+	RegisterSocketEventPayloadDeserializer m_registerSocketEventPayloadDeserializer = {};
+
+	[[nodiscard]] SocketErrorCode ConvertAuthResultCodeToSocketErrorCode(AuthService::AuthResultCode authResultCode) const;
+	// NOTE: Must be called after binding because binding is what marks the user online
+	[[nodiscard]] PresenceView FindSelfPresenceByUserId(const std::string& userId);
 };

@@ -6,15 +6,15 @@
 
 struct UserOfflineSocketEventPayload
 {
-    UserOfflineSocketEventPayload() = default;
-    UserOfflineSocketEventPayload(const std::string& id) : id(id)
-    {}
+	UserOfflineSocketEventPayload() = default;
+	UserOfflineSocketEventPayload(const std::string& id) : id(id)
+	{}
 
-    std::string id;
+	std::string id;
 };
 
 struct UserOfflineSocketEvent : public SocketEvent<UserOfflineSocketEventPayload>
 {
-    UserOfflineSocketEvent(UserOfflineSocketEventPayload payload) :  SocketEvent(SocketEventName::USER_OFFLINE, payload)
-    {}
+	UserOfflineSocketEvent(UserOfflineSocketEventPayload payload) :  SocketEvent(SocketEventName::USER_OFFLINE, payload)
+	{}
 };

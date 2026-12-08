@@ -6,6 +6,6 @@
 
 struct Presence
 {
-    PresenceStatus status;
-    std::string userId;
+	PresenceStatus status;
+	std::string userId;
 };

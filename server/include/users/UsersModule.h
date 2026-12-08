@@ -12,21 +12,21 @@ class UuidService;
 class UsersModule
 {
 public:
-    UsersModule(TcpServer& tcpServer, EncryptionService& encryptionService, UuidService& uuidService);
+	UsersModule(TcpServer& tcpServer, EncryptionService& encryptionService, UuidService& uuidService);
 
-    [[nodiscard]] UsersService& GetService();
+	[[nodiscard]] UsersService& GetService();
 
 private:
 /**
-     * NOTES
-     *  - Declaration order is initialization order because these loggers must be declared before the service and the handler that borrow them
-     *  - Their order relative to each other does not matter, they are sorted by dependency depth for readability only
-     */
-    Logger m_usersRepositoryLogger = {};
-    Logger m_usersServiceLogger = {};
-    Logger m_usersHandlerLogger = {};
-    
-    // NOTE: Here the service is not a reference because users service is owned by users module (when users module dies, so does users service)
-    UsersService m_usersService;
-    UsersHandler m_usersHandler;
+	 * NOTES
+	 * 	- Declaration order is initialization order because these loggers must be declared before the service and the handler that borrow them
+	 * 	- Their order relative to each other does not matter, they are sorted by dependency depth for readability only
+	 */
+	Logger m_usersRepositoryLogger = {};
+	Logger m_usersServiceLogger = {};
+	Logger m_usersHandlerLogger = {};
+
+	// NOTE: Here the service is not a reference because users service is owned by users module (when users module dies, so does users service)
+	UsersService m_usersService;
+	UsersHandler m_usersHandler;
 };

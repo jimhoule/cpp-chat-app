@@ -10,14 +10,14 @@
 // **********
 std::string MessageCreatedSocketEventSerializer::Serialize(const MessageCreatedSocketEvent& messageCreatedSocketEvent)
 {
-    Json messageViewJson = ConvertMessageViewToJson(messageCreatedSocketEvent.payload.message);
+	Json messageViewJson = ConvertMessageViewToJson(messageCreatedSocketEvent.payload.message);
 
-    Json payloadJson = {};
-    payloadJson.Set("message", std::move(messageViewJson));
+	Json payloadJson = {};
+	payloadJson.Set("message", std::move(messageViewJson));
 
-    Json json = {};
-    json.SetEnum<SocketEventName>("name", messageCreatedSocketEvent.name);
-    json.Set("payload", std::move(payloadJson));
+	Json json = {};
+	json.SetEnum<SocketEventName>("name", messageCreatedSocketEvent.name);
+	json.Set("payload", std::move(payloadJson));
 
-    return json.ToString();
+	return json.ToString();
 }

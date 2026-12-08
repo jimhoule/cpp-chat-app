@@ -2,7 +2,7 @@
 
 struct Vector2
 {
-  public:
+public:
 	float x;
 	float y;
 
@@ -44,7 +44,7 @@ struct Vector2
 
 struct Vector4
 {
-  public:
+public:
 	float x;
 	float y;
 	float z;

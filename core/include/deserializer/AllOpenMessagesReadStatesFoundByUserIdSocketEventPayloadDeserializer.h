@@ -6,7 +6,7 @@
 class AllOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer: public IDeserializer<std::string, AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload>
 {
 public:
-    AllOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer() = default;
+	AllOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer() = default;
 
-    [[nodiscard]] AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload Deserialize(const std::string& jsonString) override;
+	[[nodiscard]] AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

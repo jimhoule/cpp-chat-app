@@ -6,111 +6,111 @@
 // * PUBLIC *
 // **********
 ConversationsHandler::ConversationsHandler(TcpServer& tcpServer, ConversationsService& conversationsService, Logger& logger)
-    : m_tcpServer(tcpServer)
-    , m_conversationsService(conversationsService)
-    , m_logger(logger)
+	: m_tcpServer(tcpServer)
+	, m_conversationsService(conversationsService)
+	, m_logger(logger)
 {}
 
 void ConversationsHandler::HandleCloseConversation(const TcpServer::EventContext& context)
 {
-    const CloseConversationSocketEventPayload closeConversationSocketEventPayload = m_closeConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	const CloseConversationSocketEventPayload closeConversationSocketEventPayload = m_closeConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
-    ConversationsService::CloseConversationDto closeConversationDto = {};
-    // NOTE: User id comes from the authenticated context, never from the payload
-    closeConversationDto.userId = *context.userId;
-    closeConversationDto.id = closeConversationSocketEventPayload.id;
-    const ConversationsService::ConversationResult conversationResult = m_conversationsService.Close(closeConversationDto);
-    if (conversationResult.code != ConversationsService::ConversationsResultCode::OK)
-    {
-        const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationResult.code);
-        const SocketErrorCode socketErrorCode = ConvertConversationsResultCodeToSocketErrorCode(conversationResult.code);
-        throw ExpectedException(
-            socketErrorCode,
-            "Close conversation for user " + *context.userId + ", " + conversationsResultCodeString
-        );
-    }
+	ConversationsService::CloseConversationDto closeConversationDto = {};
+	// NOTE: User id comes from the authenticated context, never from the payload
+	closeConversationDto.userId = *context.userId;
+	closeConversationDto.id = closeConversationSocketEventPayload.id;
+	const ConversationsService::ConversationResult conversationResult = m_conversationsService.Close(closeConversationDto);
+	if (conversationResult.code != ConversationsService::ConversationsResultCode::OK)
+	{
+		const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationResult.code);
+		const SocketErrorCode socketErrorCode = ConvertConversationsResultCodeToSocketErrorCode(conversationResult.code);
+		throw ExpectedException(
+			socketErrorCode,
+			"Close conversation for user " + *context.userId + ", " + conversationsResultCodeString
+		);
+	}
 
-    const ConversationClosedSocketEventPayload conversationClosedSocketEventPayload(conversationResult.data.value());
-    const ConversationClosedSocketEvent conversationClosedSocketEvent(conversationClosedSocketEventPayload);
-    const std::string serializedConversationClosedSocketEvent = m_conversationClosedSocketEventSerializer.Serialize(conversationClosedSocketEvent);
+	const ConversationClosedSocketEventPayload conversationClosedSocketEventPayload(conversationResult.data.value());
+	const ConversationClosedSocketEvent conversationClosedSocketEvent(conversationClosedSocketEventPayload);
+	const std::string serializedConversationClosedSocketEvent = m_conversationClosedSocketEventSerializer.Serialize(conversationClosedSocketEvent);
 
-    m_tcpServer.SendTo(context.clientSocket, serializedConversationClosedSocketEvent);
+	m_tcpServer.SendTo(context.clientSocket, serializedConversationClosedSocketEvent);
 }
 
 void ConversationsHandler::HandleFindAllOpenConversationsByUserId(const TcpServer::EventContext& context)
 {
-    // NOTE: The user id comes from the authenticated context, never from the payload
-    ConversationsService::FindAllOpenConversationsByUserIdDto findAllOpenConversationsByUserIdDto = {};
-    findAllOpenConversationsByUserIdDto.userId = *context.userId;
-    const ConversationsService::ConversationsResult conversationsResult = m_conversationsService.FindAllOpenByUserId(findAllOpenConversationsByUserIdDto);
-    if (conversationsResult.code != ConversationsService::ConversationsResultCode::OK)
-    {
-        const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationsResult.code);
-        const SocketErrorCode socketErrorCode = ConvertConversationsResultCodeToSocketErrorCode(conversationsResult.code);
-        throw ExpectedException(
-            socketErrorCode,
-            "Find all open conversations failed for user " + *context.userId + ", " + conversationsResultCodeString
-        );
-    }
+	// NOTE: The user id comes from the authenticated context, never from the payload
+	ConversationsService::FindAllOpenConversationsByUserIdDto findAllOpenConversationsByUserIdDto = {};
+	findAllOpenConversationsByUserIdDto.userId = *context.userId;
+	const ConversationsService::ConversationsResult conversationsResult = m_conversationsService.FindAllOpenByUserId(findAllOpenConversationsByUserIdDto);
+	if (conversationsResult.code != ConversationsService::ConversationsResultCode::OK)
+	{
+		const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationsResult.code);
+		const SocketErrorCode socketErrorCode = ConvertConversationsResultCodeToSocketErrorCode(conversationsResult.code);
+		throw ExpectedException(
+			socketErrorCode,
+			"Find all open conversations failed for user " + *context.userId + ", " + conversationsResultCodeString
+		);
+	}
 
-    const AllOpenConversationsFoundByUserIdSocketEventPayload allOpenConversationsFoundByUserIdSocketEventPayload(conversationsResult.data);
-    const AllOpenConversationsFoundByUserIdSocketEvent allOpenConversationsFoundByUserIdSocketEvent(allOpenConversationsFoundByUserIdSocketEventPayload);
-    const std::string serializedOpenConversationsFoundSocketEvent = m_allOpenConversationsFoundByUserIdSocketEventSerializer.Serialize(allOpenConversationsFoundByUserIdSocketEvent);
+	const AllOpenConversationsFoundByUserIdSocketEventPayload allOpenConversationsFoundByUserIdSocketEventPayload(conversationsResult.data);
+	const AllOpenConversationsFoundByUserIdSocketEvent allOpenConversationsFoundByUserIdSocketEvent(allOpenConversationsFoundByUserIdSocketEventPayload);
+	const std::string serializedOpenConversationsFoundSocketEvent = m_allOpenConversationsFoundByUserIdSocketEventSerializer.Serialize(allOpenConversationsFoundByUserIdSocketEvent);
 
-    m_tcpServer.SendTo(context.clientSocket, serializedOpenConversationsFoundSocketEvent);
+	m_tcpServer.SendTo(context.clientSocket, serializedOpenConversationsFoundSocketEvent);
 }
 
 void ConversationsHandler::HandleFindConversationByUserIds(const TcpServer::EventContext& context)
 {
-    const FindConversationByUserIdsSocketEventPayload findConversationByUserIdsSocketEventPayload = m_findConversationByUserIdsSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	const FindConversationByUserIdsSocketEventPayload findConversationByUserIdsSocketEventPayload = m_findConversationByUserIdsSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
-    ConversationsService::FindConversationByUserIdsDto findConversationByUserIdsDto = {};
-    // NOTE: The initiator comes from the authenticated context, never from the payload
-    findConversationByUserIdsDto.initiatorUserId = *context.userId;
-    findConversationByUserIdsDto.userIds = findConversationByUserIdsSocketEventPayload.userIds;
-    const ConversationsService::ConversationResult conversationResult = m_conversationsService.FindByUserIds(findConversationByUserIdsDto);
-    if (conversationResult.code != ConversationsService::ConversationsResultCode::OK)
-    {
-        const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationResult.code);
-        const SocketErrorCode socketErrorCode = ConvertConversationsResultCodeToSocketErrorCode(conversationResult.code);
-        throw ExpectedException(
-            socketErrorCode,
-            "Find conversation by user ids failed for user " + *context.userId + ", " + conversationsResultCodeString
-        );
-    }
+	ConversationsService::FindConversationByUserIdsDto findConversationByUserIdsDto = {};
+	// NOTE: The initiator comes from the authenticated context, never from the payload
+	findConversationByUserIdsDto.initiatorUserId = *context.userId;
+	findConversationByUserIdsDto.userIds = findConversationByUserIdsSocketEventPayload.userIds;
+	const ConversationsService::ConversationResult conversationResult = m_conversationsService.FindByUserIds(findConversationByUserIdsDto);
+	if (conversationResult.code != ConversationsService::ConversationsResultCode::OK)
+	{
+		const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationResult.code);
+		const SocketErrorCode socketErrorCode = ConvertConversationsResultCodeToSocketErrorCode(conversationResult.code);
+		throw ExpectedException(
+			socketErrorCode,
+			"Find conversation by user ids failed for user " + *context.userId + ", " + conversationsResultCodeString
+		);
+	}
 
-    // NOTE: An empty conversation is a normal answer so optional stays wrapped
-    const ConversationFoundByUserIdsSocketEventPayload conversationFoundByUserIdsSocketEventPayload(conversationResult.data);
-    const ConversationFoundByUserIdsSocketEvent conversationFoundByUserIdsSocketEvent(conversationFoundByUserIdsSocketEventPayload);
-    const std::string serializedConversationFoundByUserIdsSocketEvent = m_conversationFoundByUserIdsSocketEventSerializer.Serialize(conversationFoundByUserIdsSocketEvent);
+	// NOTE: An empty conversation is a normal answer so optional stays wrapped
+	const ConversationFoundByUserIdsSocketEventPayload conversationFoundByUserIdsSocketEventPayload(conversationResult.data);
+	const ConversationFoundByUserIdsSocketEvent conversationFoundByUserIdsSocketEvent(conversationFoundByUserIdsSocketEventPayload);
+	const std::string serializedConversationFoundByUserIdsSocketEvent = m_conversationFoundByUserIdsSocketEventSerializer.Serialize(conversationFoundByUserIdsSocketEvent);
 
-    m_tcpServer.SendTo(context.clientSocket, serializedConversationFoundByUserIdsSocketEvent);
+	m_tcpServer.SendTo(context.clientSocket, serializedConversationFoundByUserIdsSocketEvent);
 }
 
 void ConversationsHandler::HandleOpenConversation(const TcpServer::EventContext& context)
 {
-    const OpenConversationSocketEventPayload openConversationSocketEventPayload = m_openConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	const OpenConversationSocketEventPayload openConversationSocketEventPayload = m_openConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
-    ConversationsService::OpenConversationDto openConversationDto = {};
-    // NOTE: The initiator comes from the authenticated context, never from the payload
-    openConversationDto.initiatorUserId = *context.userId;
-    openConversationDto.userIds = openConversationSocketEventPayload.userIds;
-    const ConversationsService::ConversationResult conversationResult = m_conversationsService.Open(openConversationDto);
-    if (conversationResult.code != ConversationsService::ConversationsResultCode::OK)
-    {
-        const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationResult.code);
-        const SocketErrorCode socketErrorCode = ConvertConversationsResultCodeToSocketErrorCode(conversationResult.code);
-        throw ExpectedException(
-            socketErrorCode,
-            "Open conversation failed for user " + *context.userId + ", " + conversationsResultCodeString
-        );
-    }
+	ConversationsService::OpenConversationDto openConversationDto = {};
+	// NOTE: The initiator comes from the authenticated context, never from the payload
+	openConversationDto.initiatorUserId = *context.userId;
+	openConversationDto.userIds = openConversationSocketEventPayload.userIds;
+	const ConversationsService::ConversationResult conversationResult = m_conversationsService.Open(openConversationDto);
+	if (conversationResult.code != ConversationsService::ConversationsResultCode::OK)
+	{
+		const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationResult.code);
+		const SocketErrorCode socketErrorCode = ConvertConversationsResultCodeToSocketErrorCode(conversationResult.code);
+		throw ExpectedException(
+			socketErrorCode,
+			"Open conversation failed for user " + *context.userId + ", " + conversationsResultCodeString
+		);
+	}
 
-    const ConversationOpenedSocketEventPayload conversationOpenedSocketEventPayload(conversationResult.data.value());
-    const ConversationOpenedSocketEvent conversationOpendSocketEvent(conversationOpenedSocketEventPayload);
-    const std::string serializedConversationOpenedSocketEvent = m_conversationOpenedSocketEventSerializer.Serialize(conversationOpendSocketEvent);
+	const ConversationOpenedSocketEventPayload conversationOpenedSocketEventPayload(conversationResult.data.value());
+	const ConversationOpenedSocketEvent conversationOpendSocketEvent(conversationOpenedSocketEventPayload);
+	const std::string serializedConversationOpenedSocketEvent = m_conversationOpenedSocketEventSerializer.Serialize(conversationOpendSocketEvent);
 
-    m_tcpServer.SendTo(context.clientSocket, serializedConversationOpenedSocketEvent);
+	m_tcpServer.SendTo(context.clientSocket, serializedConversationOpenedSocketEvent);
 }
 
 // ***********
@@ -118,18 +118,18 @@ void ConversationsHandler::HandleOpenConversation(const TcpServer::EventContext&
 // ***********
 SocketErrorCode ConversationsHandler::ConvertConversationsResultCodeToSocketErrorCode(ConversationsService::ConversationsResultCode conversationsResultCode) const
 {
-    switch (conversationsResultCode)
-    {
-        case ConversationsService::ConversationsResultCode::USERS_EMPTY:
-        case ConversationsService::ConversationsResultCode::TOO_MANY_USERS:
-            return SocketErrorCode::INVALID_PAYLOAD;
+	switch (conversationsResultCode)
+	{
+		case ConversationsService::ConversationsResultCode::USERS_EMPTY:
+		case ConversationsService::ConversationsResultCode::TOO_MANY_USERS:
+			return SocketErrorCode::INVALID_PAYLOAD;
 
-        case ConversationsService::ConversationsResultCode::UNKNOWN_USER:
-        case ConversationsService::ConversationsResultCode::UNKNOWN_CONVERSATION:
-            return SocketErrorCode::NOT_FOUND;
+		case ConversationsService::ConversationsResultCode::UNKNOWN_USER:
+		case ConversationsService::ConversationsResultCode::UNKNOWN_CONVERSATION:
+			return SocketErrorCode::NOT_FOUND;
 
-        // NOTE: Handles cases where the enum value might be out of range
-        default:
-            return SocketErrorCode::INTERNAL;
-    }
+		// NOTE: Handles cases where the enum value might be out of range
+		default:
+			return SocketErrorCode::INTERNAL;
+	}
 }

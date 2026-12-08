@@ -6,6 +6,6 @@
 template<typename TItem>
 struct PageView
 {
-    std::vector<TItem> items;
-    std::string nextCursor;
+	std::vector<TItem> items;
+	std::string nextCursor;
 };

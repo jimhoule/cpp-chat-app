@@ -19,65 +19,65 @@ class Logger;
 class PresencesService
 {
 public:
-    enum class PresencesResultCode
-    {
-        OK,
-        NOT_CONVERSATION_USER
-    };
+	enum class PresencesResultCode
+	{
+		OK,
+		NOT_CONVERSATION_USER
+	};
 
-    using PresenceChangeResult = ServiceResult<PresencesResultCode, IPresencesRepository::PresenceChange>;
-    using PresenceResult = ServiceResult<PresencesResultCode, PresenceView>;
-    using PresencesResult = ServiceResult<PresencesResultCode, std::vector<PresenceView>>;
+	using PresenceChangeResult = ServiceResult<PresencesResultCode, IPresencesRepository::PresenceChange>;
+	using PresenceResult = ServiceResult<PresencesResultCode, PresenceView>;
+	using PresencesResult = ServiceResult<PresencesResultCode, std::vector<PresenceView>>;
 
-    struct FindAllPresencesByConversationIdDto
-    {
-        std::string conversationId;
-        std::string userId;
-    };
+	struct FindAllPresencesByConversationIdDto
+	{
+		std::string conversationId;
+		std::string userId;
+	};
 
-    struct FindAllOpenPresencesByUserIdDto
-    {
-        std::string userId;
-    };
+	struct FindAllOpenPresencesByUserIdDto
+	{
+		std::string userId;
+	};
 
-    struct FindPresenceByUserIdDto
-    {
-        std::string userId;
-    };
+	struct FindPresenceByUserIdDto
+	{
+		std::string userId;
+	};
 
-    struct FindPresencesByUserIdsDto
-    {
-        std::unordered_set<std::string> userIds;
-    };
+	struct FindPresencesByUserIdsDto
+	{
+		std::unordered_set<std::string> userIds;
+	};
 
-    struct MarkPresenceOfflineDto
-    {
-        std::string userId;
-    };
+	struct MarkPresenceOfflineDto
+	{
+		std::string userId;
+	};
 
-    struct MarkPresenceOnlineDto
-    {
-        std::string userId;
-    };
+	struct MarkPresenceOnlineDto
+	{
+		std::string userId;
+	};
 
-    PresencesService(std::unique_ptr<IPresencesRepository> presencesRepository, ConversationsService& conversationsService, Logger& logger);
+	PresencesService(std::unique_ptr<IPresencesRepository> presencesRepository, ConversationsService& conversationsService, Logger& logger);
 
-    [[nodiscard]] PresencesResult FindAllByConversationId(const FindAllPresencesByConversationIdDto& findAllPresencesByConversationIdDto);
-    [[nodiscard]] PresencesResult FindAllOpenByUserId(const FindAllOpenPresencesByUserIdDto& findAllOpenPresencesByUserIdDto);
-    [[nodiscard]] PresenceResult FindByUserId(const FindPresenceByUserIdDto& findPresenceByUserIdDto);
-    [[nodiscard]] PresencesResult FindByUserIds(const FindPresencesByUserIdsDto& findPresencesByUserIdsDto);
-    [[nodiscard]] PresenceChangeResult MarkOffline(const MarkPresenceOfflineDto& markPresenceOfflineDto);
-    [[nodiscard]] PresenceChangeResult MarkOnline(const MarkPresenceOnlineDto& markPresenceOnlineDto);
-    [[nodiscard]] std::string ConvertPresencesResultCodeToString(PresencesResultCode presencesResultCode) const;
+	[[nodiscard]] PresencesResult FindAllByConversationId(const FindAllPresencesByConversationIdDto& findAllPresencesByConversationIdDto);
+	[[nodiscard]] PresencesResult FindAllOpenByUserId(const FindAllOpenPresencesByUserIdDto& findAllOpenPresencesByUserIdDto);
+	[[nodiscard]] PresenceResult FindByUserId(const FindPresenceByUserIdDto& findPresenceByUserIdDto);
+	[[nodiscard]] PresencesResult FindByUserIds(const FindPresencesByUserIdsDto& findPresencesByUserIdsDto);
+	[[nodiscard]] PresenceChangeResult MarkOffline(const MarkPresenceOfflineDto& markPresenceOfflineDto);
+	[[nodiscard]] PresenceChangeResult MarkOnline(const MarkPresenceOnlineDto& markPresenceOnlineDto);
+	[[nodiscard]] std::string ConvertPresencesResultCodeToString(PresencesResultCode presencesResultCode) const;
 
 private:
-    std::unique_ptr<IPresencesRepository> m_presencesRepository = nullptr;
+	std::unique_ptr<IPresencesRepository> m_presencesRepository = nullptr;
 
-    ConversationsService& m_conversationsService;
+	ConversationsService& m_conversationsService;
 
-    Logger& m_logger;
+	Logger& m_logger;
 
-    [[nodiscard]] std::vector<PresenceView> ConvertPresencesToPresenceViews(const std::vector<Presence>& presences) const;
-    [[nodiscard]] PresenceView ConvertPresenceToPresenceView(const Presence& presence) const;
-    [[nodiscard]] PresenceViewStatus ConvertPresenceStatusToPresenceViewStatus(PresenceStatus presenceStatus) const;
+	[[nodiscard]] std::vector<PresenceView> ConvertPresencesToPresenceViews(const std::vector<Presence>& presences) const;
+	[[nodiscard]] PresenceView ConvertPresenceToPresenceView(const Presence& presence) const;
+	[[nodiscard]] PresenceViewStatus ConvertPresenceStatusToPresenceViewStatus(PresenceStatus presenceStatus) const;
 };

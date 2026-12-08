@@ -4,11 +4,11 @@
 
 struct FindAllOpenConversationsByUserIdSocketEventPayload
 {
-    FindAllOpenConversationsByUserIdSocketEventPayload() = default;
+	FindAllOpenConversationsByUserIdSocketEventPayload() = default;
 };
 
 struct FindAllOpenConversationsByUserIdSocketEvent : public SocketEvent<FindAllOpenConversationsByUserIdSocketEventPayload>
 {
-    FindAllOpenConversationsByUserIdSocketEvent(FindAllOpenConversationsByUserIdSocketEventPayload payload) :  SocketEvent(SocketEventName::FIND_ALL_OPEN_CONVERSATIONS_BY_USER_ID, payload)
-    {}
+	FindAllOpenConversationsByUserIdSocketEvent(FindAllOpenConversationsByUserIdSocketEventPayload payload) :  SocketEvent(SocketEventName::FIND_ALL_OPEN_CONVERSATIONS_BY_USER_ID, payload)
+	{}
 };

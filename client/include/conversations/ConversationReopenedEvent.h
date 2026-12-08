@@ -4,10 +4,10 @@
 
 struct ConversationReopenedEvent
 {
-    ConversationReopenedEvent() = default;
-    ConversationReopenedEvent(const ConversationView& conversation)
-        : conversation(conversation)
-    {}
+	ConversationReopenedEvent() = default;
+	ConversationReopenedEvent(const ConversationView& conversation)
+		: conversation(conversation)
+	{}
 
-    ConversationView conversation = {};
+	ConversationView conversation = {};
 };

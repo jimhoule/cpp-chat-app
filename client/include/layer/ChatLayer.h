@@ -45,112 +45,112 @@ class Logger;
 class ChatLayer : public Layer
 {
 public:
-    ChatLayer(
-        const std::string& id,
-        const Gui& gui,
-        Navigation& navigation,
-        AuthApi& authApi,
-        ConversationsApi& conversationsApi,
-        MessagesApi& messagesApi,
-        PresencesApi& presencesApi,
-        UsersApi& usersApi,
-        Logger& logger
-    );
+	ChatLayer(
+		const std::string& id,
+		const Gui& gui,
+		Navigation& navigation,
+		AuthApi& authApi,
+		ConversationsApi& conversationsApi,
+		MessagesApi& messagesApi,
+		PresencesApi& presencesApi,
+		UsersApi& usersApi,
+		Logger& logger
+	);
 
-    void OnAttach() override;
-    void OnDetach() override;
-    void OnRender() override;
-    void OnUpdate() override;
+	void OnAttach() override;
+	void OnDetach() override;
+	void OnRender() override;
+	void OnUpdate() override;
 
 private:
-    Gui m_gui = {};
-    
-    Navigation& m_navigation;
+	Gui m_gui = {};
 
-    AuthApi& m_authApi;
-    Observer<LoggedOutEvent, ChatLayer> m_loggedOutObserver;
+	Navigation& m_navigation;
 
-    ConversationsApi& m_conversationsApi;
-    Observer<AllOpenConversationsFoundEvent, ChatLayer> m_allOpenConversationsFoundObserver;
-    Observer<ConversationClosedEvent, ChatLayer> m_conversationClosedObserver;
-    Observer<ConversationOpenedEvent, ChatLayer> m_conversationOpenedObserver;
-    Observer<ConversationReopenedEvent, ChatLayer> m_conversationReopenedObserver;
+	AuthApi& m_authApi;
+	Observer<LoggedOutEvent, ChatLayer> m_loggedOutObserver;
 
-    MessagesApi& m_messagesApi;
-    Observer<AllOpenMessagesReadStatesFoundEvent, ChatLayer> m_allOpenMessagesReadStatesFoundObserver;
-    Observer<MessageCreatedEvent, ChatLayer> m_messageCreatedObserver;
-    Observer<MessagesPageFoundEvent, ChatLayer> m_messagesPageFoundObserver;
-    Observer<MessagesMarkedReadEvent, ChatLayer> m_messagesMarkedReadObserver;
-    Observer<MessagesReadStateFoundEvent, ChatLayer> m_messagesReadStateFoundObserver;
+	ConversationsApi& m_conversationsApi;
+	Observer<AllOpenConversationsFoundEvent, ChatLayer> m_allOpenConversationsFoundObserver;
+	Observer<ConversationClosedEvent, ChatLayer> m_conversationClosedObserver;
+	Observer<ConversationOpenedEvent, ChatLayer> m_conversationOpenedObserver;
+	Observer<ConversationReopenedEvent, ChatLayer> m_conversationReopenedObserver;
 
-    PresencesApi& m_presencesApi;
-    Observer<AllPresencesFoundEvent, ChatLayer> m_allPresencesFoundObserver;
-    Observer<AllOpenPresencesFoundEvent, ChatLayer> m_allOpenPresencesFoundObserver;
-    Observer<UserOfflineEvent, ChatLayer> m_userOfflineObserver;
-    Observer<UserOnlineEvent, ChatLayer> m_userOnlineObserver;
+	MessagesApi& m_messagesApi;
+	Observer<AllOpenMessagesReadStatesFoundEvent, ChatLayer> m_allOpenMessagesReadStatesFoundObserver;
+	Observer<MessageCreatedEvent, ChatLayer> m_messageCreatedObserver;
+	Observer<MessagesPageFoundEvent, ChatLayer> m_messagesPageFoundObserver;
+	Observer<MessagesMarkedReadEvent, ChatLayer> m_messagesMarkedReadObserver;
+	Observer<MessagesReadStateFoundEvent, ChatLayer> m_messagesReadStateFoundObserver;
 
-    UsersApi& m_usersApi;
-    Observer<UsersSearchedEvent, ChatLayer> m_usersSearchedObserver;
+	PresencesApi& m_presencesApi;
+	Observer<AllPresencesFoundEvent, ChatLayer> m_allPresencesFoundObserver;
+	Observer<AllOpenPresencesFoundEvent, ChatLayer> m_allOpenPresencesFoundObserver;
+	Observer<UserOfflineEvent, ChatLayer> m_userOfflineObserver;
+	Observer<UserOnlineEvent, ChatLayer> m_userOnlineObserver;
 
-    // Settings
-    bool m_isSettingsDropDownMenuOpen = false;
+	UsersApi& m_usersApi;
+	Observer<UsersSearchedEvent, ChatLayer> m_usersSearchedObserver;
 
-    // Search
-    std::vector<UserView> m_searchedUsers = {};
-    std::string m_searchUsersValue = "";
-    Debouncer m_searchUsersDebouncer = Debouncer(std::chrono::milliseconds(300));
+	// Settings
+	bool m_isSettingsDropDownMenuOpen = false;
 
-    // Messages
-    std::string m_messageText = "";
-    MessageHistories m_messageHistories = {};
-    MessagesFirstUnreadMatcher m_messagesFirstUnreadMatcher = {};
-    MessagesReadStates m_messagesReadStates = {};
-    ScrollAnchor m_messagesScrollAnchor = {};
+	// Search
+	std::vector<UserView> m_searchedUsers = {};
+	std::string m_searchUsersValue = "";
+	Debouncer m_searchUsersDebouncer = Debouncer(std::chrono::milliseconds(300));
 
-    // Presences
-    // NOTE: Every user except the current one whose presence lives in auth api next to the current user
-    Presences m_otherUsersPresences = {};
+	// Messages
+	std::string m_messageText = "";
+	MessageHistories m_messageHistories = {};
+	MessagesFirstUnreadMatcher m_messagesFirstUnreadMatcher = {};
+	MessagesReadStates m_messagesReadStates = {};
+	ScrollAnchor m_messagesScrollAnchor = {};
 
-    // Conversations
-    std::vector<ConversationView> m_conversations = {};
-    std::string m_selectedConversationId = "";
+	// Presences
+	// NOTE: Every user except the current one whose presence lives in auth api next to the current user
+	Presences m_otherUsersPresences = {};
 
-    // Textures
-    Texture m_blankImageTexture = {};
-    Texture m_closableImageTexture = {};
-    Texture m_whiteLeftArrowImageTexture = {};
+	// Conversations
+	std::vector<ConversationView> m_conversations = {};
+	std::string m_selectedConversationId = "";
 
-    void HandleAllPresencesFound(const AllPresencesFoundEvent& allPresencesFoundEvent);
-    void HandleAllOpenPresencesFound(const AllOpenPresencesFoundEvent& allOpenPresencesFoundEvent);
-    void HandleAllOpenConversationsFound(const AllOpenConversationsFoundEvent& allOpenConversationsFoundEvent);
-    void HandleAllOpenMessagesReadStatesFound(const AllOpenMessagesReadStatesFoundEvent& allOpenMessagesReadStatesFoundEvent);
-    void HandleConversationClosed(const ConversationClosedEvent& conversationClosedEvent);
-    void HandleConversationOpened(const ConversationOpenedEvent& conversationOpenedEvent);
-    void HandleConversationReopened(const ConversationReopenedEvent& conversationReopenedEvent);
-    void HandleMessageCreated(const MessageCreatedEvent& messageCreatedEvent);
-    void HandleMessagesMarkedRead(const MessagesMarkedReadEvent& messagesMarkedReadEvent);
-    void HandleMessagesPageFound(const MessagesPageFoundEvent& messagesPageFoundEvent);
-    void HandleMessagesReadStateFound(const MessagesReadStateFoundEvent& messagesReadStateFoundEvent);
-    void HandleLoggedOut(const LoggedOutEvent& loggedOutEvent);
-    void HandleUserOffline(const UserOfflineEvent& userOfflineEvent);
-    void HandleUserOnline(const UserOnlineEvent& userOnlineEvent);
-    void HandleUsersSearched(const UsersSearchedEvent& usersSearchedEvent);
-    void HandleCloseConversationButtonClicked(const std::string& conversationId);
-    void HandleLogoutButtonClicked();
-    void HandleSendMessageButtonClicked();
-    // NOTE: Only opens conversation with one user for now (2 users total with the current user added by the server)
-    void HandleSearchedUserButtonClicked(const std::string& userId);
+	// Textures
+	Texture m_blankImageTexture = {};
+	Texture m_closableImageTexture = {};
+	Texture m_whiteLeftArrowImageTexture = {};
 
-    void FindAllPresences(const std::string& conversationId);
-    [[nodiscard]] const UserView* FindConversationUser(const std::string& conversationId, const std::string& userId) const;
-    void FindMessagesReadState(const std::string& conversationId);
-    [[nodiscard]] PresenceViewStatus FindPresenceStatusByUserId(const std::string& userId) const;
-    [[nodiscard]] bool IsConversationDisplayed(const std::string& conversationId) const;
-    void MarkMessagesRead(const std::string& conversationId);
-    void Reset();
-    void SelectConversation(const std::string& conversationId);
-    void UpsertConversation(const ConversationView& upsertedConversation);
+	void HandleAllPresencesFound(const AllPresencesFoundEvent& allPresencesFoundEvent);
+	void HandleAllOpenPresencesFound(const AllOpenPresencesFoundEvent& allOpenPresencesFoundEvent);
+	void HandleAllOpenConversationsFound(const AllOpenConversationsFoundEvent& allOpenConversationsFoundEvent);
+	void HandleAllOpenMessagesReadStatesFound(const AllOpenMessagesReadStatesFoundEvent& allOpenMessagesReadStatesFoundEvent);
+	void HandleConversationClosed(const ConversationClosedEvent& conversationClosedEvent);
+	void HandleConversationOpened(const ConversationOpenedEvent& conversationOpenedEvent);
+	void HandleConversationReopened(const ConversationReopenedEvent& conversationReopenedEvent);
+	void HandleMessageCreated(const MessageCreatedEvent& messageCreatedEvent);
+	void HandleMessagesMarkedRead(const MessagesMarkedReadEvent& messagesMarkedReadEvent);
+	void HandleMessagesPageFound(const MessagesPageFoundEvent& messagesPageFoundEvent);
+	void HandleMessagesReadStateFound(const MessagesReadStateFoundEvent& messagesReadStateFoundEvent);
+	void HandleLoggedOut(const LoggedOutEvent& loggedOutEvent);
+	void HandleUserOffline(const UserOfflineEvent& userOfflineEvent);
+	void HandleUserOnline(const UserOnlineEvent& userOnlineEvent);
+	void HandleUsersSearched(const UsersSearchedEvent& usersSearchedEvent);
+	void HandleCloseConversationButtonClicked(const std::string& conversationId);
+	void HandleLogoutButtonClicked();
+	void HandleSendMessageButtonClicked();
+	// NOTE: Only opens conversation with one user for now (2 users total with the current user added by the server)
+	void HandleSearchedUserButtonClicked(const std::string& userId);
 
-    // NOTE: Draws over the bottom right corner of an image (gray if offline or no presence yet)
-    void DrawPresenceDot(const std::string& userId, const Vector2& imagePosition, const Vector2& imageSize);
+	void FindAllPresences(const std::string& conversationId);
+	[[nodiscard]] const UserView* FindConversationUser(const std::string& conversationId, const std::string& userId) const;
+	void FindMessagesReadState(const std::string& conversationId);
+	[[nodiscard]] PresenceViewStatus FindPresenceStatusByUserId(const std::string& userId) const;
+	[[nodiscard]] bool IsConversationDisplayed(const std::string& conversationId) const;
+	void MarkMessagesRead(const std::string& conversationId);
+	void Reset();
+	void SelectConversation(const std::string& conversationId);
+	void UpsertConversation(const ConversationView& upsertedConversation);
+
+	// NOTE: Draws over the bottom right corner of an image (gray if offline or no presence yet)
+	void DrawPresenceDot(const std::string& userId, const Vector2& imagePosition, const Vector2& imageSize);
 };

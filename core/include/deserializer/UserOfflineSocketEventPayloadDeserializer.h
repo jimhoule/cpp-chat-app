@@ -6,7 +6,7 @@
 class UserOfflineSocketEventPayloadDeserializer: public IDeserializer<std::string, UserOfflineSocketEventPayload>
 {
 public:
-    UserOfflineSocketEventPayloadDeserializer() = default;
+	UserOfflineSocketEventPayloadDeserializer() = default;
 
-    [[nodiscard]] UserOfflineSocketEventPayload Deserialize(const std::string& jsonString) override;
+	[[nodiscard]] UserOfflineSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

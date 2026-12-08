@@ -10,19 +10,19 @@
 class IUsersRepository
 {
 public:
-    // NOTE: Explicitly default the constructor (Optional but recommended for clarity)
-    IUsersRepository() = default;
+	// NOTE: Explicitly default the constructor (Optional but recommended for clarity)
+	IUsersRepository() = default;
 
-    // NOTE: ALWAYS provide a public virtual destructor
-    virtual ~IUsersRepository() = default;
+	// NOTE: ALWAYS provide a public virtual destructor
+	virtual ~IUsersRepository() = default;
 
-    // Disables copying and moving to prevent slicing
-    IUsersRepository(const IUsersRepository&) = delete;
-    IUsersRepository& operator=(const IUsersRepository&) = delete;
+	// Disables copying and moving to prevent slicing
+	IUsersRepository(const IUsersRepository&) = delete;
+	IUsersRepository& operator=(const IUsersRepository&) = delete;
 
-    [[nodiscard]] virtual User Create(const User& user) = 0;
-    [[nodiscard]] virtual std::optional<User> FindByEmail(const std::string& email) const = 0;
-    [[nodiscard]] virtual std::optional<User> FindById(const std::string& id) const = 0;
-    [[nodiscard]] virtual std::vector<User> FindByIds(const std::unordered_set<std::string>& ids) const = 0;
-    [[nodiscard]] virtual std::vector<User> Search(const std::string& search) const = 0;
+	[[nodiscard]] virtual User Create(const User& user) = 0;
+	[[nodiscard]] virtual std::optional<User> FindByEmail(const std::string& email) const = 0;
+	[[nodiscard]] virtual std::optional<User> FindById(const std::string& id) const = 0;
+	[[nodiscard]] virtual std::vector<User> FindByIds(const std::unordered_set<std::string>& ids) const = 0;
+	[[nodiscard]] virtual std::vector<User> Search(const std::string& search) const = 0;
 };

@@ -4,10 +4,10 @@
 
 struct LoggedInEvent
 {
-    LoggedInEvent() = default;
-    LoggedInEvent(const std::string& sessionId)
-        : sessionId(sessionId)
-    {}
+	LoggedInEvent() = default;
+	LoggedInEvent(const std::string& sessionId)
+		: sessionId(sessionId)
+	{}
 
-    std::string sessionId = "";
+	std::string sessionId = "";
 };

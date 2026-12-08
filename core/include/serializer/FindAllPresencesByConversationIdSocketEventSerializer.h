@@ -6,7 +6,7 @@
 class FindAllPresencesByConversationIdSocketEventSerializer: public ISerializer<FindAllPresencesByConversationIdSocketEvent, std::string>
 {
 public:
-    FindAllPresencesByConversationIdSocketEventSerializer() = default;
+	FindAllPresencesByConversationIdSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const FindAllPresencesByConversationIdSocketEvent& findAllPresencesByConversationIdSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const FindAllPresencesByConversationIdSocketEvent& findAllPresencesByConversationIdSocketEvent) override;
 };

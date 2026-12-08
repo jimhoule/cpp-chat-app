@@ -17,31 +17,31 @@ class Logger;
 class ConversationsHandler
 {
 public:
-    ConversationsHandler(TcpServer& tcpServer, ConversationsService& conversationsService, Logger& logger);
+	ConversationsHandler(TcpServer& tcpServer, ConversationsService& conversationsService, Logger& logger);
 
-    void HandleCloseConversation(const TcpServer::EventContext& context);
-    void HandleFindAllOpenConversationsByUserId(const TcpServer::EventContext& context);
-    void HandleFindConversationByUserIds(const TcpServer::EventContext& context);
-    void HandleOpenConversation(const TcpServer::EventContext& context);
+	void HandleCloseConversation(const TcpServer::EventContext& context);
+	void HandleFindAllOpenConversationsByUserId(const TcpServer::EventContext& context);
+	void HandleFindConversationByUserIds(const TcpServer::EventContext& context);
+	void HandleOpenConversation(const TcpServer::EventContext& context);
 
 private:
-    TcpServer& m_tcpServer;
-    
-    ConversationsService& m_conversationsService;
+	TcpServer& m_tcpServer;
 
-    // NOTE: Borrowed from the module, which owns it and outlives this handler
-    Logger& m_logger;
+	ConversationsService& m_conversationsService;
 
-    AllOpenConversationsFoundByUserIdSocketEventSerializer m_allOpenConversationsFoundByUserIdSocketEventSerializer = {};
+	// NOTE: Borrowed from the module, which owns it and outlives this handler
+	Logger& m_logger;
 
-    ConversationClosedSocketEventSerializer m_conversationClosedSocketEventSerializer = {};
-    CloseConversationSocketEventPayloadDeserializer m_closeConversationSocketEventPayloadDeserializer = {};
+	AllOpenConversationsFoundByUserIdSocketEventSerializer m_allOpenConversationsFoundByUserIdSocketEventSerializer = {};
 
-    ConversationFoundByUserIdsSocketEventSerializer m_conversationFoundByUserIdsSocketEventSerializer = {};
-    FindConversationByUserIdsSocketEventPayloadDeserializer m_findConversationByUserIdsSocketEventPayloadDeserializer = {};
+	ConversationClosedSocketEventSerializer m_conversationClosedSocketEventSerializer = {};
+	CloseConversationSocketEventPayloadDeserializer m_closeConversationSocketEventPayloadDeserializer = {};
 
-    ConversationOpenedSocketEventSerializer m_conversationOpenedSocketEventSerializer = {};
-    OpenConversationSocketEventPayloadDeserializer m_openConversationSocketEventPayloadDeserializer = {};
+	ConversationFoundByUserIdsSocketEventSerializer m_conversationFoundByUserIdsSocketEventSerializer = {};
+	FindConversationByUserIdsSocketEventPayloadDeserializer m_findConversationByUserIdsSocketEventPayloadDeserializer = {};
 
-    [[nodiscard]] SocketErrorCode ConvertConversationsResultCodeToSocketErrorCode(ConversationsService::ConversationsResultCode conversationsResultCode) const;
+	ConversationOpenedSocketEventSerializer m_conversationOpenedSocketEventSerializer = {};
+	OpenConversationSocketEventPayloadDeserializer m_openConversationSocketEventPayloadDeserializer = {};
+
+	[[nodiscard]] SocketErrorCode ConvertConversationsResultCodeToSocketErrorCode(ConversationsService::ConversationsResultCode conversationsResultCode) const;
 };

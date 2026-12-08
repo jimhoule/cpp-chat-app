@@ -229,7 +229,7 @@ void TcpClient::Read()
 	/**
 	 * NOTES:
 	 * 	- Reads until socket is empty
-	 *	- One read() per Read() call would take several render frames to receive a big payload
+	 * 	- One read() per Read() call would take several render frames to receive a big payload
 	 */
 	std::array<char, READ_CHUNK_SIZE> chunk = {};
 	while (true)
@@ -249,7 +249,7 @@ void TcpClient::Read()
 		{
 			Close();
 			m_logger.Info("Server closed");
-			
+
 			return;
 		}
 
@@ -318,65 +318,33 @@ void TcpClient::SendTcpFrame(const TcpFrame& tcpFrame)
 
 	/**
 	 * NOTES:
-	 *	- Never waits so a slow server cannot freeze the render loop
-	 *	- Send what it can now and SendWriteBuffer() sends the rest on the next frame
-	 *	- Any frame counts as activity so PING only goes out when nothing else did
+	 * 	- Never waits so a slow server cannot freeze the render loop
+	 * 	- Send what it can now and SendWriteBuffer() sends the rest on the next frame
+	 * 	- Any frame counts as activity so PING only goes out when nothing else did
 	 */
 	const std::string serializedTcpFrame = m_tcpFrameSerializer.Serialize(tcpFrame);
 
-	m_connection.writeBuffer += Framer::Encode(serializedTcpFrame);
+	m_connection.writeBuffer.Append(Framer::Encode(serializedTcpFrame));
 	m_connection.lastSentAt = std::chrono::steady_clock::now();
 	SendWriteBuffer();
 }
 
 void TcpClient::SendWriteBuffer()
 {
-	if (m_connection.socket == NO_SOCKET || m_connection.writeBuffer.empty())
+	if (m_connection.socket == NO_SOCKET || m_connection.writeBuffer.IsEmpty())
 	{
 		return;
 	}
 
-	// NOTE: How many bytes of write buffer have been sent so far
-	std::size_t sentSize = 0;
-	while (sentSize < m_connection.writeBuffer.size())
+	/**
+	 * NOTES:
+	 * 	- Real error so the server is gone (EPIPE, ECONNRESET)
+	 * 	- Logs before closing socket because closing may change errno
+	 */
+	const bool isSent = m_connection.writeBuffer.Send(m_connection.socket);
+	if (!isSent)
 	{
-		std::size_t size = m_connection.writeBuffer.size() - sentSize;
-		ssize_t sendResult = send(m_connection.socket, m_connection.writeBuffer.data() + sentSize, size, SOCKET_SEND_FLAGS);
-
-		// Sends the rest of the bytes that did not go out
-		if (sendResult > 0)
-		{
-			sentSize += sendResult;
-			continue;
-		}
-
-		// Tries again because it was interrupted by a signal before sending anything
-		if (sendResult == -1 && errno == EINTR)
-		{
-			continue;
-		}
-
-		/**
-		 * NOTES:
-		 * 	- Socket is full (EAGAIN) or still connecting (ENOTCONN for macos and EAGAIN for linux)
-		 * 	- The rest waits in the write buffer and the next frame's SendWriteBuffer() tries again
-		 */
-		if (sendResult == -1 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == ENOTCONN))
-		{
-			break;
-		}
-
-		/**
-		 * NOTES:
-		 * 	- Real error so the server is gone (EPIPE, ECONNRESET)
-		 * 	- Logs before closing socket because closing may change errno
-		 */
 		m_logger.Error("Failed to send to server, " + std::string(std::strerror(errno)));
 		Close();
-
-		return;
 	}
-
-	// NOTE: Removes what was sent in one erase just like SendWriteBuffer() from TcpServer
-	m_connection.writeBuffer.erase(0, sentSize);
 }

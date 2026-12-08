@@ -9,12 +9,12 @@
 // **********
 std::string SearchUsersSocketEventSerializer::Serialize(const SearchUsersSocketEvent& searchUsersSocketEvent)
 {
-    Json payloadJson = {};
-    payloadJson.Set("search", searchUsersSocketEvent.payload.search);
+	Json payloadJson = {};
+	payloadJson.Set("search", searchUsersSocketEvent.payload.search);
 
-    Json json = {};
-    json.SetEnum<SocketEventName>("name", searchUsersSocketEvent.name);
-    json.Set("payload", std::move(payloadJson));
+	Json json = {};
+	json.SetEnum<SocketEventName>("name", searchUsersSocketEvent.name);
+	json.Set("payload", std::move(payloadJson));
 
-    return json.ToString();
+	return json.ToString();
 }

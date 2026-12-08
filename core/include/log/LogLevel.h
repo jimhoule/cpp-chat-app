@@ -2,7 +2,7 @@
 
 enum class LogLevel
 {
-    ERROR,
-    INFO,
-    WARNING,
+	ERROR,
+	INFO,
+	WARNING,
 };

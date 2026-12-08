@@ -5,10 +5,10 @@
 // NOTE: Sent when another user comes online
 struct UserOnlineEvent
 {
-    UserOnlineEvent() = default;
-    UserOnlineEvent(const UserView& user)
-        : user(user)
-    {}
+	UserOnlineEvent() = default;
+	UserOnlineEvent(const UserView& user)
+		: user(user)
+	{}
 
-    UserView user = {};
+	UserView user = {};
 };

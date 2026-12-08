@@ -12,13 +12,13 @@
 // **********
 MessagesReadStateFoundByConversationIdSocketEventPayload MessagesReadStateFoundByConversationIdSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
-    const Json messagesReadStateViewJson = json.GetObject("messagesReadState");
+	const Json json = Json::Parse(jsonString);
+	const Json messagesReadStateViewJson = json.GetObject("messagesReadState");
 
-    MessagesReadStateView messagesReadStateView = ConvertJsonToMessagesReadStateView(messagesReadStateViewJson);
+	MessagesReadStateView messagesReadStateView = ConvertJsonToMessagesReadStateView(messagesReadStateViewJson);
 
-    MessagesReadStateFoundByConversationIdSocketEventPayload messagesReadStateFoundByConversationIdSocketEventPayload = {};
-    messagesReadStateFoundByConversationIdSocketEventPayload.messagesReadState = std::move(messagesReadStateView);
+	MessagesReadStateFoundByConversationIdSocketEventPayload messagesReadStateFoundByConversationIdSocketEventPayload = {};
+	messagesReadStateFoundByConversationIdSocketEventPayload.messagesReadState = std::move(messagesReadStateView);
 
-    return messagesReadStateFoundByConversationIdSocketEventPayload;
+	return messagesReadStateFoundByConversationIdSocketEventPayload;
 }

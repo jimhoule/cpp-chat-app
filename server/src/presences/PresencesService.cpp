@@ -8,125 +8,125 @@
 // * PUBLIC *
 // **********
 PresencesService::PresencesService(std::unique_ptr<IPresencesRepository> presencesRepository, ConversationsService& conversationsService, Logger& logger)
-    : m_presencesRepository(std::move(presencesRepository))
-    , m_conversationsService(conversationsService)
-    , m_logger(logger)
+	: m_presencesRepository(std::move(presencesRepository))
+	, m_conversationsService(conversationsService)
+	, m_logger(logger)
 {}
 
 PresencesService::PresencesResult PresencesService::FindAllByConversationId(const FindAllPresencesByConversationIdDto& findAllPresencesByConversationIdDto)
 {
-    PresencesResult presencesResult = {};
-    
-    // Finds conversation user ids
-    ConversationsService::FindAllConversationUserIdsByIdDto findAllConversationUserIdsByIdDto = {};
-    findAllConversationUserIdsByIdDto.id = findAllPresencesByConversationIdDto.conversationId;
-    const ConversationsService::ConversationUserIdsResult conversationUserIdsResult = m_conversationsService.FindAllUserIdsById(findAllConversationUserIdsByIdDto);
-    if (conversationUserIdsResult.code == ConversationsService::ConversationsResultCode::UNKNOWN_CONVERSATION)
-    {
-        presencesResult.code = PresencesResultCode::NOT_CONVERSATION_USER;
-        return presencesResult;
-    }
+	PresencesResult presencesResult = {};
 
-    const std::unordered_set<std::string>& userIds = conversationUserIdsResult.data;
+	// Finds conversation user ids
+	ConversationsService::FindAllConversationUserIdsByIdDto findAllConversationUserIdsByIdDto = {};
+	findAllConversationUserIdsByIdDto.id = findAllPresencesByConversationIdDto.conversationId;
+	const ConversationsService::ConversationUserIdsResult conversationUserIdsResult = m_conversationsService.FindAllUserIdsById(findAllConversationUserIdsByIdDto);
+	if (conversationUserIdsResult.code == ConversationsService::ConversationsResultCode::UNKNOWN_CONVERSATION)
+	{
+		presencesResult.code = PresencesResultCode::NOT_CONVERSATION_USER;
+		return presencesResult;
+	}
 
-    // NOTE: Only a user of the conversation can fetch its presences
-    const bool isConversationUser = userIds.count(findAllPresencesByConversationIdDto.userId) != 0;
-    if (!isConversationUser)
-    {
-        presencesResult.code = PresencesResultCode::NOT_CONVERSATION_USER;
-        return presencesResult;
-    }
+	const std::unordered_set<std::string>& userIds = conversationUserIdsResult.data;
 
-    // Finds presences
-    const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
-    // Builds presence views
-    std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
+	// NOTE: Only a user of the conversation can fetch its presences
+	const bool isConversationUser = userIds.count(findAllPresencesByConversationIdDto.userId) != 0;
+	if (!isConversationUser)
+	{
+		presencesResult.code = PresencesResultCode::NOT_CONVERSATION_USER;
+		return presencesResult;
+	}
 
-    presencesResult.data = std::move(presenceViews);
+	// Finds presences
+	const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
+	// Builds presence views
+	std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
 
-    return presencesResult;
+	presencesResult.data = std::move(presenceViews);
+
+	return presencesResult;
 }
 
 PresencesService::PresencesResult PresencesService::FindAllOpenByUserId(const FindAllOpenPresencesByUserIdDto& findAllOpenPresencesByUserIdDto)
 {
-    // Finds user ids of current user's all open conversations
-    ConversationsService::FindAllOpenConversationUserIdsByUserIdDto findAllOpenConversationUserIdsByUserIdDto = {};
-    findAllOpenConversationUserIdsByUserIdDto.userId = findAllOpenPresencesByUserIdDto.userId;
-    ConversationsService::ConversationUserIdsResult conversationUserIdsResult = m_conversationsService.FindAllOpenUserIdsByUserId(findAllOpenConversationUserIdsByUserIdDto);
+	// Finds user ids of current user's all open conversations
+	ConversationsService::FindAllOpenConversationUserIdsByUserIdDto findAllOpenConversationUserIdsByUserIdDto = {};
+	findAllOpenConversationUserIdsByUserIdDto.userId = findAllOpenPresencesByUserIdDto.userId;
+	ConversationsService::ConversationUserIdsResult conversationUserIdsResult = m_conversationsService.FindAllOpenUserIdsByUserId(findAllOpenConversationUserIdsByUserIdDto);
 
-    // NOTE: The current user's presence comes with the auth responses (like Slack "self") so the set only contains other users
-    std::unordered_set<std::string> userIds = std::move(conversationUserIdsResult.data);
-    userIds.erase(findAllOpenPresencesByUserIdDto.userId);
+	// NOTE: The current user's presence comes with the auth responses (like Slack "self") so the set only contains other users
+	std::unordered_set<std::string> userIds = std::move(conversationUserIdsResult.data);
+	userIds.erase(findAllOpenPresencesByUserIdDto.userId);
 
-    // Finds presences
-    const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
-    // Builds presence views
-    std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
+	// Finds presences
+	const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
+	// Builds presence views
+	std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
 
-    PresencesResult presencesResult = {};
-    presencesResult.data = std::move(presenceViews);
+	PresencesResult presencesResult = {};
+	presencesResult.data = std::move(presenceViews);
 
-    return presencesResult;
+	return presencesResult;
 }
 
 PresencesService::PresenceResult PresencesService::FindByUserId(const FindPresenceByUserIdDto& findPresenceByUserIdDto)
 {
-    // Finds presence
-    const Presence presence = m_presencesRepository->FindByUserId(findPresenceByUserIdDto.userId);
-    // Builds presence view
-    PresenceView presenceView = ConvertPresenceToPresenceView(presence);
+	// Finds presence
+	const Presence presence = m_presencesRepository->FindByUserId(findPresenceByUserIdDto.userId);
+	// Builds presence view
+	PresenceView presenceView = ConvertPresenceToPresenceView(presence);
 
-    PresenceResult presenceResult = {};
-    presenceResult.data = std::move(presenceView);
+	PresenceResult presenceResult = {};
+	presenceResult.data = std::move(presenceView);
 
-    return presenceResult;
+	return presenceResult;
 }
 
 PresencesService::PresencesResult PresencesService::FindByUserIds(const FindPresencesByUserIdsDto& findPresencesByUserIdsDto)
 {
-    const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(findPresencesByUserIdsDto.userIds);
-    std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
+	const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(findPresencesByUserIdsDto.userIds);
+	std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
 
-    PresencesResult presencesResult = {};
-    presencesResult.data = std::move(presenceViews);
+	PresencesResult presencesResult = {};
+	presencesResult.data = std::move(presenceViews);
 
-    return presencesResult;
+	return presencesResult;
 }
 
 PresencesService::PresenceChangeResult PresencesService::MarkOffline(const MarkPresenceOfflineDto& markPresenceOfflineDto)
 {
-    IPresencesRepository::PresenceChange presenceChange = m_presencesRepository->MarkOffline(markPresenceOfflineDto.userId);
+	IPresencesRepository::PresenceChange presenceChange = m_presencesRepository->MarkOffline(markPresenceOfflineDto.userId);
 
-    PresenceChangeResult presenceChangeResult = {};
-    presenceChangeResult.data = std::move(presenceChange);
+	PresenceChangeResult presenceChangeResult = {};
+	presenceChangeResult.data = std::move(presenceChange);
 
-    return presenceChangeResult;
+	return presenceChangeResult;
 }
 
 PresencesService::PresenceChangeResult PresencesService::MarkOnline(const MarkPresenceOnlineDto& markPresenceOnlineDto)
 {
-    IPresencesRepository::PresenceChange presenceChange = m_presencesRepository->MarkOnline(markPresenceOnlineDto.userId);
+	IPresencesRepository::PresenceChange presenceChange = m_presencesRepository->MarkOnline(markPresenceOnlineDto.userId);
 
-    PresenceChangeResult presenceChangeResult = {};
-    presenceChangeResult.data = std::move(presenceChange);
+	PresenceChangeResult presenceChangeResult = {};
+	presenceChangeResult.data = std::move(presenceChange);
 
-    return presenceChangeResult;
+	return presenceChangeResult;
 }
 
 std::string PresencesService::ConvertPresencesResultCodeToString(PresencesResultCode presencesResultCode) const
 {
-    switch (presencesResultCode)
-    {
-        case PresencesResultCode::OK:
-            return "OK";
+	switch (presencesResultCode)
+	{
+		case PresencesResultCode::OK:
+			return "OK";
 
-        case PresencesResultCode::NOT_CONVERSATION_USER:
-            return "NOT CONVERSATION USER";
+		case PresencesResultCode::NOT_CONVERSATION_USER:
+			return "NOT CONVERSATION USER";
 
-        // NOTE: Handles cases where the enum value might be out of range
-        default:
-            return "Unknown presences result code";
-    }
+		// NOTE: Handles cases where the enum value might be out of range
+		default:
+			return "Unknown presences result code";
+	}
 }
 
 // ***********
@@ -134,38 +134,38 @@ std::string PresencesService::ConvertPresencesResultCodeToString(PresencesResult
 // ***********
 std::vector<PresenceView> PresencesService::ConvertPresencesToPresenceViews(const std::vector<Presence>& presences) const
 {
-    std::vector<PresenceView> presenceViews = {};
-    presenceViews.reserve(presences.size());
+	std::vector<PresenceView> presenceViews = {};
+	presenceViews.reserve(presences.size());
 
-    for (const Presence& presence : presences)
-    {
-        PresenceView presenceView = ConvertPresenceToPresenceView(presence);
-        presenceViews.push_back(std::move(presenceView));
-    }
+	for (const Presence& presence : presences)
+	{
+		PresenceView presenceView = ConvertPresenceToPresenceView(presence);
+		presenceViews.push_back(std::move(presenceView));
+	}
 
-    return presenceViews;
+	return presenceViews;
 }
 
 PresenceView PresencesService::ConvertPresenceToPresenceView(const Presence& presence) const
 {
-    PresenceView presenceView = {};
-    presenceView.status = ConvertPresenceStatusToPresenceViewStatus(presence.status);
-    presenceView.userId = presence.userId;
+	PresenceView presenceView = {};
+	presenceView.status = ConvertPresenceStatusToPresenceViewStatus(presence.status);
+	presenceView.userId = presence.userId;
 
-    return presenceView;
+	return presenceView;
 }
 
 PresenceViewStatus PresencesService::ConvertPresenceStatusToPresenceViewStatus(PresenceStatus presenceStatus) const
 {
-    switch(presenceStatus)
-    {
-        case PresenceStatus::OFFLINE:
-            return PresenceViewStatus::OFFLINE;
+	switch(presenceStatus)
+	{
+		case PresenceStatus::OFFLINE:
+			return PresenceViewStatus::OFFLINE;
 
-        case PresenceStatus::ONLINE:
-            return PresenceViewStatus::ONLINE;
+		case PresenceStatus::ONLINE:
+			return PresenceViewStatus::ONLINE;
 
-        default:
-            return PresenceViewStatus::OFFLINE;
-    }
+		default:
+			return PresenceViewStatus::OFFLINE;
+	}
 }

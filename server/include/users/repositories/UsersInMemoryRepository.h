@@ -14,17 +14,17 @@ class Logger;
 class UsersInMemoryRepository : public IUsersRepository
 {
 public:
-    UsersInMemoryRepository(Logger& logger);
+	UsersInMemoryRepository(Logger& logger);
 
-    [[nodiscard]] User Create(const User& user) override;
-    [[nodiscard]] std::optional<User> FindByEmail(const std::string& email) const override;
-    [[nodiscard]] std::optional<User> FindById(const std::string& id) const override;
-    [[nodiscard]] std::vector<User> FindByIds(const std::unordered_set<std::string>& ids) const override;
-    [[nodiscard]] std::vector<User> Search(const std::string& search) const override;
+	[[nodiscard]] User Create(const User& user) override;
+	[[nodiscard]] std::optional<User> FindByEmail(const std::string& email) const override;
+	[[nodiscard]] std::optional<User> FindById(const std::string& id) const override;
+	[[nodiscard]] std::vector<User> FindByIds(const std::unordered_set<std::string>& ids) const override;
+	[[nodiscard]] std::vector<User> Search(const std::string& search) const override;
 
 private:
-    std::vector<User> m_users = {};
+	std::vector<User> m_users = {};
 
-    // NOTE: Borrowed from the module, which owns it and outlives this repository
-    Logger& m_logger;
+	// NOTE: Borrowed from the module, which owns it and outlives this repository
+	Logger& m_logger;
 };

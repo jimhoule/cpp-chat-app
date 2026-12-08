@@ -9,11 +9,11 @@
 // **********
 ErrorSocketEventPayload ErrorSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
+	const Json json = Json::Parse(jsonString);
 
-    ErrorSocketEventPayload errorSocketEventPayload = {};
-    errorSocketEventPayload.code = json.GetEnum<SocketErrorCode>("code");
-    errorSocketEventPayload.failedEventName = json.GetEnum<SocketEventName>("failedEventName");
+	ErrorSocketEventPayload errorSocketEventPayload = {};
+	errorSocketEventPayload.code = json.GetEnum<SocketErrorCode>("code");
+	errorSocketEventPayload.failedEventName = json.GetEnum<SocketEventName>("failedEventName");
 
-    return errorSocketEventPayload;
+	return errorSocketEventPayload;
 }

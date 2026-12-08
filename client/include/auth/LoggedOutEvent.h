@@ -2,5 +2,5 @@
 
 struct LoggedOutEvent
 {
-    LoggedOutEvent() = default;
+	LoggedOutEvent() = default;
 };

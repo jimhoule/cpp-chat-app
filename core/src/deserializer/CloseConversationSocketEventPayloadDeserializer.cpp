@@ -7,10 +7,10 @@
 // **********
 CloseConversationSocketEventPayload CloseConversationSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
+	const Json json = Json::Parse(jsonString);
 
-    CloseConversationSocketEventPayload closeConversationSocketEventPayload = {};
-    closeConversationSocketEventPayload.id = json.GetString("id");
+	CloseConversationSocketEventPayload closeConversationSocketEventPayload = {};
+	closeConversationSocketEventPayload.id = json.GetString("id");
 
-    return closeConversationSocketEventPayload;
+	return closeConversationSocketEventPayload;
 }

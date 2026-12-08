@@ -6,7 +6,7 @@
 class SocketEventDeserializer: public IDeserializer<std::string, SocketEvent<std::string>>
 {
 public:
-    SocketEventDeserializer() = default;
+	SocketEventDeserializer() = default;
 
-    [[nodiscard]] SocketEvent<std::string> Deserialize(const std::string& jsonString) override;
+	[[nodiscard]] SocketEvent<std::string> Deserialize(const std::string& jsonString) override;
 };

@@ -6,7 +6,7 @@
 class ErrorSocketEventSerializer: public ISerializer<ErrorSocketEvent, std::string>
 {
 public:
-    ErrorSocketEventSerializer() = default;
+	ErrorSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const ErrorSocketEvent& errorSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const ErrorSocketEvent& errorSocketEvent) override;
 };

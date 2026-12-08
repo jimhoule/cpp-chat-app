@@ -4,11 +4,11 @@
 
 struct LoggedoutSocketEventPayload
 {
-    LoggedoutSocketEventPayload() = default;
+	LoggedoutSocketEventPayload() = default;
 };
 
 struct LoggedoutSocketEvent : public SocketEvent<LoggedoutSocketEventPayload>
 {
-    LoggedoutSocketEvent(LoggedoutSocketEventPayload payload) :  SocketEvent(SocketEventName::LOGGEDOUT, payload)
-    {}
+	LoggedoutSocketEvent(LoggedoutSocketEventPayload payload) :  SocketEvent(SocketEventName::LOGGEDOUT, payload)
+	{}
 };

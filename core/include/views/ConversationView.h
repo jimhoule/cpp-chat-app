@@ -8,7 +8,7 @@
 
 struct ConversationView
 {
-    std::string id;
-    std::vector<ConversationUserView> users;
-    std::time_t createdAt;
+	std::string id;
+	std::vector<ConversationUserView> users;
+	std::time_t createdAt;
 };

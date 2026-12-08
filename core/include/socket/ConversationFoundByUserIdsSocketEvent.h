@@ -8,16 +8,16 @@
 
 struct ConversationFoundByUserIdsSocketEventPayload
 {
-    ConversationFoundByUserIdsSocketEventPayload() = default;
-    ConversationFoundByUserIdsSocketEventPayload(const std::optional<ConversationView>& conversation)
-        : conversation(conversation)
-    {}
+	ConversationFoundByUserIdsSocketEventPayload() = default;
+	ConversationFoundByUserIdsSocketEventPayload(const std::optional<ConversationView>& conversation)
+		: conversation(conversation)
+	{}
 
-    std::optional<ConversationView> conversation;
+	std::optional<ConversationView> conversation;
 };
 
 struct ConversationFoundByUserIdsSocketEvent : public SocketEvent<ConversationFoundByUserIdsSocketEventPayload>
 {
-    ConversationFoundByUserIdsSocketEvent(ConversationFoundByUserIdsSocketEventPayload payload) :  SocketEvent(SocketEventName::CONVERSATION_FOUND_BY_USER_IDS, payload)
-    {}
+	ConversationFoundByUserIdsSocketEvent(ConversationFoundByUserIdsSocketEventPayload payload) :  SocketEvent(SocketEventName::CONVERSATION_FOUND_BY_USER_IDS, payload)
+	{}
 };

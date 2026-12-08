@@ -153,13 +153,13 @@ bool TcpServer::Listen()
 	}
 
 	// Creates epoll instance
-    int epoll = epoll_create1(0);
+	int epoll = epoll_create1(0);
 	if (epoll == -1) {
 		m_logger.Error("Failed to create epoll");
 		return false;
 	}
 
-    /**
+	/**
 	 * NOTES:
 	 * 	- Adds listening socket to epoll
 	 * 	- We are interested in read events
@@ -168,12 +168,12 @@ bool TcpServer::Listen()
 	interestEvent.events = EPOLLIN;
 	interestEvent.data.fd = m_socket;
 
-    int listeningSocketEpollResult = epoll_ctl(epoll, EPOLL_CTL_ADD, m_socket, &interestEvent);
+	int listeningSocketEpollResult = epoll_ctl(epoll, EPOLL_CTL_ADD, m_socket, &interestEvent);
 	if (listeningSocketEpollResult == -1)
 	{
 		close(epoll);
 		m_logger.Error("Failed to add listening socket to epoll");
-		
+
 		return false;
 	}
 
@@ -188,7 +188,7 @@ bool TcpServer::Listen()
 		{
 			close(epoll);
 			m_logger.Error("Failed to wait for client socket connections");
-			
+
 			return false;
 		}
 
@@ -307,43 +307,43 @@ void TcpServer::SendAllExcept(int exceptionClientSocket, const std::string& seri
 {
 	// NOTE: The map stores pair<const int, Connection> so without the int key being a const the reference binds to a copy of each connection
 	for (const std::pair<const int, Connection>& pair : m_connectionsMap)
-    {
+	{
 		// If connection has no user, it means the client is not authenticated yet
 		if (!pair.second.userId.has_value())
 		{
 			continue;
 		}
 
-        // If client socket is an exception (client socket not to send to)
-        if (pair.first == exceptionClientSocket)
+		// If client socket is an exception (client socket not to send to)
+		if (pair.first == exceptionClientSocket)
 		{
 			continue;
 		}
 
-        SendTo(pair.first, serializedSocketEvent);
-    }
+		SendTo(pair.first, serializedSocketEvent);
+	}
 }
 
 void TcpServer::SendAllExcept(const std::unordered_set<int>& exceptionClientSockets, const std::string& serializedSocketEvent)
 {
 	// NOTE: The map stores pair<const int, Connection> so without the int key being a const the reference binds to a copy of each connection
 	for (const std::pair<const int, Connection>& pair : m_connectionsMap)
-    {
+	{
 		// If connection has no user, it means the client is not authenticated yet
 		if (!pair.second.userId.has_value())
 		{
 			continue;
 		}
 
-        // If client socket is in the exception set (client socket not to send to)
-        std::unordered_set<int>::const_iterator exceptionClientSocketsIterator = exceptionClientSockets.find(pair.first);
-        if (exceptionClientSocketsIterator != exceptionClientSockets.end())
+		// If client socket is in the exception set (client socket not to send to)
+		std::unordered_set<int>::const_iterator exceptionClientSocketsIterator = exceptionClientSockets.find(pair.first);
+		if (exceptionClientSocketsIterator != exceptionClientSockets.end())
 		{
 			continue;
 		}
 
-        SendTo(pair.first, serializedSocketEvent);
-    }
+		SendTo(pair.first, serializedSocketEvent);
+	}
 }
 
 void TcpServer::SendTo(int clientSocket, const std::string& serializedSocketEvent)
@@ -566,7 +566,7 @@ void TcpServer::DispatchTcpFrame(int clientSocket, const std::string& serialized
 		/**
 		 * NOTES:
 		 * 	- Heartbeat
-		 *	- Answered here so it wrks before authentication and never reaches the app
+		 * 	- Answered here so it wrks before authentication and never reaches the app
 		 */
 		case TcpFrameType::PING:
 			SendTcpFrame(clientSocket, TcpFrame("", TcpFrameType::PONG));
@@ -727,53 +727,24 @@ void TcpServer::SendTcpFrame(int clientSocket, const TcpFrame& tcpFrame)
 	const std::string serializedTcpFrame = m_tcpFrameSerializer.Serialize(tcpFrame);
 
 	Connection& connection = connectionsMapIterator->second;
-	connection.writeBuffer += Framer::Encode(serializedTcpFrame);
+	connection.writeBuffer.Append(Framer::Encode(serializedTcpFrame));
 	SendWriteBuffer(connection);
 }
 
 void TcpServer::SendWriteBuffer(Connection& connection)
 {
-	// NOTE: How many bytes of write buffer have been sent so far
-	std::size_t sentSize = 0;
-	while (sentSize < connection.writeBuffer.size())
+	/**
+	 * NOTES:
+	 * 	- Real error so the client is gone (EPIPE, ECONNRESET)
+	 * 	- Connection is not closed here (SendTo() can run inside SendAll() loop over connections map and erasing would break it)
+	 * 	- epoll reports EPOLLERR / EPOLLHUP for the socket and ReadClientSocket closes it
+	 */
+	const bool isSent = connection.writeBuffer.Send(connection.clientSocket);
+	if (!isSent)
 	{
-		// NOTE: SOCKET_SEND_FLAGS so sending to a client that is gone returns an error instead of killing the server (SIGPIPE)
-		std::size_t size = connection.writeBuffer.size() - sentSize;
-		ssize_t sendResult = send(connection.clientSocket, connection.writeBuffer.data() + sentSize, size, SOCKET_SEND_FLAGS);
-
-		// Sends the rest of the bytes that did not go out
-		if (sendResult > 0)
-		{
-			sentSize += sendResult;
-			continue;
-		}
-
-		// Tries again because it was interrupted by a signal before sending anything
-		if (sendResult == -1 && errno == EINTR)
-		{
-			continue;
-		}
-
-		// NOTE: Socket is full so the rest waits in writeBuffer until EPOLLOUT
-		if (sendResult == -1 && (errno == EAGAIN || errno == EWOULDBLOCK))
-		{
-			break;
-		}
-
-		/**
-		 * NOTES:
-		 * 	- Real error so the client is gone (EPIPE, ECONNRESET)
-		 * 	- Connection is not closed here (SendTo() can run inside SendAll() loop over connections map and erasing would break it)
-		 * 	- epoll reports EPOLLERR / EPOLLHUP for the socket and ReadClientSocket closes it
-		 */
 		m_logger.Error("Failed to send to client socket " + std::to_string(connection.clientSocket) + ", " + std::strerror(errno));
-		connection.writeBuffer.clear();
-
-		return;
+		connection.writeBuffer.Clear();
 	}
-
-	// NOTE: Removes what was sent in one erase just like ExtractFrames() from Framer
-	connection.writeBuffer.erase(0, sentSize);
 }
 
 void TcpServer::WriteClientSocket(int clientSocket)

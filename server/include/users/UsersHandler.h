@@ -11,18 +11,18 @@ class Logger;
 class UsersHandler
 {
 public:
-    UsersHandler(TcpServer& tcpServer, UsersService& usersService, Logger& logger);
+	UsersHandler(TcpServer& tcpServer, UsersService& usersService, Logger& logger);
 
-    void HandleSearchUsers(const TcpServer::EventContext& context);
+	void HandleSearchUsers(const TcpServer::EventContext& context);
 
 private:
-    TcpServer& m_tcpServer;
-    
-    UsersService& m_usersService;
+	TcpServer& m_tcpServer;
 
-    // NOTE: Borrowed from the module, which owns it and outlives this handler
-    Logger& m_logger;
+	UsersService& m_usersService;
 
-    UsersSearchedSocketEventSerializer m_usersSearchedSocketEventSerializer = {};
-    SearchUsersSocketEventPayloadDeserializer m_searchUsersSocketEventPayloadDeserializer = {};
+	// NOTE: Borrowed from the module, which owns it and outlives this handler
+	Logger& m_logger;
+
+	UsersSearchedSocketEventSerializer m_usersSearchedSocketEventSerializer = {};
+	SearchUsersSocketEventPayloadDeserializer m_searchUsersSocketEventPayloadDeserializer = {};
 };

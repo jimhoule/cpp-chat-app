@@ -6,10 +6,10 @@
 
 struct AllOpenPresencesFoundEvent
 {
-    AllOpenPresencesFoundEvent() = default;
-    AllOpenPresencesFoundEvent(const std::vector<PresenceView>& presences)
-        : presences(presences)
-    {}
+	AllOpenPresencesFoundEvent() = default;
+	AllOpenPresencesFoundEvent(const std::vector<PresenceView>& presences)
+		: presences(presences)
+	{}
 
-    std::vector<PresenceView> presences = {};
+	std::vector<PresenceView> presences = {};
 };

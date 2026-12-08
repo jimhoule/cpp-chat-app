@@ -6,7 +6,7 @@
 class LoginSocketEventPayloadDeserializer: public IDeserializer<std::string, LoginSocketEventPayload>
 {
 public:
-    LoginSocketEventPayloadDeserializer() = default;
+	LoginSocketEventPayloadDeserializer() = default;
 
-    [[nodiscard]] LoginSocketEventPayload Deserialize(const std::string& jsonString) override;
+	[[nodiscard]] LoginSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

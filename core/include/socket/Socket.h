@@ -4,9 +4,9 @@
 
 /**
  * NOTES:
- *  - A socket here is the int the OS hands out (its file descriptor)
- *  - What socket() and accept() return on failure
- *  - Also marks a closed or unset socket
+ * 	- A socket here is the int the OS hands out (its file descriptor)
+ * 	- What socket() and accept() return on failure
+ * 	- Also marks a closed or unset socket
  */
 constexpr int NO_SOCKET = -1;
 
@@ -26,7 +26,7 @@ constexpr int SOCKET_SEND_FLAGS = 0;
 [[nodiscard]] bool SetSocketNonBlocking(int socket);
 /**
  * NOTES:
- *  - MacOS only (SO_NOSIGPIPE)
- *  - Nothing to do on Linux where SOCKET_SEND_FLAGS covers it
+ * 	- MacOS only (SO_NOSIGPIPE)
+ * 	- Nothing to do on Linux where SOCKET_SEND_FLAGS covers it
  */
 [[nodiscard]] bool DisableSocketSigPipe(int socket);

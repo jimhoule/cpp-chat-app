@@ -6,7 +6,7 @@
 class MessagesPageFoundByConversationIdSocketEventSerializer: public ISerializer<MessagesPageFoundByConversationIdSocketEvent, std::string>
 {
 public:
-    MessagesPageFoundByConversationIdSocketEventSerializer() = default;
+	MessagesPageFoundByConversationIdSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const MessagesPageFoundByConversationIdSocketEvent& messagesPageFoundByConversationIdSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const MessagesPageFoundByConversationIdSocketEvent& messagesPageFoundByConversationIdSocketEvent) override;
 };

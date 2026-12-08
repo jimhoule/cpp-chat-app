@@ -6,7 +6,7 @@
 class MessageCreatedSocketEventPayloadDeserializer: public IDeserializer<std::string, MessageCreatedSocketEventPayload>
 {
 public:
-    MessageCreatedSocketEventPayloadDeserializer() = default;
+	MessageCreatedSocketEventPayloadDeserializer() = default;
 
-    [[nodiscard]] MessageCreatedSocketEventPayload Deserialize(const std::string& jsonString) override;
+	[[nodiscard]] MessageCreatedSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

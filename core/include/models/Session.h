@@ -4,8 +4,8 @@
 
 struct Session
 {
-    std::string id;
-    std::string userId;
-    std::time_t createdAt;
-    std::time_t expiredAt;
+	std::string id;
+	std::string userId;
+	std::time_t createdAt;
+	std::time_t expiredAt;
 };

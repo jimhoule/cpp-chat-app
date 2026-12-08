@@ -5,16 +5,16 @@
 
 struct ConversationOpenedSocketEventPayload
 {
-    ConversationOpenedSocketEventPayload() = default;
-    ConversationOpenedSocketEventPayload(const ConversationView& conversation)
-        : conversation(conversation)
-    {}
+	ConversationOpenedSocketEventPayload() = default;
+	ConversationOpenedSocketEventPayload(const ConversationView& conversation)
+		: conversation(conversation)
+	{}
 
-    ConversationView conversation;
+	ConversationView conversation;
 };
 
 struct ConversationOpenedSocketEvent : public SocketEvent<ConversationOpenedSocketEventPayload>
 {
-    ConversationOpenedSocketEvent(ConversationOpenedSocketEventPayload payload) :  SocketEvent(SocketEventName::CONVERSATION_OPENED, payload)
-    {}
+	ConversationOpenedSocketEvent(ConversationOpenedSocketEventPayload payload) :  SocketEvent(SocketEventName::CONVERSATION_OPENED, payload)
+	{}
 };

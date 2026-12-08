@@ -6,15 +6,15 @@
 
 struct LogoutSocketEventPayload
 {
-    LogoutSocketEventPayload() = default;
-    LogoutSocketEventPayload(const std::string& sessionId) : sessionId(sessionId)
-    {}
+	LogoutSocketEventPayload() = default;
+	LogoutSocketEventPayload(const std::string& sessionId) : sessionId(sessionId)
+	{}
 
-    std::string sessionId;
+	std::string sessionId;
 };
 
 struct LogoutSocketEvent : public SocketEvent<LogoutSocketEventPayload>
 {
-    LogoutSocketEvent(LogoutSocketEventPayload payload) :  SocketEvent(SocketEventName::LOGOUT, payload)
-    {}
+	LogoutSocketEvent(LogoutSocketEventPayload payload) :  SocketEvent(SocketEventName::LOGOUT, payload)
+	{}
 };

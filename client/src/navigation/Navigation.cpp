@@ -8,74 +8,74 @@
 // * PUBLIC *
 // **********
 Navigation::Navigation(LayerStack& layerStack, Logger& logger)
-    : m_layerStack(layerStack)
-    , m_logger(logger)
+	: m_layerStack(layerStack)
+	, m_logger(logger)
 {}
 
 void Navigation::AddScreen(ScreenName name, Screen screen)
 {
-    m_screensMap.insert(std::pair(name, std::move(screen)));
+	m_screensMap.insert(std::pair(name, std::move(screen)));
 }
 
 void Navigation::GoBack()
 {
-    // NOTE: Never pops the root screens as there would be nothing left to render
-    if (m_layerStack.GetSize() <= 1)
-    {
-        return;
-    }
+	// NOTE: Never pops the root screens as there would be nothing left to render
+	if (m_layerStack.GetSize() <= 1)
+	{
+		return;
+	}
 
-    m_layerStack.Pop();
+	m_layerStack.Pop();
 
-    const Layer* topLayer = m_layerStack.GetTop();
-    if (topLayer == nullptr)
-    {
-        return;
-    }
+	const Layer* topLayer = m_layerStack.GetTop();
+	if (topLayer == nullptr)
+	{
+		return;
+	}
 
-    if (topLayer->IsSuspended())
-    {
-        m_layerStack.Unsuspend(topLayer->GetId());
-    }
+	if (topLayer->IsSuspended())
+	{
+		m_layerStack.Unsuspend(topLayer->GetId());
+	}
 }
 
 void Navigation::GoToChatScreen()
 {
-    Clear();
+	Clear();
 
-    Layer* chatScreenLayer = m_screensMap.at(ScreenName::CHAT).layer.get();
-    m_layerStack.Push(chatScreenLayer);
+	Layer* chatScreenLayer = m_screensMap.at(ScreenName::CHAT).layer.get();
+	m_layerStack.Push(chatScreenLayer);
 }
 
 void Navigation::GoToLoginScreen()
 {
-    Clear();
+	Clear();
 
-    Layer* loginScreenLayer = m_screensMap.at(ScreenName::LOGIN).layer.get();
-    m_layerStack.Push(loginScreenLayer);
+	Layer* loginScreenLayer = m_screensMap.at(ScreenName::LOGIN).layer.get();
+	m_layerStack.Push(loginScreenLayer);
 }
 
 void Navigation::GoToRegisterScreen()
 {
-    /**
-     * NOTES:
-     *  - Uses at() over find() as an unregistered screen is a programming error, not a runtime case
-     *  - Gets a non-owning pointer to the screen's layer, which stays owned by the map
-     *  - Throws std::out_of_range and terminates the app as nothing catches it
-     *  - Only returns the value, not the key
-     */
-    Layer* registerScreenLayer = m_screensMap.at(ScreenName::REGISTER).layer.get();
-    Layer* topLayer = m_layerStack.GetTop();
+	/**
+	 * NOTES:
+	 * 	- Uses at() over find() as an unregistered screen is a programming error, not a runtime case
+	 * 	- Gets a non-owning pointer to the screen's layer, which stays owned by the map
+	 * 	- Throws std::out_of_range and terminates the app as nothing catches it
+	 * 	- Only returns the value, not the key
+	 */
+	Layer* registerScreenLayer = m_screensMap.at(ScreenName::REGISTER).layer.get();
+	Layer* topLayer = m_layerStack.GetTop();
 
-    m_layerStack.Suspend(topLayer->GetId());
-    m_layerStack.Push(registerScreenLayer);
+	m_layerStack.Suspend(topLayer->GetId());
+	m_layerStack.Push(registerScreenLayer);
 }
 
 void Navigation::SetInitialScreen(ScreenName name)
 {
-    Layer* initialScreenLayer = m_screensMap.at(name).layer.get();
+	Layer* initialScreenLayer = m_screensMap.at(name).layer.get();
 
-    m_layerStack.Push(initialScreenLayer);
+	m_layerStack.Push(initialScreenLayer);
 }
 
 // ***********
@@ -83,15 +83,15 @@ void Navigation::SetInitialScreen(ScreenName name)
 // ***********
 void Navigation::Clear()
 {
-    // Unsuspends all suspended layers
-    for (const std::pair<const ScreenName, Screen>& screensMapEntry : m_screensMap)
-    {
-        Layer* layer =  screensMapEntry.second.layer.get();
-        if (layer->IsSuspended())
-        {
-            m_layerStack.Unsuspend(layer->GetId());
-        }
-    }
+	// Unsuspends all suspended layers
+	for (const std::pair<const ScreenName, Screen>& screensMapEntry : m_screensMap)
+	{
+		Layer* layer =  screensMapEntry.second.layer.get();
+		if (layer->IsSuspended())
+		{
+			m_layerStack.Unsuspend(layer->GetId());
+		}
+	}
 
-    m_layerStack.Clear();
+	m_layerStack.Clear();
 }

@@ -4,10 +4,10 @@
 
 struct RegisteredEvent
 {
-    RegisteredEvent() = default;
-    RegisteredEvent(const std::string& sessionId)
-        : sessionId(sessionId)
-    {}
+	RegisteredEvent() = default;
+	RegisteredEvent(const std::string& sessionId)
+		: sessionId(sessionId)
+	{}
 
-    std::string sessionId = "";
+	std::string sessionId = "";
 };

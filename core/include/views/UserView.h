@@ -4,8 +4,8 @@
 
 struct UserView
 {
-    std::string id;
-    std::string email;
-    std::string firstName;
-    std::string lastName;
+	std::string id;
+	std::string email;
+	std::string firstName;
+	std::string lastName;
 };

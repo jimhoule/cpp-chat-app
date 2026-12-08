@@ -4,10 +4,10 @@
 
 struct ConversationClosedEvent
 {
-    ConversationClosedEvent() = default;
-    ConversationClosedEvent(const ConversationView& conversation)
-        : conversation(conversation)
-    {}
+	ConversationClosedEvent() = default;
+	ConversationClosedEvent(const ConversationView& conversation)
+		: conversation(conversation)
+	{}
 
-    ConversationView conversation = {};
+	ConversationView conversation = {};
 };

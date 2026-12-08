@@ -6,7 +6,7 @@
 class LogoutSocketEventPayloadDeserializer: public IDeserializer<std::string, LogoutSocketEventPayload>
 {
 public:
-    LogoutSocketEventPayloadDeserializer() = default;
+	LogoutSocketEventPayloadDeserializer() = default;
 
-    [[nodiscard]] LogoutSocketEventPayload Deserialize(const std::string& jsonString) override;
+	[[nodiscard]] LogoutSocketEventPayload Deserialize(const std::string& jsonString) override;
 };

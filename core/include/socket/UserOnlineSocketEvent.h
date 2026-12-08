@@ -7,15 +7,15 @@
 
 struct UserOnlineSocketEventPayload
 {
-    UserOnlineSocketEventPayload() = default;
-    UserOnlineSocketEventPayload(const UserView& user) : user(user)
-    {}
+	UserOnlineSocketEventPayload() = default;
+	UserOnlineSocketEventPayload(const UserView& user) : user(user)
+	{}
 
-    UserView user = {};
+	UserView user = {};
 };
 
 struct UserOnlineSocketEvent : public SocketEvent<UserOnlineSocketEventPayload>
 {
-    UserOnlineSocketEvent(UserOnlineSocketEventPayload payload) :  SocketEvent(SocketEventName::USER_ONLINE, payload)
-    {}
+	UserOnlineSocketEvent(UserOnlineSocketEventPayload payload) :  SocketEvent(SocketEventName::USER_ONLINE, payload)
+	{}
 };

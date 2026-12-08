@@ -10,7 +10,7 @@ constexpr int RGBA_MAX_VALUE = 255;
 
 struct Rgba
 {
-  public:
+public:
 	int r = RGBA_EMPTY_VALUE;
 	int g = RGBA_EMPTY_VALUE;
 	int b = RGBA_EMPTY_VALUE;
@@ -37,7 +37,7 @@ struct Rgba
 		);
 	}
 
-  private:
+private:
 	[[nodiscard]] int Clamp(int value) const
 	{
 		return std::clamp(value, RGBA_MIN_VALUE, RGBA_MAX_VALUE);

@@ -6,10 +6,10 @@
 
 struct MessageView
 {
-    std::string id;
-    std::string conversationId;
-    std::uint64_t position;
-    std::string senderId;
-    std::string text;
-    std::time_t createdAt;
+	std::string id;
+	std::string conversationId;
+	std::uint64_t position;
+	std::string senderId;
+	std::string text;
+	std::time_t createdAt;
 };

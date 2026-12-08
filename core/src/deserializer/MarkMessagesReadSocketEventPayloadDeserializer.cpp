@@ -7,11 +7,11 @@
 // **********
 MarkMessagesReadSocketEventPayload MarkMessagesReadSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
+	const Json json = Json::Parse(jsonString);
 
-    MarkMessagesReadSocketEventPayload markMessagesReadSocketEventPayload = {};
-    markMessagesReadSocketEventPayload.conversationId = json.GetString("conversationId");
-    markMessagesReadSocketEventPayload.messageId = json.GetString("messageId");
+	MarkMessagesReadSocketEventPayload markMessagesReadSocketEventPayload = {};
+	markMessagesReadSocketEventPayload.conversationId = json.GetString("conversationId");
+	markMessagesReadSocketEventPayload.messageId = json.GetString("messageId");
 
-    return markMessagesReadSocketEventPayload;
+	return markMessagesReadSocketEventPayload;
 }

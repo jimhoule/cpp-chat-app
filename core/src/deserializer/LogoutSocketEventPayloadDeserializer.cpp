@@ -7,10 +7,10 @@
 // **********
 LogoutSocketEventPayload LogoutSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
+	const Json json = Json::Parse(jsonString);
 
-    LogoutSocketEventPayload logoutSocketEventPayload = {};
-    logoutSocketEventPayload.sessionId = json.GetString("sessionId");
+	LogoutSocketEventPayload logoutSocketEventPayload = {};
+	logoutSocketEventPayload.sessionId = json.GetString("sessionId");
 
-    return logoutSocketEventPayload;
+	return logoutSocketEventPayload;
 }

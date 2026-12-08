@@ -6,7 +6,7 @@
 class MessageCreatedSocketEventSerializer: public ISerializer<MessageCreatedSocketEvent, std::string>
 {
 public:
-    MessageCreatedSocketEventSerializer() = default;
+	MessageCreatedSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const MessageCreatedSocketEvent& messageCreatedSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const MessageCreatedSocketEvent& messageCreatedSocketEvent) override;
 };

@@ -13,28 +13,28 @@ class Logger;
 class UsersApi
 {
 public:
-    struct SearchUsersParams
-    {
-        std::string search;
-    };
+	struct SearchUsersParams
+	{
+		std::string search;
+	};
 
-    UsersApi(TcpClient& tcpClient, Logger& logger);
-    ~UsersApi();
+	UsersApi(TcpClient& tcpClient, Logger& logger);
+	~UsersApi();
 
-    // NOTE: Exposes observable view only so callers cannot notify
-    [[nodiscard]] IObservable<UsersSearchedEvent>& GetUsersSearchedSubject();
+	// NOTE: Exposes observable view only so callers cannot notify
+	[[nodiscard]] IObservable<UsersSearchedEvent>& GetUsersSearchedSubject();
 
-    void Search(const SearchUsersParams& searchUsersParams);
-    
+	void Search(const SearchUsersParams& searchUsersParams);
+
 private:
-    TcpClient& m_tcpClient;
+	TcpClient& m_tcpClient;
 
-    Subject<UsersSearchedEvent> m_usersSearchedSubject = {};
+	Subject<UsersSearchedEvent> m_usersSearchedSubject = {};
 
-    SearchUsersSocketEventSerializer m_searchUsersSocketEventSerializer = {};
-    UsersSearchedSocketEventPayloadDeserializer m_usersSearchedSocketEventPayloadDeserializer = {};
+	SearchUsersSocketEventSerializer m_searchUsersSocketEventSerializer = {};
+	UsersSearchedSocketEventPayloadDeserializer m_usersSearchedSocketEventPayloadDeserializer = {};
 
-    Logger& m_logger;
+	Logger& m_logger;
 
-    void HandleUsersSearched(const TcpClient::EventContext& context);
+	void HandleUsersSearched(const TcpClient::EventContext& context);
 };

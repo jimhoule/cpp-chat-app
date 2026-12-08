@@ -6,7 +6,7 @@
 class ConversationReopenedSocketEventSerializer: public ISerializer<ConversationReopenedSocketEvent, std::string>
 {
 public:
-    ConversationReopenedSocketEventSerializer() = default;
+	ConversationReopenedSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const ConversationReopenedSocketEvent& conversationReopenedSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const ConversationReopenedSocketEvent& conversationReopenedSocketEvent) override;
 };

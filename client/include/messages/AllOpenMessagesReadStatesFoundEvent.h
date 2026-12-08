@@ -6,10 +6,10 @@
 
 struct AllOpenMessagesReadStatesFoundEvent
 {
-    AllOpenMessagesReadStatesFoundEvent() = default;
-    AllOpenMessagesReadStatesFoundEvent(const std::vector<MessagesReadStateView>& messagesReadStates)
-        : messagesReadStates(messagesReadStates)
-    {}
+	AllOpenMessagesReadStatesFoundEvent() = default;
+	AllOpenMessagesReadStatesFoundEvent(const std::vector<MessagesReadStateView>& messagesReadStates)
+		: messagesReadStates(messagesReadStates)
+	{}
 
-    std::vector<MessagesReadStateView> messagesReadStates = {};
+	std::vector<MessagesReadStateView> messagesReadStates = {};
 };

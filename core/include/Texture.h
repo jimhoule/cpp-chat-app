@@ -4,7 +4,7 @@
 
 class Texture
 {
-  public:
+public:
 	enum class LoadResult
 	{
 		OK,
@@ -25,7 +25,7 @@ class Texture
 
 	[[nodiscard]] std::string ConvertLoadResultToString(LoadResult loadResult) const;
 
-  private:
+private:
 	unsigned int m_id = 0;
 	unsigned int m_unit = 0;
 };

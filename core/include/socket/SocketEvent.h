@@ -6,11 +6,11 @@ template<typename TPayload>
 struct SocketEvent
 {
 public:
-    SocketEvent(SocketEventName name, TPayload payload)
-        : name(name)
-        , payload(payload)
-    {}
+	SocketEvent(SocketEventName name, TPayload payload)
+		: name(name)
+		, payload(payload)
+	{}
 
-    SocketEventName name;
-    TPayload payload;
+	SocketEventName name;
+	TPayload payload;
 };

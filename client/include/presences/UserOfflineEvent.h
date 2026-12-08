@@ -5,10 +5,10 @@
 // NOTE: Sent when another user goes offline
 struct UserOfflineEvent
 {
-    UserOfflineEvent() = default;
-    UserOfflineEvent(const std::string& id)
-        : id(id)
-    {}
+	UserOfflineEvent() = default;
+	UserOfflineEvent(const std::string& id)
+		: id(id)
+	{}
 
-    std::string id = "";
+	std::string id = "";
 };

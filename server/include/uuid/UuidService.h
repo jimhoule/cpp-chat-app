@@ -1,5 +1,5 @@
 #pragma once
-  
+
 #include "uuid/providers/IUuidProvider.h"
 
 #include <memory>
@@ -11,13 +11,13 @@ class Logger;
 class UuidService
 {
 public:
-    UuidService(std::unique_ptr<IUuidProvider> uuidProvider, Logger& logger);
+	UuidService(std::unique_ptr<IUuidProvider> uuidProvider, Logger& logger);
 
-    [[nodiscard]] std::string Generate() const;
+	[[nodiscard]] std::string Generate() const;
 
 private:
-    std::unique_ptr<IUuidProvider> m_uuidProvider = nullptr;
+	std::unique_ptr<IUuidProvider> m_uuidProvider = nullptr;
 
-    // NOTE: Borrowed from the module, which owns it and outlives this service
-    Logger& m_logger;
+	// NOTE: Borrowed from the module, which owns it and outlives this service
+	Logger& m_logger;
 };

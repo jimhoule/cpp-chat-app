@@ -7,10 +7,10 @@
 // **********
 FindAllPresencesByConversationIdSocketEventPayload FindAllPresencesByConversationIdSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
 {
-    const Json json = Json::Parse(jsonString);
+	const Json json = Json::Parse(jsonString);
 
-    FindAllPresencesByConversationIdSocketEventPayload findAllPresencesByConversationIdSocketEventPayload = {};
-    findAllPresencesByConversationIdSocketEventPayload.conversationId = json.GetString("conversationId");
+	FindAllPresencesByConversationIdSocketEventPayload findAllPresencesByConversationIdSocketEventPayload = {};
+	findAllPresencesByConversationIdSocketEventPayload.conversationId = json.GetString("conversationId");
 
-    return findAllPresencesByConversationIdSocketEventPayload;
+	return findAllPresencesByConversationIdSocketEventPayload;
 }

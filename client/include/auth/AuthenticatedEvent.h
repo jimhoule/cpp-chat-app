@@ -4,10 +4,10 @@
 
 struct AuthenticatedEvent
 {
-    AuthenticatedEvent() = default;
-    AuthenticatedEvent(const UserView& user)
-        : user(user)
-    {}
+	AuthenticatedEvent() = default;
+	AuthenticatedEvent(const UserView& user)
+		: user(user)
+	{}
 
-    UserView user = {};
+	UserView user = {};
 };

@@ -6,7 +6,7 @@
 class MarkMessagesReadSocketEventSerializer: public ISerializer<MarkMessagesReadSocketEvent, std::string>
 {
 public:
-    MarkMessagesReadSocketEventSerializer() = default;
+	MarkMessagesReadSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const MarkMessagesReadSocketEvent& markMessagesReadSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const MarkMessagesReadSocketEvent& markMessagesReadSocketEvent) override;
 };

@@ -15,24 +15,24 @@ class Navigation;
 class SplashLayer : public Layer
 {
 public:
-    SplashLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, Logger& logger);
+	SplashLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, Logger& logger);
 
-    void OnAttach() override;
-    void OnDetach() override;
-    void OnRender() override;
-    void OnUpdate() override;
+	void OnAttach() override;
+	void OnDetach() override;
+	void OnRender() override;
+	void OnUpdate() override;
 
 private:
-    Gui m_gui = {};
+	Gui m_gui = {};
 
-    Navigation& m_navigation;
+	Navigation& m_navigation;
 
-    AuthApi& m_authApi;
-    Observer<AuthenticatedEvent, SplashLayer> m_authenticatedObserver;
-    Observer<AuthenticateFailedEvent, SplashLayer> m_authenticateFailedObserver;
+	AuthApi& m_authApi;
+	Observer<AuthenticatedEvent, SplashLayer> m_authenticatedObserver;
+	Observer<AuthenticateFailedEvent, SplashLayer> m_authenticateFailedObserver;
 
-    bool m_mustNavigateToLoginScreen = false;
+	bool m_mustNavigateToLoginScreen = false;
 
-    void HandleAuthenticated(const AuthenticatedEvent& authenticatedEvent);
-    void HandleAuthenticateFailed(const AuthenticateFailedEvent& authenticateFailedEvent);
+	void HandleAuthenticated(const AuthenticatedEvent& authenticatedEvent);
+	void HandleAuthenticateFailed(const AuthenticateFailedEvent& authenticateFailedEvent);
 };

@@ -4,10 +4,10 @@
 
 struct MessagesReadStateFoundEvent
 {
-    MessagesReadStateFoundEvent() = default;
-    MessagesReadStateFoundEvent(const MessagesReadStateView& messagesReadState)
-        : messagesReadState(messagesReadState)
-    {}
+	MessagesReadStateFoundEvent() = default;
+	MessagesReadStateFoundEvent(const MessagesReadStateView& messagesReadState)
+		: messagesReadState(messagesReadState)
+	{}
 
-    MessagesReadStateView messagesReadState = {};
+	MessagesReadStateView messagesReadState = {};
 };

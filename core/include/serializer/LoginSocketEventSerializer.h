@@ -6,7 +6,7 @@
 class LoginSocketEventSerializer: public ISerializer<LoginSocketEvent, std::string>
 {
 public:
-    LoginSocketEventSerializer() = default;
+	LoginSocketEventSerializer() = default;
 
-    [[nodiscard]] std::string Serialize(const LoginSocketEvent& loginSocketEvent) override;
+	[[nodiscard]] std::string Serialize(const LoginSocketEvent& loginSocketEvent) override;
 };

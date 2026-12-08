@@ -20,37 +20,37 @@ class Logger;
 class MessagesHandler
 {
 public:
-    MessagesHandler(TcpServer& tcpServer, MessagesService& messagesService, Logger& logger);
+	MessagesHandler(TcpServer& tcpServer, MessagesService& messagesService, Logger& logger);
 
-    void HandleCreateMessage(const TcpServer::EventContext& context);
-    void HandleFindAllOpenMessagesReadStatesByUserId(const TcpServer::EventContext& context);
-    void HandleFindMessagesPageByConversationId(const TcpServer::EventContext& context);
-    void HandleFindMessagesReadStateByConversationId(const TcpServer::EventContext& context);
-    void HandleMarkMessagesRead(const TcpServer::EventContext& context);
+	void HandleCreateMessage(const TcpServer::EventContext& context);
+	void HandleFindAllOpenMessagesReadStatesByUserId(const TcpServer::EventContext& context);
+	void HandleFindMessagesPageByConversationId(const TcpServer::EventContext& context);
+	void HandleFindMessagesReadStateByConversationId(const TcpServer::EventContext& context);
+	void HandleMarkMessagesRead(const TcpServer::EventContext& context);
 
 private:
-    TcpServer& m_tcpServer;
-    
-    MessagesService& m_messagesService;
+	TcpServer& m_tcpServer;
 
-    // NOTE: Borrowed from the module, which owns it and outlives this handler
-    Logger& m_logger;
+	MessagesService& m_messagesService;
 
-    AllOpenMessagesReadStatesFoundByUserIdSocketEventSerializer m_allOpenMessagesReadStatesFoundByUserIdSocketEventSerializer = {};
+	// NOTE: Borrowed from the module, which owns it and outlives this handler
+	Logger& m_logger;
 
-    ConversationReopenedSocketEventSerializer m_conversationReopenedSocketEventSerializer = {};
+	AllOpenMessagesReadStatesFoundByUserIdSocketEventSerializer m_allOpenMessagesReadStatesFoundByUserIdSocketEventSerializer = {};
 
-    MessageCreatedSocketEventSerializer m_messageCreatedSocketEventSerializer = {};
-    CreateMessageSocketEventPayloadDeserializer m_createMessageSocketEventPayloadDeserializer = {};
+	ConversationReopenedSocketEventSerializer m_conversationReopenedSocketEventSerializer = {};
 
-    MessagesMarkedReadSocketEventSerializer m_messagesMarkedReadSocketEventSerializer = {};
-    MarkMessagesReadSocketEventPayloadDeserializer m_markMessagesReadSocketEventPayloadDeserializer = {};
+	MessageCreatedSocketEventSerializer m_messageCreatedSocketEventSerializer = {};
+	CreateMessageSocketEventPayloadDeserializer m_createMessageSocketEventPayloadDeserializer = {};
 
-    MessagesPageFoundByConversationIdSocketEventSerializer m_messagesPageFoundByConversationIdSocketEventSerializer = {};
-    FindMessagesPageByConversationIdSocketEventPayloadDeserializer m_findMessagesPageByConversationIdSocketEventPayloadDeserializer = {};
+	MessagesMarkedReadSocketEventSerializer m_messagesMarkedReadSocketEventSerializer = {};
+	MarkMessagesReadSocketEventPayloadDeserializer m_markMessagesReadSocketEventPayloadDeserializer = {};
 
-    MessagesReadStateFoundByConversationIdSocketEventSerializer m_messagesReadStateFoundByConversationIdSocketEventSerializer = {};
-    FindMessagesReadStateByConversationIdSocketEventPayloadDeserializer m_findMessagesReadStateByConversationIdSocketEventPayloadDeserializer = {};
+	MessagesPageFoundByConversationIdSocketEventSerializer m_messagesPageFoundByConversationIdSocketEventSerializer = {};
+	FindMessagesPageByConversationIdSocketEventPayloadDeserializer m_findMessagesPageByConversationIdSocketEventPayloadDeserializer = {};
 
-    [[nodiscard]] SocketErrorCode ConvertMessagesResultCodeToSocketErrorCode(MessagesService::MessagesResultCode messagesResultCode) const;
+	MessagesReadStateFoundByConversationIdSocketEventSerializer m_messagesReadStateFoundByConversationIdSocketEventSerializer = {};
+	FindMessagesReadStateByConversationIdSocketEventPayloadDeserializer m_findMessagesReadStateByConversationIdSocketEventPayloadDeserializer = {};
+
+	[[nodiscard]] SocketErrorCode ConvertMessagesResultCodeToSocketErrorCode(MessagesService::MessagesResultCode messagesResultCode) const;
 };

@@ -7,16 +7,16 @@
 
 struct UsersSearchedSocketEventPayload
 {
-    UsersSearchedSocketEventPayload() = default;
-    UsersSearchedSocketEventPayload(const std::vector<UserView>& users)
-        : users(users)
-    {}
+	UsersSearchedSocketEventPayload() = default;
+	UsersSearchedSocketEventPayload(const std::vector<UserView>& users)
+		: users(users)
+	{}
 
-    std::vector<UserView> users;
+	std::vector<UserView> users;
 };
 
 struct UsersSearchedSocketEvent : public SocketEvent<UsersSearchedSocketEventPayload>
 {
-    UsersSearchedSocketEvent(UsersSearchedSocketEventPayload payload) :  SocketEvent(SocketEventName::USERS_SEARCHED, payload)
-    {}
+	UsersSearchedSocketEvent(UsersSearchedSocketEventPayload payload) :  SocketEvent(SocketEventName::USERS_SEARCHED, payload)
+	{}
 };

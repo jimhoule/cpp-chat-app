@@ -9,12 +9,12 @@
 // **********
 std::string FindAllOpenConversationsByUserIdSocketEventSerializer::Serialize(const FindAllOpenConversationsByUserIdSocketEvent& findAllOpenConversationsByUserIdSocketEvent)
 {
-    // Sends empty payload
-    Json payloadJson = {};
+	// Sends empty payload
+	Json payloadJson = {};
 
-    Json json = {};
-    json.SetEnum<SocketEventName>("name", findAllOpenConversationsByUserIdSocketEvent.name);
-    json.Set("payload", std::move(payloadJson));
+	Json json = {};
+	json.SetEnum<SocketEventName>("name", findAllOpenConversationsByUserIdSocketEvent.name);
+	json.Set("payload", std::move(payloadJson));
 
-    return json.ToString();
+	return json.ToString();
 }

@@ -7,140 +7,140 @@
 // * PUBLIC *
 // **********
 AuthApi::AuthApi(TcpClient& tcpClient, SessionStore& sessionStore, Logger& logger)
-    : m_tcpClient(tcpClient)
-    , m_sessionStore(sessionStore)
-    , m_logger(logger)
+	: m_tcpClient(tcpClient)
+	, m_sessionStore(sessionStore)
+	, m_logger(logger)
 {
-    m_tcpClient.On(SocketEventName::AUTHENTICATED, this, &AuthApi::HandleAuthenticated);
-    m_tcpClient.On(SocketEventName::ERROR, this, &AuthApi::HandleError);
-    m_tcpClient.On(SocketEventName::LOGGEDIN, this, &AuthApi::HandleLoggedIn);
-    m_tcpClient.On(SocketEventName::LOGGEDOUT, this, &AuthApi::HandleLoggedOut);
-    m_tcpClient.On(SocketEventName::REGISTERED, this, &AuthApi::HandleRegistered);
+	m_tcpClient.On(SocketEventName::AUTHENTICATED, this, &AuthApi::HandleAuthenticated);
+	m_tcpClient.On(SocketEventName::ERROR, this, &AuthApi::HandleError);
+	m_tcpClient.On(SocketEventName::LOGGEDIN, this, &AuthApi::HandleLoggedIn);
+	m_tcpClient.On(SocketEventName::LOGGEDOUT, this, &AuthApi::HandleLoggedOut);
+	m_tcpClient.On(SocketEventName::REGISTERED, this, &AuthApi::HandleRegistered);
 }
 
 AuthApi::~AuthApi()
 {
-    m_tcpClient.Off(SocketEventName::AUTHENTICATED, this);
-    m_tcpClient.Off(SocketEventName::ERROR, this);
-    m_tcpClient.Off(SocketEventName::LOGGEDIN, this);
-    m_tcpClient.Off(SocketEventName::LOGGEDOUT, this);
-    m_tcpClient.Off(SocketEventName::REGISTERED, this);
+	m_tcpClient.Off(SocketEventName::AUTHENTICATED, this);
+	m_tcpClient.Off(SocketEventName::ERROR, this);
+	m_tcpClient.Off(SocketEventName::LOGGEDIN, this);
+	m_tcpClient.Off(SocketEventName::LOGGEDOUT, this);
+	m_tcpClient.Off(SocketEventName::REGISTERED, this);
 }
 
 IObservable<AuthenticatedEvent>& AuthApi::GetAuthenticatedSubject()
 {
-    return m_authenticatedSubject;
+	return m_authenticatedSubject;
 }
 
 IObservable<AuthenticateFailedEvent>& AuthApi::GetAuthenticateFailedSubject()
 {
-    return m_authenticateFailedSubject;
+	return m_authenticateFailedSubject;
 }
 
 IObservable<LoggedInEvent>& AuthApi::GetLoggedInSubject()
 {
-    return m_loggedInSubject;
+	return m_loggedInSubject;
 }
 
 IObservable<LoggedOutEvent>& AuthApi::GetLoggedOutSubject()
 {
-    return m_loggedOutSubject;
+	return m_loggedOutSubject;
 }
 
 IObservable<RegisteredEvent>& AuthApi::GetRegisteredSubject()
 {
-    return m_registeredSubject;
+	return m_registeredSubject;
 }
 
 void AuthApi::Authenticate()
 {
-    // Gets stored session id
-    const std::optional<std::string> sessionId = m_sessionStore.Load();
-    if (!sessionId.has_value())
-    {
-        return;
-    }
+	// Gets stored session id
+	const std::optional<std::string> sessionId = m_sessionStore.Load();
+	if (!sessionId.has_value())
+	{
+		return;
+	}
 
-    // Serializes authenticate socket event
-    const AuthenticateSocketEventPayload authenticateSocketEventPayload(sessionId.value());
-    const AuthenticateSocketEvent authenticateSocketEvent(authenticateSocketEventPayload);
-    const std::string serializedAuthenticateSocketEvent = m_authenticateSocketEventSerializer.Serialize(authenticateSocketEvent);
+	// Serializes authenticate socket event
+	const AuthenticateSocketEventPayload authenticateSocketEventPayload(sessionId.value());
+	const AuthenticateSocketEvent authenticateSocketEvent(authenticateSocketEventPayload);
+	const std::string serializedAuthenticateSocketEvent = m_authenticateSocketEventSerializer.Serialize(authenticateSocketEvent);
 
-    // Sends authenticate socket event
-    m_tcpClient.Send(serializedAuthenticateSocketEvent);
+	// Sends authenticate socket event
+	m_tcpClient.Send(serializedAuthenticateSocketEvent);
 }
 
 void AuthApi::Login(const LoginParams& loginParams)
 {
-    // Serializes login socket event
-    const LoginSocketEventPayload loginSocketEventPayload(loginParams.email, loginParams.password);
-    const LoginSocketEvent loginSocketEvent(loginSocketEventPayload);
-    const std::string serializedLoginSocketEvent = m_loginSocketEventSerializer.Serialize(loginSocketEvent);
+	// Serializes login socket event
+	const LoginSocketEventPayload loginSocketEventPayload(loginParams.email, loginParams.password);
+	const LoginSocketEvent loginSocketEvent(loginSocketEventPayload);
+	const std::string serializedLoginSocketEvent = m_loginSocketEventSerializer.Serialize(loginSocketEvent);
 
-    // Sends login socket event
-    m_tcpClient.Send(serializedLoginSocketEvent);
+	// Sends login socket event
+	m_tcpClient.Send(serializedLoginSocketEvent);
 }
 
 void AuthApi::Logout()
 {
-    // Gets stored session id
-    const std::optional<std::string> sessionId = m_sessionStore.Load();
+	// Gets stored session id
+	const std::optional<std::string> sessionId = m_sessionStore.Load();
 
-    // Serializes logout socket event
-    /**
-     * NOTES:
-     *  - If there is no session id, the connection still has to be unbound server side
-     *  - An unknown session id is not an error, the server unbinds the connection and acknowledges anyway
-     */
-    const LogoutSocketEventPayload logoutSocketEventPayload(sessionId.value_or(""));
-    const LogoutSocketEvent logoutSocketEvent(logoutSocketEventPayload);
-    const std::string serializedLogoutSocketEvent = m_logoutSocketEventSerializer.Serialize(logoutSocketEvent);
+	// Serializes logout socket event
+	/**
+	 * NOTES:
+	 * 	- If there is no session id, the connection still has to be unbound server side
+	 * 	- An unknown session id is not an error, the server unbinds the connection and acknowledges anyway
+	 */
+	const LogoutSocketEventPayload logoutSocketEventPayload(sessionId.value_or(""));
+	const LogoutSocketEvent logoutSocketEvent(logoutSocketEventPayload);
+	const std::string serializedLogoutSocketEvent = m_logoutSocketEventSerializer.Serialize(logoutSocketEvent);
 
-    // Sends logout socket event
-    m_tcpClient.Send(serializedLogoutSocketEvent);
+	// Sends logout socket event
+	m_tcpClient.Send(serializedLogoutSocketEvent);
 }
 
 void AuthApi::Register(const RegisterParams& registerParams)
 {
-    // Serializes register socket event
-    const RegisterSocketEventPayload registerSocketEventPayload(
-        registerParams.firstName,
-        registerParams.lastName,
-        registerParams.email,
-        registerParams.password
-    );
-    const RegisterSocketEvent registerSocketEvent(registerSocketEventPayload);
-    const std::string serializedRegisterSocketEvent = m_registerSocketEventSerializer.Serialize(registerSocketEvent);
+	// Serializes register socket event
+	const RegisterSocketEventPayload registerSocketEventPayload(
+		registerParams.firstName,
+		registerParams.lastName,
+		registerParams.email,
+		registerParams.password
+	);
+	const RegisterSocketEvent registerSocketEvent(registerSocketEventPayload);
+	const std::string serializedRegisterSocketEvent = m_registerSocketEventSerializer.Serialize(registerSocketEvent);
 
-    // Sends register socket event
-    m_tcpClient.Send(serializedRegisterSocketEvent);
+	// Sends register socket event
+	m_tcpClient.Send(serializedRegisterSocketEvent);
 }
 
 const UserView* AuthApi::GetCurrentUser() const
 {
-    if (!m_currentUser.has_value())
-    {
-        return nullptr;
-    }
+	if (!m_currentUser.has_value())
+	{
+		return nullptr;
+	}
 
-    return &m_currentUser.value();
+	return &m_currentUser.value();
 }
 
 const PresenceView* AuthApi::GetCurrentUserPresence() const
 {
-    if (!m_currentUserPresence.has_value())
-    {
-        return nullptr;
-    }
+	if (!m_currentUserPresence.has_value())
+	{
+		return nullptr;
+	}
 
-    return &m_currentUserPresence.value();
+	return &m_currentUserPresence.value();
 }
 
 bool AuthApi::HasStoredSession() const
 {
-    const std::optional<std::string> sessionId = m_sessionStore.Load();
+	const std::optional<std::string> sessionId = m_sessionStore.Load();
 
-    return sessionId.has_value();
+	return sessionId.has_value();
 }
 
 // ***********
@@ -148,86 +148,86 @@ bool AuthApi::HasStoredSession() const
 // ***********
 void AuthApi::HandleAuthenticated(const TcpClient::EventContext& context)
 {
-    // Gets authenticated socket event payload
-    const AuthenticatedSocketEventPayload authenticatedSocketEventPayload = m_authenticatedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
-    m_logger.Info("Authenticated user email: " + authenticatedSocketEventPayload.user.email);
+	// Gets authenticated socket event payload
+	const AuthenticatedSocketEventPayload authenticatedSocketEventPayload = m_authenticatedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	m_logger.Info("Authenticated user email: " + authenticatedSocketEventPayload.user.email);
 
-    // Sets current user
-    m_currentUser = authenticatedSocketEventPayload.user;
-    m_currentUserPresence = authenticatedSocketEventPayload.presence;
+	// Sets current user
+	m_currentUser = authenticatedSocketEventPayload.user;
+	m_currentUserPresence = authenticatedSocketEventPayload.presence;
 
-    // Sends authenticated event to subsciptions
-    const AuthenticatedEvent authenticatedEvent(authenticatedSocketEventPayload.user);
-    m_authenticatedSubject.Notify(authenticatedEvent);
+	// Sends authenticated event to subsciptions
+	const AuthenticatedEvent authenticatedEvent(authenticatedSocketEventPayload.user);
+	m_authenticatedSubject.Notify(authenticatedEvent);
 }
 
 void AuthApi::HandleError(const TcpClient::EventContext& context)
 {
-    // Gets error socket event payload
-    const ErrorSocketEventPayload errorSocketEventPayload = m_errorSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	// Gets error socket event payload
+	const ErrorSocketEventPayload errorSocketEventPayload = m_errorSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
-    if (errorSocketEventPayload.failedEventName != SocketEventName::AUTHENTICATE)
-    {
-        return;
-    }
+	if (errorSocketEventPayload.failedEventName != SocketEventName::AUTHENTICATE)
+	{
+		return;
+	}
 
-    m_logger.Warning("Failed to authenticate, " + errorSocketEventPayload.code);
+	m_logger.Warning("Failed to authenticate, " + errorSocketEventPayload.code);
 
-    if (errorSocketEventPayload.code == SocketErrorCode::EXPIRED_SESSION || errorSocketEventPayload.code == SocketErrorCode::UNKNOWN_SESSION)
-    {
-        // Removes session id from dedicated store
-        m_sessionStore.Clear();
-    }
+	if (errorSocketEventPayload.code == SocketErrorCode::EXPIRED_SESSION || errorSocketEventPayload.code == SocketErrorCode::UNKNOWN_SESSION)
+	{
+		// Removes session id from dedicated store
+		m_sessionStore.Clear();
+	}
 
-    // Sends authenticate failed event to subscriptions
-    const AuthenticateFailedEvent authenticateFailedEvent;
-    m_authenticateFailedSubject.Notify(authenticateFailedEvent);
+	// Sends authenticate failed event to subscriptions
+	const AuthenticateFailedEvent authenticateFailedEvent;
+	m_authenticateFailedSubject.Notify(authenticateFailedEvent);
 }
 
 void AuthApi::HandleLoggedIn(const TcpClient::EventContext& context)
 {
-    // Gets logged in socket event payload
-    const LoggedinSocketEventPayload loggedinSocketEventPayload = m_loggedinSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	// Gets logged in socket event payload
+	const LoggedinSocketEventPayload loggedinSocketEventPayload = m_loggedinSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
-    // Saves session id in dedicated store
-    m_sessionStore.Save(loggedinSocketEventPayload.sessionId);
+	// Saves session id in dedicated store
+	m_sessionStore.Save(loggedinSocketEventPayload.sessionId);
 
-    // Sets current user
-    m_currentUser = loggedinSocketEventPayload.user;
-    m_currentUserPresence = loggedinSocketEventPayload.presence;
+	// Sets current user
+	m_currentUser = loggedinSocketEventPayload.user;
+	m_currentUserPresence = loggedinSocketEventPayload.presence;
 
-    // Sends logged in event to subsciptions
-    const LoggedInEvent loggedInEvent(loggedinSocketEventPayload.sessionId);
-    m_loggedInSubject.Notify(loggedInEvent);
+	// Sends logged in event to subsciptions
+	const LoggedInEvent loggedInEvent(loggedinSocketEventPayload.sessionId);
+	m_loggedInSubject.Notify(loggedInEvent);
 }
 
 void AuthApi::HandleLoggedOut(const TcpClient::EventContext&)
 {
-    // Removes session id from dedicated store
-    m_sessionStore.Clear();
+	// Removes session id from dedicated store
+	m_sessionStore.Clear();
 
-    // Removes current user
-    m_currentUser.reset();
-    m_currentUserPresence.reset();
+	// Removes current user
+	m_currentUser.reset();
+	m_currentUserPresence.reset();
 
-    // Sends logged out event to subsciptions
-    const LoggedOutEvent loggedOutEvent;
-    m_loggedOutSubject.Notify(loggedOutEvent);
+	// Sends logged out event to subsciptions
+	const LoggedOutEvent loggedOutEvent;
+	m_loggedOutSubject.Notify(loggedOutEvent);
 }
 
 void AuthApi::HandleRegistered(const TcpClient::EventContext& context)
 {
-    // Gets registered socket event payload
-    const RegisteredSocketEventPayload registeredSocketEventPayload = m_registeredSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	// Gets registered socket event payload
+	const RegisteredSocketEventPayload registeredSocketEventPayload = m_registeredSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
-    // Saves session id in dedicated store
-    m_sessionStore.Save(registeredSocketEventPayload.sessionId);
+	// Saves session id in dedicated store
+	m_sessionStore.Save(registeredSocketEventPayload.sessionId);
 
-    // Sets current user
-    m_currentUser = registeredSocketEventPayload.user;
-    m_currentUserPresence = registeredSocketEventPayload.presence;
+	// Sets current user
+	m_currentUser = registeredSocketEventPayload.user;
+	m_currentUserPresence = registeredSocketEventPayload.presence;
 
-    // Sends registered event to subscriptions
-    const RegisteredEvent registeredEvent(registeredSocketEventPayload.sessionId);
-    m_registeredSubject.Notify(registeredEvent);
+	// Sends registered event to subscriptions
+	const RegisteredEvent registeredEvent(registeredSocketEventPayload.sessionId);
+	m_registeredSubject.Notify(registeredEvent);
 }

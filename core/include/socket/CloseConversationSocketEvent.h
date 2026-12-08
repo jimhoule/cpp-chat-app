@@ -7,16 +7,16 @@
 
 struct CloseConversationSocketEventPayload
 {
-    CloseConversationSocketEventPayload() = default;
-    CloseConversationSocketEventPayload(const std::string& id)
-        : id(id)
-    {}
+	CloseConversationSocketEventPayload() = default;
+	CloseConversationSocketEventPayload(const std::string& id)
+		: id(id)
+	{}
 
-    std::string id;
+	std::string id;
 };
 
 struct CloseConversationSocketEvent : public SocketEvent<CloseConversationSocketEventPayload>
 {
-    CloseConversationSocketEvent(CloseConversationSocketEventPayload payload) :  SocketEvent(SocketEventName::CLOSE_CONVERSATION, payload)
-    {}
+	CloseConversationSocketEvent(CloseConversationSocketEventPayload payload) :  SocketEvent(SocketEventName::CLOSE_CONVERSATION, payload)
+	{}
 };

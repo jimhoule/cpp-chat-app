@@ -6,16 +6,16 @@
 
 struct SearchUsersSocketEventPayload
 {
-    SearchUsersSocketEventPayload() = default;
-    SearchUsersSocketEventPayload(const std::string& search)
-        : search(search)
-    {}
+	SearchUsersSocketEventPayload() = default;
+	SearchUsersSocketEventPayload(const std::string& search)
+		: search(search)
+	{}
 
-    std::string search;
+	std::string search;
 };
 
 struct SearchUsersSocketEvent : public SocketEvent<SearchUsersSocketEventPayload>
 {
-    SearchUsersSocketEvent(SearchUsersSocketEventPayload payload) :  SocketEvent(SocketEventName::SEARCH_USERS, payload)
-    {}
+	SearchUsersSocketEvent(SearchUsersSocketEventPayload payload) :  SocketEvent(SocketEventName::SEARCH_USERS, payload)
+	{}
 };

@@ -13,40 +13,40 @@ class Logger;
 class Navigation
 {
 public:
-    enum class ScreenName
-    {
-        CHAT,
-        LOGIN,
-        REGISTER,
-        SPLASH
-    };
+	enum class ScreenName
+	{
+		CHAT,
+		LOGIN,
+		REGISTER,
+		SPLASH
+	};
 
-    struct Screen
-    {
-        std::unique_ptr<Layer> layer = nullptr;
-    };
+	struct Screen
+	{
+		std::unique_ptr<Layer> layer = nullptr;
+	};
 
-    Navigation(LayerStack& layerStack, Logger& logger);
+	Navigation(LayerStack& layerStack, Logger& logger);
 
-    // Rule of Five: Explicitly delete copy/move to prevent slicing
-    Navigation(const Navigation&) = delete;
-    Navigation& operator=(const Navigation&) = delete;
-    Navigation(Navigation&&) = delete;
-    Navigation& operator=(Navigation&&) = delete;
+	// Rule of Five: Explicitly delete copy/move to prevent slicing
+	Navigation(const Navigation&) = delete;
+	Navigation& operator=(const Navigation&) = delete;
+	Navigation(Navigation&&) = delete;
+	Navigation& operator=(Navigation&&) = delete;
 
-    void AddScreen(ScreenName name, Screen screen);
-    void GoBack();
-    void GoToChatScreen();
-    void GoToLoginScreen();
-    void GoToRegisterScreen();
-    void SetInitialScreen(ScreenName name);
+	void AddScreen(ScreenName name, Screen screen);
+	void GoBack();
+	void GoToChatScreen();
+	void GoToLoginScreen();
+	void GoToRegisterScreen();
+	void SetInitialScreen(ScreenName name);
 
 private:
-    LayerStack& m_layerStack;
+	LayerStack& m_layerStack;
 
-    std::unordered_map<ScreenName, Screen> m_screensMap = {};
+	std::unordered_map<ScreenName, Screen> m_screensMap = {};
 
-    Logger& m_logger;
+	Logger& m_logger;
 
-    void Clear();
+	void Clear();
 };

@@ -7,16 +7,16 @@
 
 struct AllOpenConversationsFoundByUserIdSocketEventPayload
 {
-    AllOpenConversationsFoundByUserIdSocketEventPayload() = default;
-    AllOpenConversationsFoundByUserIdSocketEventPayload(const std::vector<ConversationView>& conversations)
-        : conversations(conversations)
-    {}
+	AllOpenConversationsFoundByUserIdSocketEventPayload() = default;
+	AllOpenConversationsFoundByUserIdSocketEventPayload(const std::vector<ConversationView>& conversations)
+		: conversations(conversations)
+	{}
 
-    std::vector<ConversationView> conversations;
+	std::vector<ConversationView> conversations;
 };
 
 struct AllOpenConversationsFoundByUserIdSocketEvent : public SocketEvent<AllOpenConversationsFoundByUserIdSocketEventPayload>
 {
-    AllOpenConversationsFoundByUserIdSocketEvent(AllOpenConversationsFoundByUserIdSocketEventPayload payload) :  SocketEvent(SocketEventName::ALL_OPEN_CONVERSATIONS_FOUND_BY_USER_ID, payload)
-    {}
+	AllOpenConversationsFoundByUserIdSocketEvent(AllOpenConversationsFoundByUserIdSocketEventPayload payload) :  SocketEvent(SocketEventName::ALL_OPEN_CONVERSATIONS_FOUND_BY_USER_ID, payload)
+	{}
 };
