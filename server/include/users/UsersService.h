@@ -73,8 +73,12 @@ private:
 	EncryptionService& m_encryptionService;
 	UuidService& m_uuidService;
 
-	// NOTE: Borrowed from the module, which owns it and outlives this service
-	Logger& m_logger;
+	/**
+	 * NOTES:
+	 * 	- Borrowed from the module, which owns it and outlives this service
+	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
+	 */
+	[[maybe_unused]] Logger& m_logger;
 
 	[[nodiscard]] UserView ConvertUserToUserView(const User& user) const;
 };

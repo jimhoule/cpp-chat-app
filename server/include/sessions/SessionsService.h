@@ -52,8 +52,12 @@ private:
 
 	UuidService& m_uuidService;
 
-	// NOTE: Borrowed from the module, which owns it and outlives this service
-	Logger& m_logger;
+	/**
+	 * NOTES:
+	 * 	- Borrowed from the module, which owns it and outlives this service
+	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
+	 */
+	[[maybe_unused]] Logger& m_logger;
 
 	[[nodiscard]] std::time_t GenerateExpirationTime(std::time_t now) const;
 	[[nodiscard]] bool IsExpired(std::time_t expiredAt) const;

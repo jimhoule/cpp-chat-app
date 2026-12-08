@@ -34,7 +34,8 @@ private:
 	SearchUsersSocketEventSerializer m_searchUsersSocketEventSerializer = {};
 	UsersSearchedSocketEventPayloadDeserializer m_usersSearchedSocketEventPayloadDeserializer = {};
 
-	Logger& m_logger;
+	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
+	[[maybe_unused]] Logger& m_logger;
 
 	void HandleUsersSearched(const TcpClient::EventContext& context);
 };

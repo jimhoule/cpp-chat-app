@@ -55,7 +55,8 @@ private:
 
 	UserOnlineSocketEventPayloadDeserializer m_userOnlineSocketEventPayloadDeserializer = {};
 
-	Logger& m_logger;
+	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
+	[[maybe_unused]] Logger& m_logger;
 
 	void HandleAllPresencesFound(const TcpClient::EventContext& context);
 	void HandleAllOpenPresencesFound(const TcpClient::EventContext& context);

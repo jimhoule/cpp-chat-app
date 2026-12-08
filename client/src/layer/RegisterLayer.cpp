@@ -40,7 +40,7 @@ void RegisterLayer::OnRender()
 		registerFormContainer.size = Vector2(registerWindowAvailableSpace.x * 0.30f, registerWindowAvailableSpace.y * 0.70f);
 		registerFormContainer.cornerRounding = 10.f;
 		registerFormContainer.bgColor = Rgba(50, 56, 102, 255);
-		registerFormContainer.DrawContent = [this](const Gui::ContainerState& state) {
+		registerFormContainer.DrawContent = [this](const Gui::ContainerState&) {
 			const Vector2 registerFormContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// TITLE CONTAINER
@@ -49,7 +49,7 @@ void RegisterLayer::OnRender()
 			titleContainer.size = Vector2(registerFormContainerAvailableSpace.x, registerFormContainerAvailableSpace.y * 0.20f);
 			// NOTE: Transparent background
 			titleContainer.bgColor = Rgba(0, 0, 0, 0);
-			titleContainer.DrawContent = [this](const Gui::ContainerState& state) {
+			titleContainer.DrawContent = [this](const Gui::ContainerState&) {
 				// TITLE TEXT
 				Gui::Text titleText = {};
 				titleText.value = "Register";
@@ -69,7 +69,7 @@ void RegisterLayer::OnRender()
 			inputsContainer.padding = Vector2(15.0f, 0.0f);
 			// NOTE: Transparent background
 			inputsContainer.bgColor = Rgba(0, 0, 0, 0);
-			inputsContainer.DrawContent = [this](const Gui::ContainerState& state) {
+			inputsContainer.DrawContent = [this](const Gui::ContainerState&) {
 				const Vector2 inputsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 				// FIRSTNAME TEXT INPUT SINGLELINE
@@ -158,7 +158,7 @@ void RegisterLayer::OnRender()
 			buttonsContainer.padding = Vector2(15.0f, 0.0f);
 			// NOTE: Transparent background
 			buttonsContainer.bgColor = Rgba(0, 0, 0, 0);
-			buttonsContainer.DrawContent = [this](const Gui::ContainerState& state) {
+			buttonsContainer.DrawContent = [this](const Gui::ContainerState&) {
 				const Vector2 buttonsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 				// REGISTER BUTTON
@@ -188,7 +188,7 @@ void RegisterLayer::OnRender()
 				loginButtonContainer.size = Vector2(loginTextValueSize.x + loginButtonLabelSize.x, loginTextValueSize.y);
 				// NOTE: Transparent background
 				loginButtonContainer.bgColor = Rgba(0, 0, 0, 0);
-				loginButtonContainer.DrawContent = [this, &loginButtonLabel, &loginTextValue](const Gui::ContainerState& state) {
+				loginButtonContainer.DrawContent = [this, &loginButtonLabel, &loginTextValue](const Gui::ContainerState&) {
 					// LOGIN TEXT
 					Gui::Text loginText = {};
 					loginText.value = loginTextValue;
@@ -249,7 +249,7 @@ void RegisterLayer::HandleRegisterButtonClicked()
 	m_authApi.Register(registerParams);
 }
 
-void RegisterLayer::HandleRegistered(const RegisteredEvent& registeredEvent)
+void RegisterLayer::HandleRegistered(const RegisteredEvent&)
 {
 	m_navigation.GoToChatScreen();
 }

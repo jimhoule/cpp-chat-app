@@ -72,12 +72,12 @@ void SplashLayer::OnUpdate()
 // ***********
 // * PRIVATE *
 // ***********
-void SplashLayer::HandleAuthenticated(const AuthenticatedEvent& authenticatedEvent)
+void SplashLayer::HandleAuthenticated(const AuthenticatedEvent&)
 {
 	m_navigation.GoToChatScreen();
 }
 
-void SplashLayer::HandleAuthenticateFailed(const AuthenticateFailedEvent& authenticateFailedEvent)
+void SplashLayer::HandleAuthenticateFailed(const AuthenticateFailedEvent&)
 {
 	m_mustNavigateToLoginScreen = true;
 }

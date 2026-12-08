@@ -39,6 +39,7 @@ target_link_libraries(${CLIENT_APP_NAME} PRIVATE
     ${IMGUI_VENDOR_NAME}
 )
 target_include_directories(${CLIENT_APP_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(${CLIENT_APP_NAME} PRIVATE ${PROJECT_WARNING_FLAGS})
 # NOTE: $<CONFIG> resolves at build time unlike CMAKE_BUILD_TYPE which is empty on multi config generators like Xcode
 target_compile_definitions(${CLIENT_APP_NAME} PRIVATE
     APP_NAME="${PROJECT_NAME}"

@@ -31,6 +31,7 @@ target_link_libraries(${CORE_LIB_NAME} PRIVATE
     ${STB_VENDOR_NAME}
 )
 target_include_directories(${CORE_LIB_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(${CORE_LIB_NAME} PRIVATE ${PROJECT_WARNING_FLAGS})
 
 if(APPLE)
     message(STATUS "Setting MacOS epoll-shim to emulate epoll (only available in Linux)")

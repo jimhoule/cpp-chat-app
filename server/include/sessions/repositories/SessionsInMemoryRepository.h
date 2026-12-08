@@ -20,6 +20,10 @@ public:
 private:
 	std::vector<Session> m_sessions = {};
 
-	// NOTE: Borrowed from the module, which owns it and outlives this repository
-	Logger& m_logger;
+	/**
+	 * NOTES:
+	 * 	- Borrowed from the module, which owns it and outlives this repository
+	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
+	 */
+	[[maybe_unused]] Logger& m_logger;
 };

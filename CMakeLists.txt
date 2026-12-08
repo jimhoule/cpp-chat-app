@@ -41,6 +41,8 @@ elseif(UNIX)
 endif()
 
 set(PROJECT_NAME Chat)
+set(PROJECT_WARNING_FLAGS -Wall -Wextra)
+
 set(CORE_SUBDIRECTORY_NAME core)
 set(GUI_SUBDIRECTORY_NAME gui)
 set(VENDOR_SUBDIRECTORY_NAME vendor)

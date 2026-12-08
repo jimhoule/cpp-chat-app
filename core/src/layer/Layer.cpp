@@ -4,8 +4,8 @@
 // * PUBLIC *
 // **********
 Layer::Layer(const std::string& id, Logger& logger)
-	: m_id(id)
-	, m_logger(logger)
+	: m_logger(logger)
+	, m_id(id)
 {}
 
 void Layer::OnAttach()

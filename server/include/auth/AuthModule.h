@@ -29,6 +29,6 @@ private:
 	Logger m_authServiceLogger;
 	Logger m_authHandlerLogger;
 
-	AuthHandler m_authHandler;
 	AuthService m_authService;
+	AuthHandler m_authHandler;
 };

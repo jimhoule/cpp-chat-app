@@ -17,11 +17,14 @@ public:
 	int a = RGBA_EMPTY_VALUE;
 
 	Rgba() = default;
-	Rgba(int r, int g, int b, int a) : r(Clamp(r)), g(Clamp(g)), b(Clamp(b)), a(Clamp(a))
-	{
-	}
+	constexpr Rgba(int r, int g, int b, int a)
+		: r(Clamp(r))
+		, g(Clamp(g))
+		, b(Clamp(b))
+		, a(Clamp(a))
+	{}
 
-	[[nodiscard]] bool IsEmpty() const
+	[[nodiscard]] constexpr bool IsEmpty() const
 	{
 		return r <= RGBA_EMPTY_VALUE && g <= RGBA_EMPTY_VALUE && b <= RGBA_EMPTY_VALUE && a <= RGBA_EMPTY_VALUE;
 	}
@@ -38,7 +41,7 @@ public:
 	}
 
 private:
-	[[nodiscard]] int Clamp(int value) const
+	[[nodiscard]] constexpr int Clamp(int value) const
 	{
 		return std::clamp(value, RGBA_MIN_VALUE, RGBA_MAX_VALUE);
 	}

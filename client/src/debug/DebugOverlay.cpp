@@ -2,6 +2,8 @@
 
 #include "layer/LayerStack.h"
 
+#include <cstddef>
+
 // **********
 // * PUBLIC *
 // **********
@@ -21,8 +23,15 @@ void DebugOverlay::AddScreenMessage(const ScreenMessage& ScreenMessage)
 
 void DebugOverlay::Render()
 {
-	if (ImGui::IsKeyPressed(ImGuiKey_Q)) m_isVisible = !m_isVisible;
-	if (!m_isVisible) return;
+	if (ImGui::IsKeyPressed(ImGuiKey_Q))
+	{
+		 m_isVisible = !m_isVisible;
+	}
+
+	if (!m_isVisible)
+	{
+		return;
+	}
 
 	Gui::RawWindow debugOverlayRawWindow = {};
 	debugOverlayRawWindow.minCornerPosition = Vector2(0.0f, 0.0f);
@@ -57,7 +66,7 @@ void DebugOverlay::Render()
 
 		// Layers
 		float layerRawTextPositionY = 60.0f;
-		for (int Index = 0; Index < m_layerStack.GetLayers().size(); Index++)
+		for (std::size_t Index = 0; Index < m_layerStack.GetLayers().size(); Index++)
 		{
 			Layer* Layer = m_layerStack.GetLayers()[Index];
 

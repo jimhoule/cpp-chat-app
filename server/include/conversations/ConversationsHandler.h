@@ -29,8 +29,12 @@ private:
 
 	ConversationsService& m_conversationsService;
 
-	// NOTE: Borrowed from the module, which owns it and outlives this handler
-	Logger& m_logger;
+	/**
+	 * NOTES:
+	 * 	- Borrowed from the module, which owns it and outlives this handler
+	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
+	 */
+	[[maybe_unused]] Logger& m_logger;
 
 	AllOpenConversationsFoundByUserIdSocketEventSerializer m_allOpenConversationsFoundByUserIdSocketEventSerializer = {};
 
