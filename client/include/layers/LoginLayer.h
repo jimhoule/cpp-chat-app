@@ -22,7 +22,7 @@ public:
 	void OnRender() override;
 
 private:
-	Gui m_gui = {};
+	const Gui& m_gui;
 
 	Navigation& m_navigation;
 

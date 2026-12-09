@@ -16,7 +16,7 @@
 
 ChatLayer::ChatLayer(
 	const std::string& id,
-	const Gui& gui,
+	Gui& gui,
 	Navigation& navigation,
 	AuthApi& authApi,
 	ConversationsApi& conversationsApi,

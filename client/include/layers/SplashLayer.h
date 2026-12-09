@@ -23,7 +23,7 @@ public:
 	void OnUpdate() override;
 
 private:
-	Gui m_gui = {};
+	const Gui& m_gui;
 
 	Navigation& m_navigation;
 

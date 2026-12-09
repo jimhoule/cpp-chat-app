@@ -23,7 +23,7 @@ public:
 	void Render();
 
 private:
-	Gui m_gui = {};
+	const Gui& m_gui;
 	LayerStack& m_layerStack;
 	std::deque<ScreenMessage> m_screenMessages = {};
 	std::chrono::steady_clock::time_point m_previousUpdateTime = std::chrono::steady_clock::now();
