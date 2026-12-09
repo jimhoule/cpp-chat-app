@@ -3,7 +3,7 @@
 // **********
 // * PUBLIC *
 // **********
-SessionsInMemoryRepository::SessionsInMemoryRepository(Logger& logger)
+SessionsInMemoryRepository::SessionsInMemoryRepository(const Logger& logger)
 	: m_logger(logger)
 {}
 

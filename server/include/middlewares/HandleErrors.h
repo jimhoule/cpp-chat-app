@@ -2,4 +2,4 @@
 
 #include "socket/TcpServer.h"
 
-[[nodiscard]] TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, Logger& logger);
+[[nodiscard]] TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, const Logger& logger);

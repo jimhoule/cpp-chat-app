@@ -5,7 +5,7 @@
 // **********
 // * PUBLIC *
 // **********
-UsersInMemoryRepository::UsersInMemoryRepository(Logger& logger)
+UsersInMemoryRepository::UsersInMemoryRepository(const Logger& logger)
 	: m_logger(logger)
 {}
 

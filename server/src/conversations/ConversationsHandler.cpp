@@ -5,7 +5,7 @@
 // **********
 // * PUBLIC *
 // **********
-ConversationsHandler::ConversationsHandler(TcpServer& tcpServer, ConversationsService& conversationsService, Logger& logger)
+ConversationsHandler::ConversationsHandler(TcpServer& tcpServer, ConversationsService& conversationsService, const Logger& logger)
 	: m_tcpServer(tcpServer)
 	, m_conversationsService(conversationsService)
 	, m_logger(logger)

@@ -10,7 +10,7 @@ class LocalDataDirectory
 {
 public:
 	// NOTE: Resolves the path once (LOCAL_DATA_DIRECTORY then the OS app data directory and then the working directory)
-	LocalDataDirectory(Logger& logger);
+	LocalDataDirectory(const Logger& logger);
 
 	// NOTE: Creates the directory if missing (it does not exist on a first run) and also logs and returns false on failure
 	[[nodiscard]] bool EnsureExists() const;
@@ -18,7 +18,7 @@ public:
 
 private:
 	// NOTE: Declared first so it is bound before the path that resolves using it
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	std::filesystem::path m_path = {};
 

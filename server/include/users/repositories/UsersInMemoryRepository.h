@@ -14,7 +14,7 @@ class Logger;
 class UsersInMemoryRepository : public IUsersRepository
 {
 public:
-	UsersInMemoryRepository(Logger& logger);
+	UsersInMemoryRepository(const Logger& logger);
 
 	[[nodiscard]] User Create(const User& user) override;
 	[[nodiscard]] std::optional<User> FindByEmail(const std::string& email) const override;
@@ -30,5 +30,5 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this repository
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 };

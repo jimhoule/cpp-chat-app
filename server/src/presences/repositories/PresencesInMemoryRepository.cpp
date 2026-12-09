@@ -8,7 +8,7 @@
 // **********
 // * PUBLIC *
 // **********
-PresencesInMemoryRepository::PresencesInMemoryRepository(Logger& logger)
+PresencesInMemoryRepository::PresencesInMemoryRepository(const Logger& logger)
 	: m_logger(logger)
 {}
 

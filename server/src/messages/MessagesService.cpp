@@ -15,7 +15,7 @@ constexpr std::size_t MAX_MESSAGES_PAGE_ITEMS = 42;
 // **********
 // * PUBLIC *
 // **********
-MessagesService::MessagesService(std::unique_ptr<IMessagesRepository> messagesRepository, ConversationsService& conversationsService, UuidService& uuidService, Logger& logger)
+MessagesService::MessagesService(std::unique_ptr<IMessagesRepository> messagesRepository, ConversationsService& conversationsService, UuidService& uuidService, const Logger& logger)
 	: m_messagesRepository(std::move(messagesRepository))
 	, m_conversationsService(conversationsService)
 	, m_uuidService(uuidService)

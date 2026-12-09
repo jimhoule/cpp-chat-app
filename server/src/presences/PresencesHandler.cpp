@@ -5,7 +5,7 @@
 // **********
 // * PUBLIC *
 // **********
-PresencesHandler::PresencesHandler(TcpServer& tcpServer, PresencesService& presencesService, Logger& logger)
+PresencesHandler::PresencesHandler(TcpServer& tcpServer, PresencesService& presencesService, const Logger& logger)
 	: m_tcpServer(tcpServer)
 	, m_presencesService(presencesService)
 	, m_logger(logger)

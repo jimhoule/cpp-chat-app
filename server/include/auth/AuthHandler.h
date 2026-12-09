@@ -21,7 +21,7 @@ class Logger;
 class AuthHandler
 {
 public:
-	AuthHandler(TcpServer& tcpServer, AuthService& authService, Logger& logger);
+	AuthHandler(TcpServer& tcpServer, AuthService& authService, const Logger& logger);
 
 	void HandleAuthenticate(const TcpServer::EventContext& context);
 	void HandleLogin(const TcpServer::EventContext& context);
@@ -38,7 +38,7 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this handler
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	AuthenticatedSocketEventSerializer m_authenticatedSocketEventSerializer = {};
 	AuthenticateSocketEventPayloadDeserializer m_authenticateSocketEventPayloadDeserializer = {};

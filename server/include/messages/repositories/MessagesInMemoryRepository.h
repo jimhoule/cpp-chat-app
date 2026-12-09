@@ -14,7 +14,7 @@ class Logger;
 class MessagesInMemoryRepository : public IMessagesRepository
 {
 public:
-	MessagesInMemoryRepository(Logger& logger);
+	MessagesInMemoryRepository(const Logger& logger);
 
 	[[nodiscard]] MessagesCount CountByConversationIdAfter(const std::string& conversationId, const std::string& excludedSenderId, std::uint64_t afterPosition) override;
 	[[nodiscard]] MessagesCountsMap CountByConversationIdsAfter(const AfterPositionsMap& afterPositionsMap, const std::string& excludedSenderId) override;
@@ -28,5 +28,5 @@ private:
 	std::uint64_t m_nextPosition = 1;
 
 	// NOTE: Borrowed from the module, which owns it and outlives this repository
-	Logger& m_logger;
+	const Logger& m_logger;
 };

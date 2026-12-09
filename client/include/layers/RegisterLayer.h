@@ -14,7 +14,7 @@ class Navigation;
 class RegisterLayer : public Layer
 {
 public:
-	RegisterLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, Logger& logger);
+	RegisterLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, const Logger& logger);
 
 	void OnAttach() override;
 	void OnDetach() override;

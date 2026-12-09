@@ -58,7 +58,7 @@ public:
 		std::string password;
 	};
 
-	UsersService(std::unique_ptr<IUsersRepository> usersRepository, EncryptionService& encryptionService, UuidService& uuidService, Logger& logger);
+	UsersService(std::unique_ptr<IUsersRepository> usersRepository, EncryptionService& encryptionService, UuidService& uuidService, const Logger& logger);
 
 	[[nodiscard]] UserResult Create(const CreateUserDto& createUserDto);
 	[[nodiscard]] UserResult FindById(const FindUserByIdDto& findUserByIdDto);
@@ -78,7 +78,7 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this service
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	[[nodiscard]] UserView ConvertUserToUserView(const User& user) const;
 };

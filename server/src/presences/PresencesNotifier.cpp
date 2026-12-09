@@ -7,7 +7,7 @@
 // **********
 // * PUBLIC *
 // **********
-PresencesNotifier::PresencesNotifier(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, Logger& logger)
+PresencesNotifier::PresencesNotifier(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, const Logger& logger)
 	: m_tcpServer(tcpServer)
 	, m_presencesService(presencesService)
 	, m_usersService(usersService)

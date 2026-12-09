@@ -39,7 +39,7 @@ public:
 		std::string id;
 	};
 
-	SessionsService(std::unique_ptr<ISessionsRepository> usersRepository, UuidService& uuidService, Logger& logger);
+	SessionsService(std::unique_ptr<ISessionsRepository> usersRepository, UuidService& uuidService, const Logger& logger);
 
 	[[nodiscard]] SessionResult Create(const CreateSessionDto& createSessionDto);
 	SessionResult Delete(const DeleteSessionDto& deleteSessionDto);
@@ -57,7 +57,7 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this service
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	[[nodiscard]] std::time_t GenerateExpirationTime(std::time_t now) const;
 	[[nodiscard]] bool IsExpired(std::time_t expiredAt) const;

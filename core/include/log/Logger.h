@@ -14,9 +14,9 @@ public:
 	// NOTE: ALWAYS provide a public virtual destructor
 	virtual ~Logger() = default;
 
-	virtual void Error(const std::string& Message);
-	virtual void Info(const std::string& Message);
-	virtual void Warning(const std::string& Message);
+	virtual void Error(const std::string& Message) const;
+	virtual void Info(const std::string& Message) const;
+	virtual void Warning(const std::string& Message) const;
 
 private:
 	std::string m_Name = "";
@@ -32,5 +32,5 @@ private:
 		{ LogLevel::WARNING, "\033[33m" }
 	};
 
-	void Log(LogLevel LogLevel, const std::string& Message);
+	void Log(LogLevel LogLevel, const std::string& Message) const;
 };

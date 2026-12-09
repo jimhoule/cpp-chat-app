@@ -13,7 +13,7 @@ class Logger;
 class PresencesHandler
 {
 public:
-	PresencesHandler(TcpServer& tcpServer, PresencesService& presencesService, Logger& logger);
+	PresencesHandler(TcpServer& tcpServer, PresencesService& presencesService, const Logger& logger);
 
 	void HandleFindAllOpenPresencesByUserId(const TcpServer::EventContext& context);
 	void HandleFindAllPresencesByConversationId(const TcpServer::EventContext& context);
@@ -28,7 +28,7 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this handler
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	AllOpenPresencesFoundByUserIdSocketEventSerializer m_allOpenPresencesFoundByUserIdSocketEventSerializer = {};
 

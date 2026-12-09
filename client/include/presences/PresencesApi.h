@@ -25,7 +25,7 @@ public:
 		std::string conversationId;
 	};
 
-	PresencesApi(TcpClient& tcpClient, Logger& logger);
+	PresencesApi(TcpClient& tcpClient, const Logger& logger);
 	~PresencesApi();
 
 	// NOTE: Exposes observable view only so callers cannot notify
@@ -56,7 +56,7 @@ private:
 	UserOnlineSocketEventPayloadDeserializer m_userOnlineSocketEventPayloadDeserializer = {};
 
 	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	void HandleAllPresencesFound(const TcpClient::EventContext& context);
 	void HandleAllOpenPresencesFound(const TcpClient::EventContext& context);

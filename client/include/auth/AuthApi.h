@@ -44,7 +44,7 @@ public:
 
 	};
 
-	AuthApi(TcpClient& tcpClient, SessionStore& sessionStore, Logger& logger);
+	AuthApi(TcpClient& tcpClient, SessionStore& sessionStore, const Logger& logger);
 	~AuthApi();
 
 	// NOTE: Exposes observable view only so callers cannot notify
@@ -90,7 +90,7 @@ private:
 	std::optional<UserView> m_currentUser = std::nullopt;
 	std::optional<PresenceView> m_currentUserPresence = std::nullopt;
 
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	void HandleAuthenticated(const TcpClient::EventContext& context);
 	void HandleError(const TcpClient::EventContext& context);

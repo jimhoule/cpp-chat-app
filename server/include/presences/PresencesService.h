@@ -60,7 +60,7 @@ public:
 		std::string userId;
 	};
 
-	PresencesService(std::unique_ptr<IPresencesRepository> presencesRepository, ConversationsService& conversationsService, Logger& logger);
+	PresencesService(std::unique_ptr<IPresencesRepository> presencesRepository, ConversationsService& conversationsService, const Logger& logger);
 
 	[[nodiscard]] PresencesResult FindAllByConversationId(const FindAllPresencesByConversationIdDto& findAllPresencesByConversationIdDto);
 	[[nodiscard]] PresencesResult FindAllOpenByUserId(const FindAllOpenPresencesByUserIdDto& findAllOpenPresencesByUserIdDto);
@@ -76,7 +76,7 @@ private:
 	ConversationsService& m_conversationsService;
 
 	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	[[nodiscard]] std::vector<PresenceView> ConvertPresencesToPresenceViews(const std::vector<Presence>& presences) const;
 	[[nodiscard]] PresenceView ConvertPresenceToPresenceView(const Presence& presence) const;

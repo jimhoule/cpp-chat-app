@@ -11,7 +11,7 @@ class Logger;
 class UuidService
 {
 public:
-	UuidService(std::unique_ptr<IUuidProvider> uuidProvider, Logger& logger);
+	UuidService(std::unique_ptr<IUuidProvider> uuidProvider, const Logger& logger);
 
 	[[nodiscard]] std::string Generate() const;
 
@@ -23,5 +23,5 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this service
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 };

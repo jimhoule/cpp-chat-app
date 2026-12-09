@@ -3,7 +3,7 @@
 // **********
 // * PUBLIC *
 // **********
-MessagesApi::MessagesApi(TcpClient& tcpClient, Logger& logger)
+MessagesApi::MessagesApi(TcpClient& tcpClient, const Logger& logger)
 	: m_tcpClient(tcpClient)
 	, m_logger(logger)
 {

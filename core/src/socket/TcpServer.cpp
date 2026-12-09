@@ -22,7 +22,7 @@ constexpr int EPOLL_WAIT_TIMEOUT_MILLISECONDS = 1000;
 // **********
 // * PUBLIC *
 // **********
-TcpServer::TcpServer(unsigned int port, std::chrono::seconds silenceTimeout, Logger& logger)
+TcpServer::TcpServer(unsigned int port, std::chrono::seconds silenceTimeout, const Logger& logger)
 	: m_port(port)
 	, m_silenceTimeout(silenceTimeout)
 	, m_logger(logger)

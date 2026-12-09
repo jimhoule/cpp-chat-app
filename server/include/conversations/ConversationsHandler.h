@@ -17,7 +17,7 @@ class Logger;
 class ConversationsHandler
 {
 public:
-	ConversationsHandler(TcpServer& tcpServer, ConversationsService& conversationsService, Logger& logger);
+	ConversationsHandler(TcpServer& tcpServer, ConversationsService& conversationsService, const Logger& logger);
 
 	void HandleCloseConversation(const TcpServer::EventContext& context);
 	void HandleFindAllOpenConversationsByUserId(const TcpServer::EventContext& context);
@@ -34,7 +34,7 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this handler
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	AllOpenConversationsFoundByUserIdSocketEventSerializer m_allOpenConversationsFoundByUserIdSocketEventSerializer = {};
 

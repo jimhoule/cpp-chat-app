@@ -26,7 +26,7 @@ public:
 		std::unique_ptr<Layer> layer = nullptr;
 	};
 
-	Navigation(LayerStack& layerStack, Logger& logger);
+	Navigation(LayerStack& layerStack, const Logger& logger);
 
 	// Rule of Five: Explicitly delete copy/move to prevent slicing
 	Navigation(const Navigation&) = delete;
@@ -47,7 +47,7 @@ private:
 	std::unordered_map<ScreenName, Screen> m_screensMap = {};
 
 	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	void Clear();
 };

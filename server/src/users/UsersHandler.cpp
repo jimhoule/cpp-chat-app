@@ -5,7 +5,7 @@
 // **********
 // * PUBLIC *
 // **********
-UsersHandler::UsersHandler(TcpServer& tcpServer, UsersService& usersService, Logger& logger)
+UsersHandler::UsersHandler(TcpServer& tcpServer, UsersService& usersService, const Logger& logger)
 	: m_tcpServer(tcpServer)
 	, m_usersService(usersService)
 	, m_logger(logger)

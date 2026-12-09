@@ -6,7 +6,7 @@
 // **********
 // * PUBLIC *
 // **********
-RegisterLayer::RegisterLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, Logger& logger)
+RegisterLayer::RegisterLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, const Logger& logger)
 	: Layer(id, logger)
 	, m_gui(gui)
 	, m_navigation(navigation)

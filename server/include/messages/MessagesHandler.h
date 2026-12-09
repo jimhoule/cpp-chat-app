@@ -20,7 +20,7 @@ class Logger;
 class MessagesHandler
 {
 public:
-	MessagesHandler(TcpServer& tcpServer, MessagesService& messagesService, Logger& logger);
+	MessagesHandler(TcpServer& tcpServer, MessagesService& messagesService, const Logger& logger);
 
 	void HandleCreateMessage(const TcpServer::EventContext& context);
 	void HandleFindAllOpenMessagesReadStatesByUserId(const TcpServer::EventContext& context);
@@ -38,7 +38,7 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this handler
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	AllOpenMessagesReadStatesFoundByUserIdSocketEventSerializer m_allOpenMessagesReadStatesFoundByUserIdSocketEventSerializer = {};
 

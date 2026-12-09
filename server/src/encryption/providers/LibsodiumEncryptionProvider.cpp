@@ -15,7 +15,7 @@
  * 	  single threaded, the function itself is not safe to race
  * 	- It returns 0 on the first call and 1 when already initialized, only -1 is a real failure
  */
-LibsodiumEncryptionProvider::LibsodiumEncryptionProvider(Logger& logger)
+LibsodiumEncryptionProvider::LibsodiumEncryptionProvider(const Logger& logger)
 	: m_logger(logger)
 {
 	int sodiumResult = sodium_init();

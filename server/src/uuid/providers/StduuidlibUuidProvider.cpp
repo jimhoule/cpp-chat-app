@@ -5,7 +5,7 @@
 // **********
 // * PUBLIC *
 // **********
-StduuidlibUuidProvider::StduuidlibUuidProvider(Logger& logger)
+StduuidlibUuidProvider::StduuidlibUuidProvider(const Logger& logger)
 	: m_logger(logger)
 {}
 

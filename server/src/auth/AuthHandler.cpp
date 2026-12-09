@@ -10,7 +10,7 @@
 // **********
 // * PUBLIC *
 // **********
-AuthHandler::AuthHandler(TcpServer& tcpServer, AuthService& authService, Logger& logger)
+AuthHandler::AuthHandler(TcpServer& tcpServer, AuthService& authService, const Logger& logger)
 	: m_tcpServer(tcpServer)
 	, m_authService(authService)
 	, m_logger(logger)

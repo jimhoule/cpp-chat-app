@@ -23,7 +23,7 @@ ChatLayer::ChatLayer(
 	MessagesApi& messagesApi,
 	PresencesApi& presencesApi,
 	UsersApi& usersApi,
-	Logger& logger
+	const Logger& logger
 )
 	: Layer(id, logger)
 	, m_gui(gui)

@@ -76,7 +76,7 @@ public:
 		std::string messageId;
 	};
 
-	MessagesService(std::unique_ptr<IMessagesRepository> messagesRepository, ConversationsService& conversationsService, UuidService& uuidService, Logger& logger);
+	MessagesService(std::unique_ptr<IMessagesRepository> messagesRepository, ConversationsService& conversationsService, UuidService& uuidService, const Logger& logger);
 
 	[[nodiscard]] CreateMessageResult Create(const CreateMessageDto& createMessageDto);
 	[[nodiscard]] MessagesReadStatesResult FindAllOpenReadStatesByUserId(const FindAllOpenMessagesReadStatesByUserIdDto& findAllOpenMessagesReadStatesByUserIdDto);
@@ -98,7 +98,7 @@ private:
 	UuidService& m_uuidService;
 
 	// NOTE: Borrowed from the module, which owns it and outlives this service
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	[[nodiscard]] MessageView ConvertMessageToMessageView(const Message& message) const;
 	[[nodiscard]] bool IsConversationUser(const std::string& conversationId, const std::string& userId) const;

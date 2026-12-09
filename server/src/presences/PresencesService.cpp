@@ -7,7 +7,7 @@
 // **********
 // * PUBLIC *
 // **********
-PresencesService::PresencesService(std::unique_ptr<IPresencesRepository> presencesRepository, ConversationsService& conversationsService, Logger& logger)
+PresencesService::PresencesService(std::unique_ptr<IPresencesRepository> presencesRepository, ConversationsService& conversationsService, const Logger& logger)
 	: m_presencesRepository(std::move(presencesRepository))
 	, m_conversationsService(conversationsService)
 	, m_logger(logger)

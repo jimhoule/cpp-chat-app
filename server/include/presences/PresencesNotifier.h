@@ -12,7 +12,7 @@ class UsersService;
 class PresencesNotifier
 {
 public:
-	PresencesNotifier(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, Logger& logger);
+	PresencesNotifier(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, const Logger& logger);
 
 	void HandleUserBound(const TcpServer::UserBoundContext& context);
 	void HandleUserUnbound(const TcpServer::UserUnboundContext& context);
@@ -23,7 +23,7 @@ private:
 	PresencesService& m_presencesService;
 	UsersService& m_usersService;
 
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	UserOfflineSocketEventSerializer m_userOfflineSocketEventSerializer = {};
 	UserOnlineSocketEventSerializer m_userOnlineSocketEventSerializer = {};

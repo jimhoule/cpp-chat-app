@@ -5,7 +5,7 @@
 // **********
 // * PUBLIC *
 // **********
-UuidService::UuidService(std::unique_ptr<IUuidProvider> uuidProvider, Logger& logger)
+UuidService::UuidService(std::unique_ptr<IUuidProvider> uuidProvider, const Logger& logger)
 	: m_uuidProvider(std::move(uuidProvider))
 	, m_logger(logger)
 {}

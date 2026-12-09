@@ -10,7 +10,7 @@ DebugLogger::DebugLogger(const std::string& name, const std::string& context, De
 	, m_debugOverlay(debugOverlay)
 {}
 
-void DebugLogger::Error(const std::string& message)
+void DebugLogger::Error(const std::string& message) const
 {
 	DebugOverlay::ScreenMessage errorScreenMessage = {};
 	errorScreenMessage.text = message;
@@ -20,7 +20,7 @@ void DebugLogger::Error(const std::string& message)
 	Logger::Error(message);
 }
 
-void DebugLogger::Info(const std::string& message)
+void DebugLogger::Info(const std::string& message) const
 {
 	DebugOverlay::ScreenMessage infoScreenMessage = {};
 	infoScreenMessage.text = message;
@@ -30,7 +30,7 @@ void DebugLogger::Info(const std::string& message)
 	Logger::Info(message);
 }
 
-void DebugLogger::Warning(const std::string& message)
+void DebugLogger::Warning(const std::string& message) const
 {
 	DebugOverlay::ScreenMessage warningScreenMessage = {};
 	warningScreenMessage.text = message;

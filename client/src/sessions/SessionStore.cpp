@@ -11,7 +11,7 @@
 // **********
 // * PUBLIC *
 // **********
-SessionStore::SessionStore(const LocalDataDirectory& localDataDirectory, Logger& logger)
+SessionStore::SessionStore(const LocalDataDirectory& localDataDirectory, const Logger& logger)
 	: m_localDataDirectory(localDataDirectory)
 	, m_logger(logger)
 	, m_filePath(localDataDirectory.GetFilePath("session"))

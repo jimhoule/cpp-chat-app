@@ -111,7 +111,7 @@ public:
 		std::unique_ptr<IConversationsRepository> conversationsRepository,
 		UsersService& usersService,
 		UuidService& uuidService,
-		Logger& logger
+		const Logger& logger
 	);
 
 	[[nodiscard]] LastReadMessagePositionResult AdvanceLastReadMessagePosition(const AdvanceLastReadMessagePositionDto& advanceLastReadMessagePositionDto);
@@ -168,7 +168,7 @@ private:
 	UuidService& m_uuidService;
 
 	// NOTE: Borrowed from the module, which owns it and outlives this service
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	[[nodiscard]] UserViewsMap BuildUserViewsMap(const std::unordered_set<std::string>& userIds) const;
 	[[nodiscard]] std::unordered_set<std::string> CollectUserIds(const std::vector<Conversation>& conversations) const;

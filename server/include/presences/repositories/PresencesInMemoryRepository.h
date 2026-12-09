@@ -13,7 +13,7 @@ class Logger;
 class PresencesInMemoryRepository : public IPresencesRepository
 {
 public:
-	PresencesInMemoryRepository(Logger& logger);
+	PresencesInMemoryRepository(const Logger& logger);
 
 	[[nodiscard]] Presence FindByUserId(const std::string& userId) const override;
 	[[nodiscard]] std::vector<Presence> FindByUserIds(const std::unordered_set<std::string>& userIds) const override;                                    
@@ -28,5 +28,5 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this repository
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 };

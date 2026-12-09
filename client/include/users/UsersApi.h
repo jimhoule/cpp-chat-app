@@ -18,7 +18,7 @@ public:
 		std::string search;
 	};
 
-	UsersApi(TcpClient& tcpClient, Logger& logger);
+	UsersApi(TcpClient& tcpClient, const Logger& logger);
 	~UsersApi();
 
 	// NOTE: Exposes observable view only so callers cannot notify
@@ -35,7 +35,7 @@ private:
 	UsersSearchedSocketEventPayloadDeserializer m_usersSearchedSocketEventPayloadDeserializer = {};
 
 	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	void HandleUsersSearched(const TcpClient::EventContext& context);
 };

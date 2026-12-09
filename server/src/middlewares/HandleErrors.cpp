@@ -6,7 +6,7 @@
 #include "serializers/ErrorSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
 
-TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, Logger& logger)
+TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, const Logger& logger)
 {
 	return [&tcpServer, &logger](const std::exception& exception, TcpServer::EventErrorContext& context) {
 		SocketErrorCode socketErrorCode = SocketErrorCode::INTERNAL;

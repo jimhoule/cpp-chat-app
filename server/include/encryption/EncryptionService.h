@@ -23,7 +23,7 @@ public:
 
 	};
 
-	EncryptionService(std::unique_ptr<IEncryptionProvider> encryptionProvider, Logger& logger);
+	EncryptionService(std::unique_ptr<IEncryptionProvider> encryptionProvider, const Logger& logger);
 
 	[[nodiscard]] std::string Encrypt(const EncryptStringDto& encryptStringDto) const;
 	[[nodiscard]] bool Verify(const VerifyStringDto& verifyStringDto) const;
@@ -36,5 +36,5 @@ private:
 	 * 	- Borrowed from the module, which owns it and outlives this service
 	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	 */
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 };

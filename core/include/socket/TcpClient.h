@@ -32,7 +32,7 @@ struct EventContext
 	using EventHandlerMethod = void (TOwner::*)(const EventContext&);
 	using EventHandlerOwner = const void*;
 
-	TcpClient(std::chrono::seconds pingInterval, Logger& logger);
+	TcpClient(std::chrono::seconds pingInterval, const Logger& logger);
 
 	void Close();
 	[[nodiscard]] bool Connect(int serverPort, const std::string &serverIpAddress);
@@ -98,7 +98,7 @@ private:
 
 	SocketEventDeserializer m_socketEventDeserializer = {};
 
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	void AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, const EventHandler& handler);
 	void DispatchTcpFrame(const std::string& serializedTcpFrame);

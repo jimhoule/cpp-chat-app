@@ -54,7 +54,7 @@ public:
 		MessagesApi& messagesApi,
 		PresencesApi& presencesApi,
 		UsersApi& usersApi,
-		Logger& logger
+		const Logger& logger
 	);
 
 	void OnAttach() override;

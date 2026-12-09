@@ -15,7 +15,7 @@ class Navigation;
 class SplashLayer : public Layer
 {
 public:
-	SplashLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, Logger& logger);
+	SplashLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, const Logger& logger);
 
 	void OnAttach() override;
 	void OnDetach() override;

@@ -17,7 +17,7 @@ constexpr int READ_CHUNK_SIZE = 4096;
 // **********
 // * PUBLIC *
 // **********
-TcpClient::TcpClient(std::chrono::seconds pingInterval, Logger& logger)
+TcpClient::TcpClient(std::chrono::seconds pingInterval, const Logger& logger)
 	: m_pingInterval(pingInterval)
 	, m_logger(logger)
 {}

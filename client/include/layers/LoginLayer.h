@@ -14,7 +14,7 @@ class Navigation;
 class LoginLayer : public Layer
 {
 public:
-	LoginLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, Logger& logger);
+	LoginLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, const Logger& logger);
 
 	void OnAttach() override;
 	void OnDetach() override;

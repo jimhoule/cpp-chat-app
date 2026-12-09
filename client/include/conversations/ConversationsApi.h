@@ -34,7 +34,7 @@ public:
 		std::vector<std::string> userIds;
 	};
 
-	ConversationsApi(TcpClient& tcpClient, Logger& logger);
+	ConversationsApi(TcpClient& tcpClient, const Logger& logger);
 	~ConversationsApi();
 
 	// NOTE: Exposes observable view only so callers cannot notify
@@ -67,7 +67,7 @@ private:
 	ConversationReopenedSocketEventPayloadDeserializer m_conversationReopenedSocketEventPayloadDeserializer = {};
 
 	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
-	[[maybe_unused]] Logger& m_logger;
+	[[maybe_unused]] const Logger& m_logger;
 
 	void HandleAllOpenConversationsFound(const TcpClient::EventContext& context);
 	void HandleConversationClosed(const TcpClient::EventContext& context);

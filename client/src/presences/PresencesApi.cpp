@@ -3,7 +3,7 @@
 // **********
 // * PUBLIC *
 // **********
-PresencesApi::PresencesApi(TcpClient& tcpClient, Logger& logger)
+PresencesApi::PresencesApi(TcpClient& tcpClient, const Logger& logger)
 	: m_tcpClient(tcpClient)
 	, m_logger(logger)
 {

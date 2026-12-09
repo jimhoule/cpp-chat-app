@@ -64,7 +64,7 @@ public:
 	template<typename TOwner>
 	using UserUnboundListenerMethod = void (TOwner::*)(const UserUnboundContext&);
 
-	TcpServer(unsigned int port, std::chrono::seconds silenceTimeout, Logger& logger);
+	TcpServer(unsigned int port, std::chrono::seconds silenceTimeout, const Logger& logger);
 
 	void BindConnectionUser(int clientSocket, const std::string& userId);
 	void Close();
@@ -203,7 +203,7 @@ private:
 	std::vector<UserBoundListener> m_userBoundListeners = {};
 	std::vector<UserUnboundListener> m_userUnboundListeners = {};
 
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	void AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, const EventHandler& handler);
 	void AddUserBoundListener(const UserBoundListener& listener);

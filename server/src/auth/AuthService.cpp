@@ -7,7 +7,7 @@
 // **********
 // * PUBLIC *
 // **********
-AuthService::AuthService(PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService, Logger& logger)
+AuthService::AuthService(PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService, const Logger& logger)
 	: m_presencesService(presencesService)
 	, m_sessionsService(sessionsService)
 	, m_usersService(usersService)

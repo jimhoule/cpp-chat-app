@@ -15,7 +15,7 @@ class Logger;
 class ConversationsInMemoryRepository : public IConversationsRepository
 {
 public:
-	ConversationsInMemoryRepository(Logger& logger);
+	ConversationsInMemoryRepository(const Logger& logger);
 
 	[[nodiscard]] std::optional<Conversation> AdvanceLastReadMessagePosition(
 		const std::string& id,
@@ -35,7 +35,7 @@ private:
 	std::vector<Conversation> m_conversations = {};
 
 	// NOTE: Borrowed from the module, which owns it and outlives this repository
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	/**
 	 * NOTES:

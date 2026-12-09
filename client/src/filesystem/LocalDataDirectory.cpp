@@ -8,7 +8,7 @@
 // **********
 // * PUBLIC *
 // **********
-LocalDataDirectory::LocalDataDirectory(Logger& logger)
+LocalDataDirectory::LocalDataDirectory(const Logger& logger)
 	: m_logger(logger)
 	, m_path(ResolvePath())
 {}

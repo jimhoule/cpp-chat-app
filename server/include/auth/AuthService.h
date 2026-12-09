@@ -63,7 +63,7 @@ public:
 		std::string password;
 	};
 
-	AuthService(PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService, Logger& logger);
+	AuthService(PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService, const Logger& logger);
 
 	[[nodiscard]] AuthResult Authenticate(const AuthenticateDto& authenticateDto);
 	/**
@@ -84,7 +84,7 @@ private:
 	UsersService& m_usersService;
 
 	// NOTE: Borrowed from the module, which owns it and outlives this service
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	[[nodiscard]] Session CreateSession(const std::string& userId);
 };

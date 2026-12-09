@@ -6,7 +6,7 @@
 // **********
 // * PUBLIC *
 // **********
-SplashLayer::SplashLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, Logger& logger)
+SplashLayer::SplashLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, const Logger& logger)
 	: Layer(id, logger)
 	, m_gui(gui)
 	, m_navigation(navigation)

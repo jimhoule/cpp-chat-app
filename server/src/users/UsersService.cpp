@@ -8,7 +8,7 @@
 // **********
 // * PUBLIC *
 // **********
-UsersService::UsersService(std::unique_ptr<IUsersRepository> usersRepository, EncryptionService& encryptionService, UuidService& uuidService, Logger& logger)
+UsersService::UsersService(std::unique_ptr<IUsersRepository> usersRepository, EncryptionService& encryptionService, UuidService& uuidService, const Logger& logger)
 	: m_usersRepository(std::move(usersRepository))
 	, m_encryptionService(encryptionService)
 	, m_uuidService(uuidService)

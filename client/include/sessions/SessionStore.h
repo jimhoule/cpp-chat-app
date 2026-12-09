@@ -11,7 +11,7 @@ class Logger;
 class SessionStore
 {
 public:
-	SessionStore(const LocalDataDirectory& localDataDirectory, Logger& logger);
+	SessionStore(const LocalDataDirectory& localDataDirectory, const Logger& logger);
 
 	void Clear();
 	[[nodiscard]] std::optional<std::string> Load() const;
@@ -20,7 +20,7 @@ public:
 private:
 	const LocalDataDirectory& m_localDataDirectory;
 
-	Logger& m_logger;
+	const Logger& m_logger;
 
 	std::filesystem::path m_filePath = {};
 };

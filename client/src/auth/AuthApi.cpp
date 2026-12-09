@@ -6,7 +6,7 @@
 // **********
 // * PUBLIC *
 // **********
-AuthApi::AuthApi(TcpClient& tcpClient, SessionStore& sessionStore, Logger& logger)
+AuthApi::AuthApi(TcpClient& tcpClient, SessionStore& sessionStore, const Logger& logger)
 	: m_tcpClient(tcpClient)
 	, m_sessionStore(sessionStore)
 	, m_logger(logger)

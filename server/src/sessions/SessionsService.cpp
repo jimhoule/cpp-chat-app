@@ -10,7 +10,7 @@ constexpr std::time_t SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 // **********
 // * PUBLIC *
 // **********
-SessionsService::SessionsService(std::unique_ptr<ISessionsRepository> sessionsRepository, UuidService& uuidService, Logger& logger)
+SessionsService::SessionsService(std::unique_ptr<ISessionsRepository> sessionsRepository, UuidService& uuidService, const Logger& logger)
 	: m_sessionsRepository(std::move(sessionsRepository))
 	, m_uuidService(uuidService)
 	, m_logger(logger)

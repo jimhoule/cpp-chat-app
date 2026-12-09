@@ -7,7 +7,7 @@
 // **********
 // * PUBLIC *
 // **********
-MessagesHandler::MessagesHandler(TcpServer& tcpServer, MessagesService& messagesService, Logger& logger)
+MessagesHandler::MessagesHandler(TcpServer& tcpServer, MessagesService& messagesService, const Logger& logger)
 	: m_tcpServer(tcpServer)
 	, m_messagesService(messagesService)
 	, m_logger(logger)

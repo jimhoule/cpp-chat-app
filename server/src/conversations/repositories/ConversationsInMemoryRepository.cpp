@@ -5,7 +5,7 @@
 // **********
 // * PUBLIC *
 // **********
-ConversationsInMemoryRepository::ConversationsInMemoryRepository(Logger& logger)
+ConversationsInMemoryRepository::ConversationsInMemoryRepository(const Logger& logger)
 	: m_logger(logger)
 {}
 

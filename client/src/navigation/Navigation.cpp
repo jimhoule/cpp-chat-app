@@ -7,7 +7,7 @@
 // **********
 // * PUBLIC *
 // **********
-Navigation::Navigation(LayerStack& layerStack, Logger& logger)
+Navigation::Navigation(LayerStack& layerStack, const Logger& logger)
 	: m_layerStack(layerStack)
 	, m_logger(logger)
 {}

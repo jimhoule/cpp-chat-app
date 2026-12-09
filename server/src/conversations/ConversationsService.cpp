@@ -17,7 +17,7 @@ ConversationsService::ConversationsService(
 	std::unique_ptr<IConversationsRepository> conversationsRepository,
 	UsersService& usersService,
 	UuidService& uuidService,
-	Logger& logger
+	const Logger& logger
 )
 	: m_conversationsRepository(std::move(conversationsRepository))
 	, m_usersService(usersService)

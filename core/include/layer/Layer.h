@@ -8,7 +8,7 @@ class Logger;
 class Layer
 {
 public:
-	Layer(const std::string& id, Logger& logger);
+	Layer(const std::string& id, const Logger& logger);
 	virtual ~Layer() = default;
 
 	virtual void OnAttach();
@@ -24,7 +24,7 @@ public:
 	void Unsuspend();
 
 protected:
-	Logger& m_logger;
+	const Logger& m_logger;
 
 private:
 	std::string m_id = "";

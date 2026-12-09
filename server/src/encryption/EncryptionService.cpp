@@ -5,7 +5,7 @@
 // **********
 // * PUBLIC *
 // **********
-EncryptionService::EncryptionService(std::unique_ptr<IEncryptionProvider> encryptionProvider, Logger& logger)
+EncryptionService::EncryptionService(std::unique_ptr<IEncryptionProvider> encryptionProvider, const Logger& logger)
 	: m_encryptionProvider(std::move(encryptionProvider))
 	, m_logger(logger)
 {}
