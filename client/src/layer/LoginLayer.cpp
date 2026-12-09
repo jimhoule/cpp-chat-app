@@ -45,7 +45,7 @@ void LoginLayer::OnRender()
 		loginFormContainer.size = Vector2(loginWindowAvailableSpace.x * 0.30f, loginWindowAvailableSpace.y * 0.60f);
 		loginFormContainer.cornerRounding = 10.f;
 		loginFormContainer.bgColor = Rgba(50, 56, 102, 255);
-		loginFormContainer.DrawContent = [this](const Gui::ContainerState&) {
+		loginFormContainer.DrawContent = [this](const Gui::Container::State&) {
 			const Vector2 loginFormContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// TITLE CONTAINER
@@ -54,7 +54,7 @@ void LoginLayer::OnRender()
 			titleContainer.size = Vector2(loginFormContainerAvailableSpace.x, loginFormContainerAvailableSpace.y * 0.25f);
 			// NOTE: Transparent background
 			titleContainer.bgColor = Rgba(0, 0, 0, 0);
-			titleContainer.DrawContent = [this](const Gui::ContainerState&) {
+			titleContainer.DrawContent = [this](const Gui::Container::State&) {
 				// TITLE TEXT
 				Gui::Text titleText = {};
 				titleText.value = "Login";
@@ -74,7 +74,7 @@ void LoginLayer::OnRender()
 			inputsContainer.padding = Vector2(15.0f, 0.0f);
 			// NOTE: Transparent background
 			inputsContainer.bgColor = Rgba(0, 0, 0, 0);
-			inputsContainer.DrawContent = [this](const Gui::ContainerState&) {
+			inputsContainer.DrawContent = [this](const Gui::Container::State&) {
 				const Vector2 inputsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 				// EMAIL TEXT INPUT SINGLELINE
@@ -125,7 +125,7 @@ void LoginLayer::OnRender()
 			buttonsContainer.padding = Vector2(15.0f, 0.0f);
 			// NOTE: Transparent background
 			buttonsContainer.bgColor = Rgba(0, 0, 0, 0);
-			buttonsContainer.DrawContent = [this](const Gui::ContainerState&) {
+			buttonsContainer.DrawContent = [this](const Gui::Container::State&) {
 				const Vector2 buttonsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 				// LOGIN BUTTON
@@ -155,7 +155,7 @@ void LoginLayer::OnRender()
 				registerButtonContainer.size = Vector2(registerTextValueSize.x + registerButtonLabelSize.x, registerTextValueSize.y);
 				// NOTE: Transparent background
 				registerButtonContainer.bgColor = Rgba(0, 0, 0, 0);
-				registerButtonContainer.DrawContent = [this, &registerButtonLabel, &registerTextValue](const Gui::ContainerState&) {
+				registerButtonContainer.DrawContent = [this, &registerButtonLabel, &registerTextValue](const Gui::Container::State&) {
 					// REGISTER TEXT
 					Gui::Text registerText = {};
 					registerText.value = registerTextValue;

@@ -2,14 +2,15 @@
 
 #include "color/Rgba.h"
 #include "Vector.h"
+
 // NOTE: Not inluding header files to avoid conflict with GLAD when imported into client.cpp
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <imgui/imgui.h>
 #include <functional>
-#include <map>
-#include <memory>
 #include <string>
+#include <unordered_set>
+#include <vector>
 
 class Gui
 {
@@ -39,6 +40,33 @@ public:
 		float height;
 	};
 
+	enum class ScrollbarMode
+	{
+		// NOTE: Shown only when the content overflows
+		AUTO,
+		// NOTE: Never shown and the mouse wheel does not scroll
+		DISABLED
+	};
+
+	// NOTE: Both empty keeps ImGui's style colors
+	struct Scrollbar
+	{
+		Rgba color = {};
+		// NOTE: Also used while the grab is dragged
+		Rgba hoveredColor = {};
+		ScrollbarMode mode = ScrollbarMode::AUTO;
+	};
+
+	struct WindowOptions
+	{
+		bool canSaveSettings = false;
+		bool isTitlebarVisible = false;
+		bool isResizable = false;
+		bool isCollapsible = false;
+		bool isMovable = false;
+	};
+
+
 	struct Button
 	{
 		std::string label;
@@ -64,25 +92,26 @@ public:
 		Rgba color = Rgba(255, 255, 255, 255);
 	};
 
-	struct ContainerState
-	{
-		bool isHovered = false;
-	};
-
 	struct Container
 	{
+		struct State
+		{
+			bool isHovered = false;
+		};
+
 		std::string id;
 		Border border = { Rgba(255, 255, 255, 255), 0.0f };
 		Vector2 size;
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		Rgba bgColor = Rgba(0, 0, 0, 255);
 		Rgba bgColorHovered = {};
+		Scrollbar scrollbar = {};
 		float cornerRounding = 0.0f;
 		bool isAutoResizableY = false;
 		bool isAutoResizableX = false;
 		float scrollY = UNSET;
 
-		std::function<void(const ContainerState&)> DrawContent;
+		std::function<void(const State&)> DrawContent;
 		std::function<void()> OnClick = {};
 		std::function<void()> OnHover = {};
 	};
@@ -94,19 +123,19 @@ public:
 		float width = UNSET;
 	};
 
-	struct DropDownMenuItem
-	{
-		std::string text;
-		Rgba textColor = Rgba(255, 255, 255, 255);
-		Rgba bgColorHovered;
-		Rgba textColorHovered;
-
-		std::function<void()> OnClick;
-		std::function<void()> OnHover = {};
-	};
-
 	struct DropDownMenu
 	{
+		struct Item
+		{
+			std::string text;
+			Rgba textColor = Rgba(255, 255, 255, 255);
+			Rgba bgColorHovered;
+			Rgba textColorHovered;
+
+			std::function<void()> OnClick;
+			std::function<void()> OnHover = {};
+		};
+
 		Border border = { Rgba(255, 255, 255, 255), 0.0f };
 		Vector2 size;
 		Vector2 outerPadding = Vector2(0.0f, 0.0f);
@@ -114,7 +143,7 @@ public:
 		Rgba bgColor = Rgba(0, 0, 0, 255);
 		float cornerRounding = 0.0f;
 		float lineHeight = 0.0f;
-		std::vector<std::shared_ptr<DropDownMenuItem>> items;
+		std::vector<Item> items;
 	};
 
 	struct Text
@@ -150,13 +179,10 @@ public:
 		Vector2 size;
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		Rgba bgColor = Rgba(0, 0, 0, 255);
+		Rgba backdropColor = {};
+		Scrollbar scrollbar = { {}, {}, ScrollbarMode::DISABLED };
+		WindowOptions options = {};
 		float cornerRounding = 0.0f;
-		bool canSaveSettings = false;
-		bool isTitlebarVisible = false;
-		bool isScrollbarVisible = false;
-		bool isResizable = false;
-		bool isCollapsible = false;
-		bool isMovable = false;
 	};
 
 	struct Node
@@ -201,10 +227,11 @@ public:
 	struct SearchInput
 	{
 		TextInputSingleline textInputSingleline;
+		Rgba suggestionBgColorHovered = {};
 
-		std::function<std::string(std::shared_ptr<T>)> ExtractLabel;
-		std::function<std::vector<std::shared_ptr<T>()>> OnSearch;
-		std::function<void(std::shared_ptr<T>)> OnSelect;
+		std::function<std::string(const T&)> ExtractLabel;
+		std::function<std::vector<T>()> OnSearch;
+		std::function<void(const T&)> OnSelect;
 	};
 
 	struct TreeNode
@@ -220,12 +247,8 @@ public:
 		Vector2 position = Vector2(0.0f, 0.0f);
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		Rgba bgColor = Rgba(0, 0, 0, 255);
-		bool canSaveSettings = false;
-		bool isTitlebarVisible = false;
-		bool isScrollbarVisible = false;
-		bool isResizable = false;
-		bool isCollapsible = false;
-		bool isMovable = false;
+		Scrollbar scrollbar = { {}, {}, ScrollbarMode::DISABLED };
+		WindowOptions options = {};
 
 		std::function<void()> DrawContent;
 	};
@@ -262,68 +285,74 @@ public:
 	void Clear() const;
 
 	// Elements
-	void DrawButton(Button& button) const;
-	void DrawCircle(Circle& circle) const;
-	void DrawContainer(Container& container) const;
+	void DrawButton(const Button& button) const;
+	void DrawCircle(const Circle& circle) const;
+	void DrawContainer(const Container& container) const;
 	void DrawDivider(const Divider& divider) const;
 	void DrawDropDownMenu(const DropDownMenu& dropDownMenu) const;
 	void DrawImage(const Image& image) const;
-	void DrawImageButton(ImageButton& imageButton) const;
+	void DrawImageButton(const ImageButton& imageButton) const;
 	void DrawNode(const Node& node) const;
-	void DrawModal(Modal& modal) const;
-	void DrawText(Text& text) const;
-	void DrawTextWrapped(Text& Text) const;
-	void DrawTextInputMultiline(std::string& value, TextInputMultiline& textInputMultiline) const;
-	void DrawTextInputSingleline(std::string& value, TextInputSingleline& textInputSingleline) const;
+	void DrawModal(const Modal& modal) const;
+	void DrawText(const Text& text) const;
+	void DrawTextWrapped(const Text& Text) const;
+	void DrawTextInputMultiline(std::string& value, const TextInputMultiline& textInputMultiline) const;
+	void DrawTextInputSingleline(std::string& value, const TextInputSingleline& textInputSingleline) const;
 	void DrawTreeNode(const TreeNode& rootTreeNode) const;
-	void DrawWindow(Window& window) const;
+	void DrawWindow(const Window& window) const;
 
 	template<typename T>
-	void DrawSearchInput(std::string& value, SearchInput<T>& searchInput) const
+	void DrawSearchInput(std::string& value, const SearchInput<T>& searchInput) const
 	{
 		DrawTextInputSingleline(value, searchInput.textInputSingleline);
-		if (value.empty()) return;
-
-		std::vector<std::shared_ptr<T>> suggestions = searchInput.OnSearch();
-		if (suggestions.empty()) return;
-
-		std::vector<std::shared_ptr<DropDownMenuItem>> dropDownMenuItems = {};
-		for(std::shared_ptr<T> suggestion: suggestions)
+		if (value.empty())
 		{
-			const std::string& label = searchInput.ExtractLabel(suggestion);
+			return;
+		}
 
-			DropDownMenuItem item = {};
-			item.text = label;
-			item.textColor = searchInput.textInputSingleline.textInput.textColor;
-			item.bgColorHovered = Rgba(50, 56, 102, 255);
-			item.OnClick = [&searchInput, &suggestion]() {
+		std::vector<T> suggestions = searchInput.OnSearch();
+		if (suggestions.empty())
+		{
+			return;
+		}
+
+		std::vector<DropDownMenu::Item> dropDownMenuItems = {};
+		for(const T& suggestion: suggestions)
+		{
+			const std::string label = searchInput.ExtractLabel(suggestion);
+
+			DropDownMenu::Item dropDownMenuItem = {};
+			dropDownMenuItem.text = label;
+			dropDownMenuItem.textColor = searchInput.textInputSingleline.textInput.textColor;
+			dropDownMenuItem.bgColorHovered = searchInput.suggestionBgColorHovered;
+			dropDownMenuItem.OnClick = [&searchInput, &suggestion]() {
 				searchInput.OnSelect(suggestion);
 			};
 
-			dropDownMenuItems.push_back(std::make_shared<DropDownMenuItem>(item));
+			dropDownMenuItems.push_back(dropDownMenuItem);
 		}
 
 		// Calculates drop down menu size
 		Vector2 dropDownMenuSize = Vector2(searchInput.textInputSingleline.width, 0.0f);
-		for (std::shared_ptr<DropDownMenuItem> dropDownMenuItem : dropDownMenuItems)
+		for (const DropDownMenu::Item& dropDownMenuItem : dropDownMenuItems)
 		{
-			ImVec2 textSize = ImGui::CalcTextSize(dropDownMenuItem->text.c_str());
+			ImVec2 textSize = ImGui::CalcTextSize(dropDownMenuItem.text.c_str());
 			dropDownMenuSize.y += textSize.y;
 		}
 
-		Border settingsDropDownMenuBorder = {};
-		settingsDropDownMenuBorder.color = searchInput.textInputSingleline.textInput.border.color;
-		settingsDropDownMenuBorder.height = 2.0f;
+		Border dropDownMenuBorder = {};
+		dropDownMenuBorder.color = searchInput.textInputSingleline.textInput.border.color;
+		dropDownMenuBorder.height = 2.0f;
 
-		DropDownMenu settingsDropDownMenu = {};
-		settingsDropDownMenu.border = settingsDropDownMenuBorder;
-		settingsDropDownMenu.size = dropDownMenuSize;
-		settingsDropDownMenu.outerPadding = Vector2(15.0f, 15.0f);
-		settingsDropDownMenu.bgColor = searchInput.textInputSingleline.textInput.bgColor;
-		settingsDropDownMenu.lineHeight = 10.0f;
-		settingsDropDownMenu.items = dropDownMenuItems;
+		DropDownMenu dropDownMenu = {};
+		dropDownMenu.border = dropDownMenuBorder;
+		dropDownMenu.size = dropDownMenuSize;
+		dropDownMenu.outerPadding = Vector2(15.0f, 15.0f);
+		dropDownMenu.bgColor = searchInput.textInputSingleline.textInput.bgColor;
+		dropDownMenu.lineHeight = 10.0f;
+		dropDownMenu.items = dropDownMenuItems;
 
-		DrawDropDownMenu(settingsDropDownMenu);
+		DrawDropDownMenu(dropDownMenu);
 	}
 
 	/**
@@ -337,21 +366,23 @@ public:
 
 	// Modals helpers
 	[[nodiscard]] bool AreAnyModalsOpen() const;
+	// NOTE: OpenModal() must be called from the same window that draws the modal (ImGui builds the popup id from the current window)
 	void OpenModal(const std::string& id);
+	// NOTE: CloseModal() must be called from inside the modal's content (ImGui closes the popup being drawn and the id only updates m_openModalIds)
 	void CloseModal(const std::string& id);
 
 	// Position helpers
 	void AlignCenter(Vector2 elementSize) const;
 	void AlignCenterX(float elementWidth) const;
-	void AlignCenterY(float elementHeigth) const;
+	void AlignCenterY(float elementHeight) const;
 	void DisplayInline() const;
-	void ScrollToY(float x) const;
-	void ScrollToX(float y) const;
+	void ScrollToY(float y) const;
+	void ScrollToX(float x) const;
 	[[nodiscard]] float GetScrollPositionY() const;
 	[[nodiscard]] float GetScrollPositionX() const;
 	[[nodiscard]] float GetMaxScrollPositionY() const;
 	[[nodiscard]] float GetMaxScrollPositionX() const;
-	[[nodiscard]] const Vector2 GetPosition() const;
+	[[nodiscard]] Vector2 GetPosition() const;
 	[[nodiscard]] float GetPositionX() const;
 	[[nodiscard]] float GetPositionY() const;
 	void SetPosition(Vector2 position) const;
@@ -359,12 +390,12 @@ public:
 	void SetPositionY(float y) const;
 
 	// Dimension helpers
-	[[nodiscard]] const Vector2 GetAvailableSpace() const;
-	[[nodiscard]] const Vector2 GetParentContainerPaddingSize() const;
+	[[nodiscard]] Vector2 GetAvailableSpace() const;
+	[[nodiscard]] Vector2 GetParentContainerPaddingSize() const;
 	[[nodiscard]] float GetTextInputSinglelineHeight() const;
-	[[nodiscard]] const Vector2 GetTextSize(const std::string& text) const;
-	[[nodiscard]] const Vector2 GetTextSize(const Text& text) const;
-	[[nodiscard]] const Vector2 GetViewportSize() const;
+	[[nodiscard]] Vector2 GetTextSize(const std::string& text) const;
+	[[nodiscard]] Vector2 GetTextSize(const Text& text) const;
+	[[nodiscard]] Vector2 GetViewportSize() const;
 
 	// Config helpers
 	[[nodiscard]] float GetDeltaTime() const;
@@ -374,7 +405,7 @@ public:
 private:
 	ImFont* m_boldFont = nullptr;
 	// NOTE: Keeps track of all open modals
-	std::map<std::string, bool> m_openModalIds = {};
+	std::unordered_set<std::string> m_openModalIds = {};
 
 	struct ImagePositioned
 	{
@@ -384,10 +415,16 @@ private:
 
 	void DrawImagePositioned(const ImagePositioned& imagePositioned) const;
 	void DrawPlaceholder(const Placeholder& placeholder) const;
+	void PopTextInputStyles() const;
 	// NOTE: Pushes the text's font with its height (one ImGui font push and the caller always pops it with PopFont())
 	void PushTextFont(const Text& text) const;
-	[[nodiscard]] const Vector2 ToVector2(const ImVec2& vector2) const;
-	[[nodiscard]] const Vector4 ToVector4(const ImVec4& vector4) const;
-	[[nodiscard]] const ImVec2 ToImVec2(const Vector2& vector2) const;
-	[[nodiscard]] const ImVec4 ToImVec4(const Vector4& vector4) const;
+	void PushTextInputStyles(const TextInput& textInput) const;
+	[[nodiscard]] int PushScrollbarColors(const Scrollbar& scrollbar) const;
+	[[nodiscard]] ImGuiWindowFlags ToImGuiWindowFlags(const WindowOptions& windowOptions) const;
+	[[nodiscard]] ImGuiWindowFlags ToImGuiWindowFlags(ScrollbarMode scrollbarMode) const;
+	[[nodiscard]] ImU32 ToImU32(const Rgba& color) const;
+	[[nodiscard]] Vector2 ToVector2(const ImVec2& vector2) const;
+	[[nodiscard]] Vector4 ToVector4(const ImVec4& vector4) const;
+	[[nodiscard]] ImVec2 ToImVec2(const Vector2& vector2) const;
+	[[nodiscard]] ImVec4 ToImVec4(const Vector4& vector4) const;
 };

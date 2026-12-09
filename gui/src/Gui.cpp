@@ -4,7 +4,6 @@
 #include <imgui/imgui_stdlib.h>
 #include <imgui/imgui_impl_glfw.h>
 #include <imgui/imgui_impl_opengl3.h>
-#include <utility>
 
 // NOTE: ImGui leaves a scroll axis unchanged when given a negative value (SetNextWindowScroll)
 constexpr float IMGUI_SCROLL_UNCHANGED = -1.0f;
@@ -75,7 +74,7 @@ void Gui::Clear() const
 }
 
 // Elements
-void Gui::DrawButton(Button& button) const
+void Gui::DrawButton(const Button& button) const
 {
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, button.border.height);
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ToImVec2(button.padding));
@@ -131,16 +130,16 @@ void Gui::DrawButton(Button& button) const
 	}
 }
 
-void Gui::DrawCircle(Circle& circle) const
+void Gui::DrawCircle(const Circle& circle) const
 {
-	// NOTE: Window draw list draws without moving the cursor and is clipped like the rest od the window
+	// NOTE: Window draw list draws without moving the cursor and is clipped like the rest of the window
 	ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
 
 	// NOTE: Draw lists use screen coordinates so the window position and its scroll are added to the cursor-style position
 	const ImVec2 windowPosition = ImGui::GetWindowPos();
 
 	const float radius = circle.diameter * 0.5f;
-	const ImU32 color = IM_COL32(circle.color.r, circle.color.g, circle.color.b, circle.color.a);
+	const ImU32 color = ToImU32(circle.color);
 	const ImVec2 center = ImVec2(
 		windowPosition.x + circle.position.x - GetScrollPositionX() + radius,
 		windowPosition.y + circle.position.y - GetScrollPositionY() + radius
@@ -149,31 +148,34 @@ void Gui::DrawCircle(Circle& circle) const
 	windowDrawList->AddCircleFilled(center, radius, color);
 }
 
-void Gui::DrawContainer(Container& container) const
+void Gui::DrawContainer(const Container& container) const
 {
-	ImGuiChildFlags flags = ImGuiChildFlags_AlwaysUseWindowPadding;
+	ImGuiChildFlags childFlags = ImGuiChildFlags_AlwaysUseWindowPadding;
 	if (container.isAutoResizableY)
 	{
-		flags |= ImGuiChildFlags_AutoResizeY;
+		childFlags |= ImGuiChildFlags_AutoResizeY;
 	}
 
 	if (container.isAutoResizableX)
 	{
-		flags |= ImGuiChildFlags_AutoResizeX;
+		childFlags |= ImGuiChildFlags_AutoResizeX;
 	}
+
+	const ImGuiWindowFlags windowFlags = ToImGuiWindowFlags(container.scrollbar.mode);
 
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, container.border.height);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ToImVec2(container.padding));
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, container.cornerRounding);
 	ImGui::PushStyleColor(ImGuiCol_ChildBg, ToImVec4(container.bgColor.ToVector4()));
 	ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(container.border.color.ToVector4()));
+	const int scrollbarColorsCount = PushScrollbarColors(container.scrollbar);
 
 	if (container.scrollY != UNSET)
 	{
 		ImGui::SetNextWindowScroll(ImVec2(IMGUI_SCROLL_UNCHANGED, container.scrollY));
 	}
 
-	if (ImGui::BeginChild(container.id.c_str(), ToImVec2(container.size), flags))
+	if (ImGui::BeginChild(container.id.c_str(), ToImVec2(container.size), childFlags, windowFlags))
 	{
 		const bool isHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
 		// Draws rectangle on top of background container when is hovered
@@ -183,12 +185,7 @@ void Gui::DrawContainer(Container& container) const
 
 			ImVec2 bgPositionMin = ImGui::GetCursorScreenPos();
 			ImVec2 bgPositionMax = ImVec2(bgPositionMin.x + container.size.x, bgPositionMin.y + container.size.y);
-			ImU32 bgColorHovered = IM_COL32(
-				container.bgColorHovered.r,
-				container.bgColorHovered.g,
-				container.bgColorHovered.b,
-				container.bgColorHovered.a
-			);
+			ImU32 bgColorHovered = ToImU32(container.bgColorHovered);
 
 			windowDrawList->AddRectFilled(
 				bgPositionMin,
@@ -203,7 +200,7 @@ void Gui::DrawContainer(Container& container) const
 			container.OnHover();
 		}
 
-		ContainerState state = {};
+		Container::State state = {};
 		state.isHovered = isHovered;
 		container.DrawContent(state);
 	}
@@ -218,6 +215,7 @@ void Gui::DrawContainer(Container& container) const
 
 	ImGui::PopStyleVar(3);
 	ImGui::PopStyleColor(2);
+	ImGui::PopStyleColor(scrollbarColorsCount);
 }
 
 void Gui::DrawDivider(const Divider& divider) const
@@ -227,12 +225,7 @@ void Gui::DrawDivider(const Divider& divider) const
 	ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
 	ImVec2 lineStartPosition = ImGui::GetCursorScreenPos();
 	ImVec2 lineEndPosition = ImVec2(lineStartPosition.x + width, lineStartPosition.y);
-	ImU32 color = IM_COL32(
-		divider.color.r,
-		divider.color.g,
-		divider.color.b,
-		divider.color.a
-	);
+	ImU32 color = ToImU32(divider.color);
 
 	windowDrawList->AddLine(lineStartPosition, lineEndPosition, color, divider.height);
 }
@@ -268,12 +261,7 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 
 	ImDrawList* foregroundDrawList = ImGui::GetForegroundDrawList();
 
-	ImU32 bgColor = IM_COL32(
-		dropDownMenu.bgColor.r,
-		dropDownMenu.bgColor.g,
-		dropDownMenu.bgColor.b,
-		dropDownMenu.bgColor.a
-	);
+	ImU32 bgColor = ToImU32(dropDownMenu.bgColor);
 
 	// Draws drop down menu outer rect (outer padding rect)
 	foregroundDrawList->AddRectFilled(
@@ -294,12 +282,7 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 	);
 
 	// Draws drop down menu border
-	ImU32 borderColor = IM_COL32(
-		dropDownMenu.border.color.r,
-		dropDownMenu.border.color.g,
-		dropDownMenu.border.color.b,
-		dropDownMenu.border.color.a
-	);
+	ImU32 borderColor = ToImU32(dropDownMenu.border.color);
 	foregroundDrawList->AddRect(
 		outerPaddedMinCornerPosition,
 		outerPaddedMaxCornerPosition,
@@ -315,25 +298,20 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 		outerPaddedMinCornerPosition.x + dropDownMenu.border.height,
 		minCornerPosition.y
 	);
-	for (std::shared_ptr<DropDownMenuItem> dropDownMenuItem : dropDownMenu.items)
+	for (const DropDownMenu::Item& dropDownMenuItem : dropDownMenu.items)
 	{
 		// Draws centered text
 		float textPositionOffsetY = dropDownMenu.lineHeight * 0.5f;
 		ImVec2 centeredTextPosition = ImVec2(minCornerPosition.x, textClickableBoundingBoxMinCornerPosition.y + textPositionOffsetY);
-		ImU32 textColor = IM_COL32(
-			dropDownMenuItem->textColor.r,
-			dropDownMenuItem->textColor.g,
-			dropDownMenuItem->textColor.b,
-			dropDownMenuItem->textColor.a
-		);
+		ImU32 textColor = ToImU32(dropDownMenuItem.textColor);
 		foregroundDrawList->AddText(
 			centeredTextPosition,
 			textColor,
-			dropDownMenuItem->text.c_str()
+			dropDownMenuItem.text.c_str()
 		);
 
 		// Draws rect bounding box for click and hover events
-		ImVec2 textSize = ImGui::CalcTextSize(dropDownMenuItem->text.c_str());
+		ImVec2 textSize = ImGui::CalcTextSize(dropDownMenuItem.text.c_str());
 		float textClickableBoundingBoxHeight = textSize.y + dropDownMenu.lineHeight;
 		// NOTE: Bounding box is not applied on the border
 		ImVec2 textClickableBoundingBoxMaxCornerPosition = ImVec2(
@@ -346,21 +324,16 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 		// NOTE: 0 for left mouse button
 		const bool isClicked = isHovered && ImGui::IsMouseClicked(0);
 
-		if (isClicked && !!dropDownMenuItem->OnClick)
+		if (isClicked && !!dropDownMenuItem.OnClick)
 		{
-			dropDownMenuItem->OnClick();
+			dropDownMenuItem.OnClick();
 		}
 
 		if (isHovered)
 		{
-			if (!dropDownMenuItem->bgColorHovered.IsEmpty())
+			if (!dropDownMenuItem.bgColorHovered.IsEmpty())
 			{
-				ImU32 bgColorHovered = IM_COL32(
-					dropDownMenuItem->bgColorHovered.r,
-					dropDownMenuItem->bgColorHovered.g,
-					dropDownMenuItem->bgColorHovered.b,
-					dropDownMenuItem->bgColorHovered.a
-				);
+				ImU32 bgColorHovered = ToImU32(dropDownMenuItem.bgColorHovered);
 				foregroundDrawList->AddRectFilled(
 					textClickableBoundingBoxMinCornerPosition,
 					textClickableBoundingBoxMaxCornerPosition,
@@ -371,28 +344,23 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 				foregroundDrawList->AddText(
 					centeredTextPosition,
 					textColor,
-					dropDownMenuItem->text.c_str()
+					dropDownMenuItem.text.c_str()
 				);
 			}
 
-			if (!dropDownMenuItem->textColorHovered.IsEmpty())
+			if (!dropDownMenuItem.textColorHovered.IsEmpty())
 			{
-				ImU32 textColorHovered = IM_COL32(
-					dropDownMenuItem->textColorHovered.r,
-					dropDownMenuItem->textColorHovered.g,
-					dropDownMenuItem->textColorHovered.b,
-					dropDownMenuItem->textColorHovered.a
-				);
+				ImU32 textColorHovered = ToImU32(dropDownMenuItem.textColorHovered);
 				foregroundDrawList->AddText(
 					centeredTextPosition,
 					textColorHovered,
-					dropDownMenuItem->text.c_str()
+					dropDownMenuItem.text.c_str()
 				);
 			}
 
-			if (!!dropDownMenuItem->OnHover)
+			if (!!dropDownMenuItem.OnHover)
 			{
-				dropDownMenuItem->OnHover();
+				dropDownMenuItem.OnHover();
 			}
 		}
 
@@ -409,7 +377,7 @@ void Gui::DrawImage(const Image& image) const
 	DrawImagePositioned(imagePositioned);
 }
 
-void Gui::DrawImageButton(ImageButton& imageButton) const
+void Gui::DrawImageButton(const ImageButton& imageButton) const
 {
 	Image imageButtonImage = imageButton.image;
 
@@ -435,45 +403,23 @@ void Gui::DrawImageButton(ImageButton& imageButton) const
 	DrawImagePositioned(imagePositioned);
 }
 
-void Gui::DrawModal(Modal& modal) const
+void Gui::DrawModal(const Modal& modal) const
 {
-	ImGuiWindowFlags flags = ImGuiWindowFlags_None;
-	if (!modal.canSaveSettings)
-	{
-		flags |= ImGuiWindowFlags_NoSavedSettings;
-	}
-
-	if (!modal.isTitlebarVisible)
-	{
-		flags |= ImGuiWindowFlags_NoTitleBar;
-	}
-
-	if (!modal.isScrollbarVisible)
-	{
-		flags |= ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
-	}
-
-	if (!modal.isResizable)
-	{
-		flags |= ImGuiWindowFlags_NoResize;
-	}
-
-	if (!modal.isCollapsible)
-	{
-		flags |= ImGuiWindowFlags_NoCollapse;
-	}
-
-	if (!modal.isMovable)
-	{
-		flags |= ImGuiWindowFlags_NoMove;
-	}
+	ImGuiWindowFlags windowFlags = ToImGuiWindowFlags(modal.options);
+	windowFlags |= ToImGuiWindowFlags(modal.scrollbar.mode);
 
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ToImVec2(modal.padding));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, modal.cornerRounding);
 	ImGui::PushStyleColor(ImGuiCol_WindowBg, ToImVec4(modal.bgColor.ToVector4()));
+	const int scrollbarColorsCount = PushScrollbarColors(modal.scrollbar);
+
+	if (!modal.backdropColor.IsEmpty())
+	{
+		ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ToImVec4(modal.backdropColor.ToVector4()));
+	}
 
 	ImGui::SetNextWindowSize(ToImVec2(modal.size));
-	if (ImGui::BeginPopupModal(modal.id.c_str(), nullptr, flags))
+	if (ImGui::BeginPopupModal(modal.id.c_str(), nullptr, windowFlags))
 	{
 		DrawContainer(modal.headerContainer);
 		DrawContainer(modal.bodyContainer);
@@ -483,6 +429,12 @@ void Gui::DrawModal(Modal& modal) const
 
 	ImGui::PopStyleVar(2);
 	ImGui::PopStyleColor(1);
+	ImGui::PopStyleColor(scrollbarColorsCount);
+
+	if (!modal.backdropColor.IsEmpty())
+	{
+		ImGui::PopStyleColor(1);
+	}
 }
 
 void Gui::DrawNode(const Node& node) const
@@ -494,7 +446,7 @@ void Gui::DrawNode(const Node& node) const
 	}
 }
 
-void Gui::DrawText(Text& text) const
+void Gui::DrawText(const Text& text) const
 {
 	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(text.color.ToVector4()));
 	PushTextFont(text);
@@ -506,7 +458,7 @@ void Gui::DrawText(Text& text) const
 	ImGui::PopFont();
 }
 
-void Gui::DrawTextWrapped(Text& text) const
+void Gui::DrawTextWrapped(const Text& text) const
 {
 	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(text.color.ToVector4()));
 	PushTextFont(text);
@@ -518,17 +470,12 @@ void Gui::DrawTextWrapped(Text& text) const
 	ImGui::PopFont();
 }
 
-void Gui::DrawTextInputMultiline(std::string& value, TextInputMultiline& textInputMultiline) const
+void Gui::DrawTextInputMultiline(std::string& value, const TextInputMultiline& textInputMultiline) const
 {
-	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, textInputMultiline.textInput.border.height);
-	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ToImVec2(textInputMultiline.textInput.padding));
-	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, textInputMultiline.textInput.cornerRounding);
-	ImGui::PushStyleColor(ImGuiCol_FrameBg, ToImVec4(textInputMultiline.textInput.bgColor.ToVector4()));
-	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(textInputMultiline.textInput.textColor.ToVector4()));
-	ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(textInputMultiline.textInput.border.color.ToVector4()));
+	PushTextInputStyles(textInputMultiline.textInput);
 
 	// NOTE: ## prefix tells ImGui to use the string for internal id generation but not to display it as a visible label
-	const std::string& id = "##" + textInputMultiline.textInput.id;
+	const std::string id = "##" + textInputMultiline.textInput.id;
 	ImGui::InputTextMultiline(id.c_str(), &value, ToImVec2(textInputMultiline.size));
 	if (ImGui::IsItemClicked() && !!textInputMultiline.textInput.OnClick)
 	{
@@ -541,36 +488,29 @@ void Gui::DrawTextInputMultiline(std::string& value, TextInputMultiline& textInp
 		DrawPlaceholder(textInputMultiline.textInput.placeholder);
 	}
 
-	ImGui::PopStyleVar(3);
-	ImGui::PopStyleColor(3);
+	PopTextInputStyles();
 }
 
-void Gui::DrawTextInputSingleline(std::string& value, TextInputSingleline& textInputSingleline) const
+void Gui::DrawTextInputSingleline(std::string& value, const TextInputSingleline& textInputSingleline) const
 {
-	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, textInputSingleline.textInput.border.height);
-	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ToImVec2(textInputSingleline.textInput.padding));
-	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, textInputSingleline.textInput.cornerRounding);
-	ImGui::PushStyleColor(ImGuiCol_FrameBg, ToImVec4(textInputSingleline.textInput.bgColor.ToVector4()));
-	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(textInputSingleline.textInput.textColor.ToVector4()));
-	ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(textInputSingleline.textInput.border.color.ToVector4()));
+	PushTextInputStyles(textInputSingleline.textInput);
 	ImGui::PushItemWidth(textInputSingleline.width);
 
 	// NOTE: ## prefix tells ImGui to use the string for internal id generation but not to display it as a visible label
-	const std::string& id = "##" + textInputSingleline.textInput.id;
+	const std::string id = "##" + textInputSingleline.textInput.id;
 	ImGui::InputText(id.c_str(), &value);
 	if (ImGui::IsItemClicked() && !!textInputSingleline.textInput.OnClick)
 	{
 		textInputSingleline.textInput.OnClick();
 	}
 
-	// Draws placeholder on top of Text input singlelie
+	// Draws placeholder on top of Text input singleline
 	if (!textInputSingleline.textInput.placeholder.text.empty() && value.size() == 0)
 	{
 		DrawPlaceholder(textInputSingleline.textInput.placeholder);
 	}
 
-	ImGui::PopStyleVar(3);
-	ImGui::PopStyleColor(3);
+	PopTextInputStyles();
 	ImGui::PopItemWidth();
 }
 
@@ -586,47 +526,20 @@ void Gui::DrawTreeNode(const TreeNode& rootTreeNode) const
 	}
 }
 
-void Gui::DrawWindow(Window& window) const
+void Gui::DrawWindow(const Window& window) const
 {
 	bool isOpen = true;
 
-	ImGuiWindowFlags flags = ImGuiWindowFlags_None;
-	if (!window.canSaveSettings)
-	{
-		flags |= ImGuiWindowFlags_NoSavedSettings;
-	}
-
-	if (!window.isTitlebarVisible)
-	{
-		flags |= ImGuiWindowFlags_NoTitleBar;
-	}
-
-	if (!window.isScrollbarVisible)
-	{
-		flags |= ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
-	}
-
-	if (!window.isResizable)
-	{
-		flags |= ImGuiWindowFlags_NoResize;
-	}
-
-	if (!window.isCollapsible)
-	{
-		flags |= ImGuiWindowFlags_NoCollapse;
-	}
-
-	if (!window.isMovable)
-	{
-		flags |= ImGuiWindowFlags_NoMove;
-	}
+	ImGuiWindowFlags windowFlags = ToImGuiWindowFlags(window.options);
+	windowFlags |= ToImGuiWindowFlags(window.scrollbar.mode);
 
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ToImVec2(window.padding));
 	ImGui::PushStyleColor(ImGuiCol_WindowBg, ToImVec4(window.bgColor.ToVector4()));
+	const int scrollbarColorsCount = PushScrollbarColors(window.scrollbar);
 
 	ImGui::SetNextWindowPos(ToImVec2(window.position));
 	ImGui::SetNextWindowSize(ToImVec2(window.size));
-	if (ImGui::Begin(window.name.c_str(), &isOpen, flags))
+	if (ImGui::Begin(window.name.c_str(), &isOpen, windowFlags))
 	{
 		window.DrawContent();
 	}
@@ -634,6 +547,7 @@ void Gui::DrawWindow(Window& window) const
 
 	ImGui::PopStyleVar(1);
 	ImGui::PopStyleColor(1);
+	ImGui::PopStyleColor(scrollbarColorsCount);
 }
 
 /**
@@ -646,12 +560,7 @@ void Gui::DrawRawText(const RawText& rawText) const
 {
 	ImDrawList* foregroundDrawList = ImGui::GetForegroundDrawList();
 
-	ImU32 color = IM_COL32(
-		rawText.color.r,
-		rawText.color.g,
-		rawText.color.b,
-		rawText.color.a
-	);
+	ImU32 color = ToImU32(rawText.color);
 
 	foregroundDrawList->AddText(
 		ToImVec2(rawText.position),
@@ -664,12 +573,7 @@ void Gui::DrawRawWindow(const RawWindow& rawWindow) const
 {
 	ImDrawList* foregroundDrawList = ImGui::GetForegroundDrawList();
 
-	ImU32 bgColor = IM_COL32(
-		rawWindow.bgColor.r,
-		rawWindow.bgColor.g,
-		rawWindow.bgColor.b,
-		rawWindow.bgColor.a
-	);
+	ImU32 bgColor = ToImU32(rawWindow.bgColor);
 
 	foregroundDrawList->AddRectFilled(
 		ToImVec2(rawWindow.minCornerPosition),
@@ -685,13 +589,13 @@ void Gui::DrawRawWindow(const RawWindow& rawWindow) const
 // Modal helpers
 bool Gui::AreAnyModalsOpen() const
 {
-	return !!m_openModalIds.size();
+	return !m_openModalIds.empty();
 }
 
 void Gui::OpenModal(const std::string& id)
 {
 	ImGui::OpenPopup(id.c_str());
-	m_openModalIds.insert(std::pair<std::string, bool>(id, true));
+	m_openModalIds.insert(id);
 }
 
 void Gui::CloseModal(const std::string& id)
@@ -715,10 +619,10 @@ void Gui::AlignCenterX(float elementWidth) const
 	SetPositionX(GetPositionX() + offsetX);
 }
 
-void Gui::AlignCenterY(float elementHeigth) const
+void Gui::AlignCenterY(float elementHeight) const
 {
 	const Vector2 availableSpace = GetAvailableSpace();
-	const float offsetY = (availableSpace.y - elementHeigth) * 0.5f;
+	const float offsetY = (availableSpace.y - elementHeight) * 0.5f;
 	SetPositionY(GetPositionY() + offsetY);
 }
 
@@ -757,7 +661,7 @@ float Gui::GetMaxScrollPositionX() const
 	return ImGui::GetScrollMaxX();
 }
 
-const Vector2 Gui::GetPosition() const
+Vector2 Gui::GetPosition() const
 {
 	return ToVector2(ImGui::GetCursorPos());
 }
@@ -788,12 +692,12 @@ void Gui::SetPositionY(float y) const
 }
 
 // Dimension helpers
-const Vector2 Gui::GetAvailableSpace() const
+Vector2 Gui::GetAvailableSpace() const
 {
 	return ToVector2(ImGui::GetContentRegionAvail());
 }
 
-const Vector2 Gui::GetParentContainerPaddingSize() const
+Vector2 Gui::GetParentContainerPaddingSize() const
 {
 	return ToVector2(ImGui::GetStyle().WindowPadding);
 }
@@ -803,12 +707,12 @@ float Gui::GetTextInputSinglelineHeight() const
 	return ImGui::GetFontSize() + ImGui::GetFrameHeight();
 }
 
-const Vector2 Gui::GetTextSize(const std::string& text) const
+Vector2 Gui::GetTextSize(const std::string& text) const
 {
 	return ToVector2(ImGui::CalcTextSize(text.c_str()));
 }
 
-const Vector2 Gui::GetTextSize(const Text& text) const
+Vector2 Gui::GetTextSize(const Text& text) const
 {
 	PushTextFont(text);
 
@@ -820,7 +724,7 @@ const Vector2 Gui::GetTextSize(const Text& text) const
 	return ToVector2(textSize);
 }
 
-const Vector2 Gui::GetViewportSize() const
+Vector2 Gui::GetViewportSize() const
 {
 	return ToVector2(ImGui::GetIO().DisplaySize);
 }
@@ -857,18 +761,13 @@ std::string Gui::ConvertInitResultToString(InitResult initResult) const
 // ***********
 void Gui::DrawImagePositioned(const ImagePositioned& imagePositioned) const
 {
-	// NOTE: Uses window drawlist instead of forground drawlist to avoid image being visible when scrolling out of sight
+	// NOTE: Uses window drawlist instead of foreground drawlist to avoid image being visible when scrolling out of sight
 	ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
 
 	ImVec2 size = ImVec2(imagePositioned.position.x + imagePositioned.image.size.x, imagePositioned.position.y + imagePositioned.image.size.y);
 	ImVec2 uvPositionStart = ImVec2(0.0f, 0.0f);
 	ImVec2 uvPositionEnd = ImVec2(1.0f, 1.0f);
-	ImU32 tintColor = IM_COL32(
-		imagePositioned.image.tintColor.r,
-		imagePositioned.image.tintColor.g,
-		imagePositioned.image.tintColor.b,
-		imagePositioned.image.tintColor.a
-	);
+	ImU32 tintColor = ToImU32(imagePositioned.image.tintColor);
 
 	windowDrawList->AddImageRounded(
 		imagePositioned.image.textureId,
@@ -894,14 +793,15 @@ void Gui::DrawPlaceholder(const Placeholder& placeholder) const
 		boundingBoxMinPosition.x + framePadding.x,
 		boundingBoxMinPosition.y + framePadding.y
 	);
-	ImU32 placeholderColor = IM_COL32(
-		placeholder.color.r,
-		placeholder.color.g,
-		placeholder.color.b,
-		placeholder.color.a
-	);
+	ImU32 placeholderColor = ToImU32(placeholder.color);
 
 	foregroundDrawList->AddText(placeholderPosition, placeholderColor, placeholder.text.c_str());
+}
+
+void Gui::PopTextInputStyles() const
+{
+	ImGui::PopStyleVar(3);
+	ImGui::PopStyleColor(3);
 }
 
 void Gui::PushTextFont(const Text& text) const
@@ -918,22 +818,101 @@ void Gui::PushTextFont(const Text& text) const
 	ImGui::PushFont(font, height);
 }
 
-const Vector2 Gui::ToVector2(const ImVec2& imguiVec2) const
+void Gui::PushTextInputStyles(const TextInput& textInput) const
+{
+	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, textInput.border.height);
+	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ToImVec2(textInput.padding));
+	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, textInput.cornerRounding);
+	ImGui::PushStyleColor(ImGuiCol_FrameBg, ToImVec4(textInput.bgColor.ToVector4()));
+	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(textInput.textColor.ToVector4()));
+	ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(textInput.border.color.ToVector4()));
+}
+
+int Gui::PushScrollbarColors(const Scrollbar& scrollbar) const
+{
+	// NOTE: Nothing drawn when DISABLED and both are needed or ImGui's style colors stay
+	if (scrollbar.mode == ScrollbarMode::DISABLED || scrollbar.color.IsEmpty() || scrollbar.hoveredColor.IsEmpty())
+	{
+		return 0;
+	}
+
+	// NOTE: Transparent track so only the grab shows over the element's background
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, ToImVec4(scrollbar.color.ToVector4()));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ToImVec4(scrollbar.hoveredColor.ToVector4()));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, ToImVec4(scrollbar.hoveredColor.ToVector4()));
+
+	// NOTE: One per push above
+	return 4;
+}
+
+ImGuiWindowFlags Gui::ToImGuiWindowFlags(const WindowOptions& windowOptions) const
+{
+	ImGuiWindowFlags windowFlags = ImGuiWindowFlags_None;
+	if (!windowOptions.canSaveSettings)
+	{
+		windowFlags |= ImGuiWindowFlags_NoSavedSettings;
+	}
+
+	if (!windowOptions.isTitlebarVisible)
+	{
+		windowFlags |= ImGuiWindowFlags_NoTitleBar;
+	}
+
+	if (!windowOptions.isResizable)
+	{
+		windowFlags |= ImGuiWindowFlags_NoResize;
+	}
+
+	if (!windowOptions.isCollapsible)
+	{
+		windowFlags |= ImGuiWindowFlags_NoCollapse;
+	}
+
+	if (!windowOptions.isMovable)
+	{
+		windowFlags |= ImGuiWindowFlags_NoMove;
+	}
+
+	return windowFlags;
+}
+
+ImGuiWindowFlags Gui::ToImGuiWindowFlags(ScrollbarMode scrollbarMode) const
+{
+	switch (scrollbarMode)
+	{
+		case ScrollbarMode::AUTO:
+			return ImGuiWindowFlags_None;
+
+		case ScrollbarMode::DISABLED:
+			return ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+
+		default:
+			return ImGuiWindowFlags_None;
+	}
+}
+
+ImU32 Gui::ToImU32(const Rgba& color) const
+{
+	return IM_COL32(color.r, color.g, color.b, color.a);
+}
+
+Vector2 Gui::ToVector2(const ImVec2& imguiVec2) const
 {
 	return Vector2(imguiVec2.x, imguiVec2.y);
 }
 
-const Vector4 Gui::ToVector4(const ImVec4& imguiVec4) const
+Vector4 Gui::ToVector4(const ImVec4& imguiVec4) const
 {
 	return Vector4(imguiVec4.x, imguiVec4.y, imguiVec4.z, imguiVec4.w);
 }
 
-const ImVec2 Gui::ToImVec2(const Vector2& vector2) const
+ImVec2 Gui::ToImVec2(const Vector2& vector2) const
 {
 	return ImVec2(vector2.x, vector2.y);
 }
 
-const ImVec4 Gui::ToImVec4(const Vector4& vector4) const
+ImVec4 Gui::ToImVec4(const Vector4& vector4) const
 {
 	return ImVec4(vector4.x, vector4.y, vector4.z, vector4.w);
 }

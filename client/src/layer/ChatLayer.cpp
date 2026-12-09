@@ -131,7 +131,7 @@ void ChatLayer::OnRender()
 		navbarContainer.padding = Vector2(15.0f, 15.0f);
 		// NOTE: Transparent background
 		navbarContainer.bgColor = Rgba(0, 0, 0, 0);
-		navbarContainer.DrawContent = [this](const Gui::ContainerState&) {
+		navbarContainer.DrawContent = [this](const Gui::Container::State&) {
 			const Vector2 navbarContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// NAVBAR
@@ -140,7 +140,7 @@ void ChatLayer::OnRender()
 			navbar.size = Vector2(navbarContainerAvailableSpace);
 			navbar.cornerRounding = 10.f;
 			navbar.bgColor = Rgba(50, 56, 102, 255);
-			navbar.DrawContent = [this](const Gui::ContainerState&) {
+			navbar.DrawContent = [this](const Gui::Container::State&) {
 				const Vector2 navbarAvailableSpace = m_gui.GetAvailableSpace();
 
 				// SEARCH TEXT INPUT CONTAINER
@@ -150,7 +150,7 @@ void ChatLayer::OnRender()
 				searchTextInputContainer.cornerRounding = 10.0f;
 				// NOTE: Transparent background
 				searchTextInputContainer.bgColor = Rgba(0, 0, 0, 0);
-				searchTextInputContainer.DrawContent = [this](const Gui::ContainerState&) {
+				searchTextInputContainer.DrawContent = [this](const Gui::Container::State&) {
 					const Vector2 searchTextInputContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 					// SEARCH MODAL
@@ -165,7 +165,7 @@ void ChatLayer::OnRender()
 					searchModalHeaderContainer.bgColor = Rgba(0, 0, 0, 0);
 					searchModalHeaderContainer.cornerRounding = searchModal.cornerRounding;
 					searchModalHeaderContainer.isAutoResizableY = true;
-					searchModalHeaderContainer.DrawContent = [this, &searchModal](const Gui::ContainerState&) {
+					searchModalHeaderContainer.DrawContent = [this, &searchModal](const Gui::Container::State&) {
 						const Vector2 searchModalHeaderContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 						Gui::Container searchModalCloseImageButtonContainer = {};
@@ -177,7 +177,7 @@ void ChatLayer::OnRender()
 						searchModalCloseImageButtonContainer.padding = Vector2(10.0f, 10.0f);
 						// NOTE: Transparent background
 						searchModalCloseImageButtonContainer.bgColor = Rgba(0, 0, 0, 0);
-						searchModalCloseImageButtonContainer.DrawContent = [this, &searchModal](const Gui::ContainerState&) {
+						searchModalCloseImageButtonContainer.DrawContent = [this, &searchModal](const Gui::Container::State&) {
 							Gui::Image SearchModalCloseImageButtonImage = {};
 							SearchModalCloseImageButtonImage.textureId = m_whiteLeftArrowImageTexture.GetId();
 							SearchModalCloseImageButtonImage.size = m_gui.GetAvailableSpace();
@@ -230,7 +230,7 @@ void ChatLayer::OnRender()
 					searchModalBodyContainer.bgColor = Rgba(0, 0, 0, 0);
 					searchModalBodyContainer.cornerRounding = searchModal.cornerRounding;
 					searchModalBodyContainer.isAutoResizableY = true;
-					searchModalBodyContainer.DrawContent = [this, &searchModal](const Gui::ContainerState&) {
+					searchModalBodyContainer.DrawContent = [this, &searchModal](const Gui::Container::State&) {
 						if (m_searchUsersValue.empty())
 						{
 							return;
@@ -258,7 +258,7 @@ void ChatLayer::OnRender()
 								m_gui.CloseModal(searchModal.id);
 								m_searchUsersValue = "";
 							};
-							userContainer.DrawContent = [this, &user](const Gui::ContainerState&) {
+							userContainer.DrawContent = [this, &user](const Gui::Container::State&) {
 								const Vector2 userContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 								// USER IMAGE
@@ -327,7 +327,7 @@ void ChatLayer::OnRender()
 				settingsContainer.cornerRounding = 10.0f;
 				// NOTE: Transparent background
 				settingsContainer.bgColor = Rgba(0, 0, 0, 0);
-				settingsContainer.DrawContent = [this](const Gui::ContainerState&) {
+				settingsContainer.DrawContent = [this](const Gui::Container::State&) {
 					const Vector2 settingsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 					// CURRENT USER IMAGE CONTAINER
@@ -338,7 +338,7 @@ void ChatLayer::OnRender()
 					currentUserImageContainer.padding = Vector2(10.0f, 10.0f);
 					// NOTE: Transparent background
 					currentUserImageContainer.bgColor = Rgba(0, 0, 0, 0);
-					currentUserImageContainer.DrawContent = [this](const Gui::ContainerState&) {
+					currentUserImageContainer.DrawContent = [this](const Gui::Container::State&) {
 						// CURRENT USER IMAGE BUTTON
 						Gui::Image currentUserImage = {};
 						currentUserImage.textureId = m_blankImageTexture.GetId();
@@ -374,7 +374,7 @@ void ChatLayer::OnRender()
 						}
 
 						// SETTINGS DROP DOWN MENU
-						Gui::DropDownMenuItem profileDropDownMenuItem = {};
+						Gui::DropDownMenu::Item profileDropDownMenuItem = {};
 						profileDropDownMenuItem.text = "Profile";
 						profileDropDownMenuItem.textColor = Rgba(255, 255, 255, 255);
 						profileDropDownMenuItem.bgColorHovered = Rgba(50, 56, 102, 255);
@@ -382,7 +382,7 @@ void ChatLayer::OnRender()
 							m_logger.Info("Profile clicked!");
 						};
 
-						Gui::DropDownMenuItem preferencesDropDownMenuItem = {};
+						Gui::DropDownMenu::Item preferencesDropDownMenuItem = {};
 						preferencesDropDownMenuItem.text = "Preferences";
 						preferencesDropDownMenuItem.textColor = Rgba(255, 255, 255, 255);
 						preferencesDropDownMenuItem.bgColorHovered = Rgba(50, 56, 102, 255);
@@ -390,7 +390,7 @@ void ChatLayer::OnRender()
 							m_logger.Info("Preferences clicked!");
 						};
 
-						Gui::DropDownMenuItem logoutDropDownMenuItem = {};
+						Gui::DropDownMenu::Item logoutDropDownMenuItem = {};
 						logoutDropDownMenuItem.text = "Logout";
 						logoutDropDownMenuItem.textColor = Rgba(255, 255, 255, 255);
 						logoutDropDownMenuItem.bgColorHovered = Rgba(50, 56, 102, 255);
@@ -398,17 +398,17 @@ void ChatLayer::OnRender()
 							HandleLogoutButtonClicked();
 						};
 
-						std::vector<std::shared_ptr<Gui::DropDownMenuItem>> dropDownMenuItems = {
-							std::make_shared<Gui::DropDownMenuItem>(profileDropDownMenuItem),
-							std::make_shared<Gui::DropDownMenuItem>(preferencesDropDownMenuItem),
-							std::make_shared<Gui::DropDownMenuItem>(logoutDropDownMenuItem),
+						std::vector<Gui::DropDownMenu::Item> dropDownMenuItems = {
+							profileDropDownMenuItem,
+							preferencesDropDownMenuItem,
+							logoutDropDownMenuItem
 						};
 
 						// Calculates drop down menu size
 						Vector2 dropDownMenuSize = Vector2(0.0f, 0.0f);
-						for (std::shared_ptr<Gui::DropDownMenuItem> dropDownMenuItem : dropDownMenuItems)
+						for (Gui::DropDownMenu::Item& dropDownMenuItem : dropDownMenuItems)
 						{
-							Vector2 textSize = m_gui.GetTextSize(dropDownMenuItem->text);
+							Vector2 textSize = m_gui.GetTextSize(dropDownMenuItem.text);
 
 							dropDownMenuSize.y += textSize.y;
 							dropDownMenuSize.x = std::max(dropDownMenuSize.x, textSize.x);
@@ -453,7 +453,7 @@ void ChatLayer::OnRender()
 		chatsContainer.padding = Vector2(15.0f, 15.0f);
 		// NOTE: Transparent background
 		chatsContainer.bgColor = Rgba(0, 0, 0, 0);
-		chatsContainer.DrawContent = [this](const Gui::ContainerState&) {
+		chatsContainer.DrawContent = [this](const Gui::Container::State&) {
 			const Vector2 chatsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// CONVERSATIONS CONTAINER
@@ -462,7 +462,7 @@ void ChatLayer::OnRender()
 			conversationsContainer.size = Vector2(chatsContainerAvailableSpace);
 			conversationsContainer.cornerRounding = 10.f;
 			conversationsContainer.bgColor = Rgba(50, 56, 102, 255);
-			conversationsContainer.DrawContent = [this](const Gui::ContainerState&) {
+			conversationsContainer.DrawContent = [this](const Gui::Container::State&) {
 				// CONVERSATIONS NODE
 				Gui::Node conversationsNode = {};
 				conversationsNode.name = "Conversations";
@@ -487,7 +487,7 @@ void ChatLayer::OnRender()
 						conversationContainer.OnClick = [this, &conversation]() {
 							SelectConversation(conversation.id);
 						};
-						conversationContainer.DrawContent = [this, &conversation, index](const Gui::ContainerState& state) {
+						conversationContainer.DrawContent = [this, &conversation, index](const Gui::Container::State& state) {
 							const Vector2 conversationContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 							const MessagesReadStateView* messagesReadState = m_messagesReadStates.Find(conversation.id);
@@ -556,7 +556,7 @@ void ChatLayer::OnRender()
 								closeConversationImageButtonContainer.padding = Vector2(5.0f, 5.0f);
 								// NOTE: Transparent background
 								closeConversationImageButtonContainer.bgColor = Rgba(0, 0, 0, 0);
-								closeConversationImageButtonContainer.DrawContent = [this, &conversation, index](const Gui::ContainerState&) {
+								closeConversationImageButtonContainer.DrawContent = [this, &conversation, index](const Gui::Container::State&) {
 									// CLOSE CONVERSATION IMAGE BUTTON
 									Gui::Image closeConversationImageButtonImage = {};
 									closeConversationImageButtonImage.textureId = m_closableImageTexture.GetId();
@@ -594,7 +594,7 @@ void ChatLayer::OnRender()
 							conversationUnreadMessagesBadge.size = Vector2(std::floor(conversationContainerAvailableSpace.y * 0.75f), std::floor(conversationContainerAvailableSpace.y * 0.75f));
 							conversationUnreadMessagesBadge.bgColor = Rgba(255, 0, 0, 255);
 							conversationUnreadMessagesBadge.cornerRounding = conversationUnreadMessagesBadge.size.y * 0.5f;
-							conversationUnreadMessagesBadge.DrawContent = [this, messagesReadState](const Gui::ContainerState&) {
+							conversationUnreadMessagesBadge.DrawContent = [this, messagesReadState](const Gui::Container::State&) {
 								const Vector2 conversationUnreadMessagesBadgeAvailableSpace = m_gui.GetAvailableSpace();
 
 								// CONVERSATION UNREAD MESSAGES BADGE TEXT
@@ -642,7 +642,7 @@ void ChatLayer::OnRender()
 		selectedConversationContainer.padding = Vector2(15.0f, 15.0f);
 		// NOTE: Transparent background
 		selectedConversationContainer.bgColor = Rgba(0, 0, 0, 0);
-		selectedConversationContainer.DrawContent = [this](const Gui::ContainerState&) {
+		selectedConversationContainer.DrawContent = [this](const Gui::Container::State&) {
 			const Vector2 selectedConversationContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// MESSSAGES CONTAINER
@@ -654,7 +654,7 @@ void ChatLayer::OnRender()
 			messagesContainer.bgColor = Rgba(50, 56, 102, 255);
 			// NOTE: Correction measured on the previous frame (Gui::UNSET when none)
 			messagesContainer.scrollY = m_messagesScrollAnchor.ConsumeCorrectedScrollY();
-			messagesContainer.DrawContent = [this](const Gui::ContainerState&) {
+			messagesContainer.DrawContent = [this](const Gui::Container::State&) {
 				const Vector2 messagesContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 				// NOTE: Not drawing messages if no conversation is selected
@@ -686,7 +686,7 @@ void ChatLayer::OnRender()
 						// NOTE: Transparent background
 						messageUnreadDividerContainer.bgColor = Rgba(0, 0, 0, 0);
 						messageUnreadDividerContainer.isAutoResizableY = true;
-						messageUnreadDividerContainer.DrawContent = [this](const Gui::ContainerState&) {
+						messageUnreadDividerContainer.DrawContent = [this](const Gui::Container::State&) {
 							const Vector2 messageUnreadDividerContainerAvailableSpace = m_gui.GetAvailableSpace();
 							const float messageUnreadDividerContainerTopY = m_gui.GetPositionY();
 
@@ -732,7 +732,7 @@ void ChatLayer::OnRender()
 					// NOTE: Transparent background
 					messageContainer.bgColor = Rgba(0, 0, 0, 0);
 					messageContainer.isAutoResizableY = true;
-					messageContainer.DrawContent = [this, &message](const Gui::ContainerState&) {
+					messageContainer.DrawContent = [this, &message](const Gui::Container::State&) {
 						const Vector2 messageContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 						// MESSAGE SENDER IMAGE
@@ -751,7 +751,7 @@ void ChatLayer::OnRender()
 						// NOTE: Transparent background
 						messageDetailsContainer.bgColor = Rgba(0, 0, 0, 0);
 						messageDetailsContainer.isAutoResizableY = true;
-						messageDetailsContainer.DrawContent = [this, &message](const Gui::ContainerState&) {
+						messageDetailsContainer.DrawContent = [this, &message](const Gui::Container::State&) {
 							// MESSAGE SENDER FIRSTNAME TEXT
 							/**
 							 * NOTES:
@@ -801,7 +801,7 @@ void ChatLayer::OnRender()
 				/**
 				 * NOTES:
 				 * 	- Cursor Y after the last message is drawn (below it so it includes the last message height)
-				 * 	- Changes while messages are added or get their real height. The ScrollAnchor compares it with 
+				 * 	- Changes while messages are added or get their real height. The ScrollAnchor compares it with
 				 * 	  the previous frame to know when the layout has settled
 				 * 	- Would break if participant could leave a conversation (groups) but it is not the case right now
 				 */
@@ -844,7 +844,7 @@ void ChatLayer::OnRender()
 		messageTextInputContainer.padding = Vector2(15.0f, 15.0f);
 		// NOTE: Transparent background
 		messageTextInputContainer.bgColor = Rgba(0, 0, 0, 0);
-		messageTextInputContainer.DrawContent = [this](const Gui::ContainerState&) {
+		messageTextInputContainer.DrawContent = [this](const Gui::Container::State&) {
 			const Vector2 messageTextInputContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// MESSAGE TEXT INPUT
@@ -880,7 +880,7 @@ void ChatLayer::OnRender()
 		sendButtonContainer.padding = Vector2(15.0f, 15.0f);
 		// NOTE: Transparent background
 		sendButtonContainer.bgColor = Rgba(0, 0, 0, 0);
-		sendButtonContainer.DrawContent = [this](const Gui::ContainerState&) {
+		sendButtonContainer.DrawContent = [this](const Gui::Container::State&) {
 			const Vector2 sendButtonContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// SEND BUTTON
@@ -1080,7 +1080,7 @@ void ChatLayer::HandleMessagesReadStateFound(const MessagesReadStateFoundEvent& 
 	/**
 	 * NOTES:
 	 * 	- An opened conversation is selected right away so its read state arrives after the selection and is captured here
-	 * 	- A reopened conversation is not selected but its sidebar row is shown before its read state arrives so the user can 
+	 * 	- A reopened conversation is not selected but its sidebar row is shown before its read state arrives so the user can
 	 * 	  select it in between
 	 * 	- Ignored if a read position was already captured
 	 * 	- Safe to pass the read state address (&messagesReadState) because Capture() copies the position and does not keep the pointer
