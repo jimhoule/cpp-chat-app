@@ -47,7 +47,7 @@ class ChatLayer : public Layer
 public:
 	ChatLayer(
 		const std::string& id,
-		Gui& gui,
+		const Gui& gui,
 		Navigation& navigation,
 		AuthApi& authApi,
 		ConversationsApi& conversationsApi,
@@ -63,7 +63,7 @@ public:
 	void OnUpdate() override;
 
 private:
-	Gui& m_gui;
+	const Gui& m_gui;
 
 	Navigation& m_navigation;
 

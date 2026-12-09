@@ -589,19 +589,17 @@ void Gui::DrawRawWindow(const RawWindow& rawWindow) const
 // Modal helpers
 bool Gui::AreAnyModalsOpen() const
 {
-	return !m_openModalIds.empty();
+	return ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
 }
 
-void Gui::OpenModal(const std::string& id)
+void Gui::OpenModal(const std::string& id) const
 {
 	ImGui::OpenPopup(id.c_str());
-	m_openModalIds.insert(id);
 }
 
-void Gui::CloseModal(const std::string& id)
+void Gui::CloseModal() const
 {
 	ImGui::CloseCurrentPopup();
-	m_openModalIds.erase(id);
 }
 
 // position helpers

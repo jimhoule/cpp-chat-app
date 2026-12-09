@@ -9,7 +9,6 @@
 #include <imgui/imgui.h>
 #include <functional>
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 class Gui
@@ -365,11 +364,16 @@ public:
 	void DrawRawWindow(const RawWindow& rawWindow) const;
 
 	// Modals helpers
+	/**
+	 * NOTES:
+	 * 	- Asks ImGui
+	 * 	- True for any open popup (our modals are the only ImGui popups and the drop down menu is drawn by hand)
+	 */
 	[[nodiscard]] bool AreAnyModalsOpen() const;
 	// NOTE: OpenModal() must be called from the same window that draws the modal (ImGui builds the popup id from the current window)
-	void OpenModal(const std::string& id);
-	// NOTE: CloseModal() must be called from inside the modal's content (ImGui closes the popup being drawn and the id only updates m_openModalIds)
-	void CloseModal(const std::string& id);
+	void OpenModal(const std::string& id) const;
+	// NOTE: CloseModal() must be called from inside the modal's content (ImGui closes the popup being drawn)
+	void CloseModal() const;
 
 	// Position helpers
 	void AlignCenter(Vector2 elementSize) const;
@@ -404,8 +408,6 @@ public:
 
 private:
 	ImFont* m_boldFont = nullptr;
-	// NOTE: Keeps track of all open modals
-	std::unordered_set<std::string> m_openModalIds = {};
 
 	struct ImagePositioned
 	{

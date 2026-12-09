@@ -16,7 +16,7 @@
 
 ChatLayer::ChatLayer(
 	const std::string& id,
-	Gui& gui,
+	const Gui& gui,
 	Navigation& navigation,
 	AuthApi& authApi,
 	ConversationsApi& conversationsApi,
@@ -165,7 +165,7 @@ void ChatLayer::OnRender()
 					searchModalHeaderContainer.bgColor = Rgba(0, 0, 0, 0);
 					searchModalHeaderContainer.cornerRounding = searchModal.cornerRounding;
 					searchModalHeaderContainer.isAutoResizableY = true;
-					searchModalHeaderContainer.DrawContent = [this, &searchModal](const Gui::Container::State&) {
+					searchModalHeaderContainer.DrawContent = [this](const Gui::Container::State&) {
 						const Vector2 searchModalHeaderContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 						Gui::Container searchModalCloseImageButtonContainer = {};
@@ -177,7 +177,7 @@ void ChatLayer::OnRender()
 						searchModalCloseImageButtonContainer.padding = Vector2(10.0f, 10.0f);
 						// NOTE: Transparent background
 						searchModalCloseImageButtonContainer.bgColor = Rgba(0, 0, 0, 0);
-						searchModalCloseImageButtonContainer.DrawContent = [this, &searchModal](const Gui::Container::State&) {
+						searchModalCloseImageButtonContainer.DrawContent = [this](const Gui::Container::State&) {
 							Gui::Image SearchModalCloseImageButtonImage = {};
 							SearchModalCloseImageButtonImage.textureId = m_whiteLeftArrowImageTexture.GetId();
 							SearchModalCloseImageButtonImage.size = m_gui.GetAvailableSpace();
@@ -187,8 +187,8 @@ void ChatLayer::OnRender()
 							searchModalCloseImageButton.id = "searchModalCloseImageButton";
 							searchModalCloseImageButton.image = SearchModalCloseImageButtonImage;
 							searchModalCloseImageButton.tintColorHovered = Rgba(200, 200, 0, 255);
-							searchModalCloseImageButton.OnClick = [this, &searchModal]() {
-								m_gui.CloseModal(searchModal.id);
+							searchModalCloseImageButton.OnClick = [this]() {
+								m_gui.CloseModal();
 							};
 
 							m_gui.DrawImageButton(searchModalCloseImageButton);
@@ -230,7 +230,7 @@ void ChatLayer::OnRender()
 					searchModalBodyContainer.bgColor = Rgba(0, 0, 0, 0);
 					searchModalBodyContainer.cornerRounding = searchModal.cornerRounding;
 					searchModalBodyContainer.isAutoResizableY = true;
-					searchModalBodyContainer.DrawContent = [this, &searchModal](const Gui::Container::State&) {
+					searchModalBodyContainer.DrawContent = [this](const Gui::Container::State&) {
 						if (m_searchUsersValue.empty())
 						{
 							return;
@@ -252,10 +252,10 @@ void ChatLayer::OnRender()
 							userContainer.bgColor = Rgba(0, 0, 0, 0);
 							userContainer.bgColorHovered = Rgba(50, 56, 102, 255);
 							userContainer.isAutoResizableY = true;
-							userContainer.OnClick = [this, &searchModal, &user]() {
+							userContainer.OnClick = [this, &user]() {
 								HandleSearchedUserButtonClicked(user.id);
 
-								m_gui.CloseModal(searchModal.id);
+								m_gui.CloseModal();
 								m_searchUsersValue = "";
 							};
 							userContainer.DrawContent = [this, &user](const Gui::Container::State&) {
