@@ -1,17 +1,17 @@
 #pragma once
 
-#include "deserializer/AllPresencesFoundByConversationIdSocketEventPayloadDeserializer.h"
-#include "deserializer/AllOpenPresencesFoundByUserIdSocketEventPayloadDeserializer.h"
-#include "deserializer/UserOfflineSocketEventPayloadDeserializer.h"
-#include "deserializer/UserOnlineSocketEventPayloadDeserializer.h"
+#include "deserializers/AllPresencesFoundByConversationIdSocketEventPayloadDeserializer.h"
+#include "deserializers/AllOpenPresencesFoundByUserIdSocketEventPayloadDeserializer.h"
+#include "deserializers/UserOfflineSocketEventPayloadDeserializer.h"
+#include "deserializers/UserOnlineSocketEventPayloadDeserializer.h"
 #include "observer/IObservable.h"
 #include "observer/Subject.h"
 #include "presences/AllPresencesFoundEvent.h"
 #include "presences/AllOpenPresencesFoundEvent.h"
 #include "presences/UserOfflineEvent.h"
 #include "presences/UserOnlineEvent.h"
-#include "serializer/FindAllPresencesByConversationIdSocketEventSerializer.h"
-#include "serializer/FindAllOpenPresencesByUserIdSocketEventSerializer.h"
+#include "serializers/FindAllPresencesByConversationIdSocketEventSerializer.h"
+#include "serializers/FindAllOpenPresencesByUserIdSocketEventSerializer.h"
 #include "socket/TcpClient.h"
 
 // Forward declarations

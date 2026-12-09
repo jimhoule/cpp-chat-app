@@ -1,0 +1,16 @@
+#include "deserializers/CloseConversationSocketEventPayloadDeserializer.h"
+
+#include "json/Json.h"
+
+// **********
+// * PUBLIC *
+// **********
+CloseConversationSocketEventPayload CloseConversationSocketEventPayloadDeserializer::Deserialize(const std::string& jsonString)
+{
+	const Json json = Json::Parse(jsonString);
+
+	CloseConversationSocketEventPayload closeConversationSocketEventPayload = {};
+	closeConversationSocketEventPayload.id = json.GetString("id");
+
+	return closeConversationSocketEventPayload;
+}

@@ -2,14 +2,14 @@
 #include "conversations/ConversationsApi.h"
 #include "debug/DebugLogger.h"
 #include "debug/DebugOverlay.h"
-#include "deserializer/LoggedinSocketEventPayloadDeserializer.h"
-#include "deserializer/RegisteredSocketEventPayloadDeserializer.h"
+#include "deserializers/LoggedinSocketEventPayloadDeserializer.h"
+#include "deserializers/RegisteredSocketEventPayloadDeserializer.h"
 #include "filesystem/LocalDataDirectory.h"
 #include "layer/LayerStack.h"
-#include "layer/ChatLayer.h"
-#include "layer/LoginLayer.h"
-#include "layer/RegisterLayer.h"
-#include "layer/SplashLayer.h"
+#include "layers/ChatLayer.h"
+#include "layers/LoginLayer.h"
+#include "layers/RegisterLayer.h"
+#include "layers/SplashLayer.h"
 #include "log/Logger.h"
 #include "messages/MessagesApi.h"
 #include "navigation/Navigation.h"
@@ -91,10 +91,10 @@ int main()
 	Logger navigationLogger("NAVIGATION", "client/src/navigation/Navigation");
 	Logger sessionStoreLogger("SESSION", "client/src/sessions/SessionStore");
 	Logger tcpClientLogger("CLIENT", "core/src/socket/TcpClient");
-	DebugLogger chatLogger("CHAT", "client/src/layer/ChatLayer", debugOverlay);
-	DebugLogger loginLogger("LOGIN", "client/src/layer/LoginLayer", debugOverlay);
-	DebugLogger registerLogger("REGISTER", "client/src/layer/RegisterLayer", debugOverlay);
-	DebugLogger splashLogger("SPLASH", "client/src/layer/SplashLayer", debugOverlay);
+	DebugLogger chatLogger("CHAT", "client/src/layers/ChatLayer", debugOverlay);
+	DebugLogger loginLogger("LOGIN", "client/src/layers/LoginLayer", debugOverlay);
+	DebugLogger registerLogger("REGISTER", "client/src/layers/RegisterLayer", debugOverlay);
+	DebugLogger splashLogger("SPLASH", "client/src/layers/SplashLayer", debugOverlay);
 
 	// Tcp client
 	constexpr std::chrono::seconds PING_INTERVAL = std::chrono::seconds(30);

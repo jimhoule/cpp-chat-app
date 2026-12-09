@@ -1,7 +1,7 @@
 #pragma once
 
-#include "serializer/UserOfflineSocketEventSerializer.h"
-#include "serializer/UserOnlineSocketEventSerializer.h"
+#include "serializers/UserOfflineSocketEventSerializer.h"
+#include "serializers/UserOnlineSocketEventSerializer.h"
 #include "socket/TcpServer.h"
 
 // Forward declarations

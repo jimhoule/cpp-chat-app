@@ -1,8 +1,8 @@
 #pragma once
 
-#include "deserializer/SocketEventDeserializer.h"
-#include "deserializer/TcpFrameDeserializer.h"
-#include "serializer/TcpFrameSerializer.h"
+#include "deserializers/SocketEventDeserializer.h"
+#include "deserializers/TcpFrameDeserializer.h"
+#include "serializers/TcpFrameSerializer.h"
 #include "socket/Framer.h"
 #include "socket/Socket.h"
 #include "socket/SocketEvent.h"

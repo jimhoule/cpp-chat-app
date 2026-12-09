@@ -1,13 +1,13 @@
 #pragma once
 
 #include "conversations/ConversationsService.h"
-#include "deserializer/CloseConversationSocketEventPayloadDeserializer.h"
-#include "deserializer/FindConversationByUserIdsSocketEventPayloadDeserializer.h"
-#include "deserializer/OpenConversationSocketEventPayloadDeserializer.h"
-#include "serializer/AllOpenConversationsFoundByUserIdSocketEventSerializer.h"
-#include "serializer/ConversationClosedSocketEventSerializer.h"
-#include "serializer/ConversationFoundByUserIdsSocketEventSerializer.h"
-#include "serializer/ConversationOpenedSocketEventSerializer.h"
+#include "deserializers/CloseConversationSocketEventPayloadDeserializer.h"
+#include "deserializers/FindConversationByUserIdsSocketEventPayloadDeserializer.h"
+#include "deserializers/OpenConversationSocketEventPayloadDeserializer.h"
+#include "serializers/AllOpenConversationsFoundByUserIdSocketEventSerializer.h"
+#include "serializers/ConversationClosedSocketEventSerializer.h"
+#include "serializers/ConversationFoundByUserIdsSocketEventSerializer.h"
+#include "serializers/ConversationOpenedSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
 #include "socket/TcpServer.h"
 

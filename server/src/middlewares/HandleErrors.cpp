@@ -3,7 +3,7 @@
 #include "exceptions/ExpectedException.h"
 #include "json/JsonException.h"
 #include "log/Logger.h"
-#include "serializer/ErrorSocketEventSerializer.h"
+#include "serializers/ErrorSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
 
 TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, Logger& logger)

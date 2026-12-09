@@ -1,10 +1,10 @@
 #pragma once
 
-#include "deserializer/AllOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer.h"
-#include "deserializer/MessageCreatedSocketEventPayloadDeserializer.h"
-#include "deserializer/MessagesMarkedReadSocketEventPayloadDeserializer.h"
-#include "deserializer/MessagesPageFoundByConversationIdSocketEventPayloadDeserializer.h"
-#include "deserializer/MessagesReadStateFoundByConversationIdSocketEventPayloadDeserializer.h"
+#include "deserializers/AllOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer.h"
+#include "deserializers/MessageCreatedSocketEventPayloadDeserializer.h"
+#include "deserializers/MessagesMarkedReadSocketEventPayloadDeserializer.h"
+#include "deserializers/MessagesPageFoundByConversationIdSocketEventPayloadDeserializer.h"
+#include "deserializers/MessagesReadStateFoundByConversationIdSocketEventPayloadDeserializer.h"
 #include "messages/AllOpenMessagesReadStatesFoundEvent.h"
 #include "messages/MessageCreatedEvent.h"
 #include "messages/MessagesMarkedReadEvent.h"
@@ -12,11 +12,11 @@
 #include "messages/MessagesReadStateFoundEvent.h"
 #include "observer/IObservable.h"
 #include "observer/Subject.h"
-#include "serializer/CreateMessageSocketEventSerializer.h"
-#include "serializer/FindAllOpenMessagesReadStatesByUserIdSocketEventSerializer.h"
-#include "serializer/FindMessagesPageByConversationIdSocketEventSerializer.h"
-#include "serializer/FindMessagesReadStateByConversationIdSocketEventSerializer.h"
-#include "serializer/MarkMessagesReadSocketEventSerializer.h"
+#include "serializers/CreateMessageSocketEventSerializer.h"
+#include "serializers/FindAllOpenMessagesReadStatesByUserIdSocketEventSerializer.h"
+#include "serializers/FindMessagesPageByConversationIdSocketEventSerializer.h"
+#include "serializers/FindMessagesReadStateByConversationIdSocketEventSerializer.h"
+#include "serializers/MarkMessagesReadSocketEventSerializer.h"
 #include "socket/TcpClient.h"
 
 #include <string>

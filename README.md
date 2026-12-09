@@ -21,6 +21,8 @@ Chat client and server built using C++.
 | `telemetry/` | Planned, not created yet: `protocol/`, `server/` (internal server between the chat servers and the dashboard: admin auth, metrics, load tests) and `dashboard/` (standalone Unreal Slate telemetry dashboard, see "Planned: telemetry dashboard") |
 | `loadgen/` | Planned, not created yet: headless fake chat users, controlled from the dashboard |
 
+**Folder names.** A folder name is one lowercase word. A folder that holds many classes of one kind is plural: `layers`, `models`, `views`, `serializers`, `deserializers`, the server's `repositories` and `providers`. A folder named after a feature, a tool or an area stays singular: `auth`, `navigation`, `log`, `json`, `socket`, `filesystem`, and core's `layer` (`Layer` and `LayerStack`). Inside a feature folder, class names start with the feature (`sessions/SessionStore`, `messages/MessagesApi`). A technical folder names its classes after what they are (`log/Logger`, `filesystem/LocalDataDirectory`).
+
 When the dashboard project starts, the project is renamed **Chatwell** (the name describes the chat; telemetry and the dashboard are tooling around it), and the repo is grouped by system with one-word folders: `server/` and `client/` move to `chat/server/` and `chat/client/`, and the chat-specific parts of `core/` move to `chat/protocol/`. The telemetry side gets `telemetry/protocol/`, `telemetry/server/` and `telemetry/dashboard/` (see "Splitting `core` first").
 
 ## Build and run

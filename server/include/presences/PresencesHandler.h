@@ -1,9 +1,9 @@
 #pragma once
 
-#include "deserializer/FindAllPresencesByConversationIdSocketEventPayloadDeserializer.h"
+#include "deserializers/FindAllPresencesByConversationIdSocketEventPayloadDeserializer.h"
 #include "presences/PresencesService.h"
-#include "serializer/AllOpenPresencesFoundByUserIdSocketEventSerializer.h"
-#include "serializer/AllPresencesFoundByConversationIdSocketEventSerializer.h"
+#include "serializers/AllOpenPresencesFoundByUserIdSocketEventSerializer.h"
+#include "serializers/AllPresencesFoundByConversationIdSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
 #include "socket/TcpServer.h"
 

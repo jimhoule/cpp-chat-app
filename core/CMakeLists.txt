@@ -4,20 +4,20 @@ set(GLAD_VENDOR_NAME Glad)
 set(NLOHMANNJSON_VENDOR_NAME nlohmann_json::nlohmann_json)
 set(STB_VENDOR_NAME Stb)
 
-file(GLOB DESERIALIZER_SOURCE_FILES "src/deserializer/*.cpp")
+file(GLOB DESERIALIZERS_SOURCE_FILES "src/deserializers/*.cpp")
 file(GLOB JSON_SOURCE_FILES "src/json/*.cpp")
 file(GLOB LAYER_SOURCE_FILES "src/layer/*.cpp")
 file(GLOB LOG_SOURCE_FILES "src/log/*.cpp")
-file(GLOB SERIALIZER_SOURCE_FILES "src/serializer/*.cpp")
+file(GLOB SERIALIZERS_SOURCE_FILES "src/serializers/*.cpp")
 file(GLOB SOCKET_SOURCE_FILES "src/socket/*.cpp")
 file(GLOB UTILS_SOURCE_FILES "src/utils/*.cpp")
 
 add_library(${CORE_LIB_NAME} STATIC
-    ${DESERIALIZER_SOURCE_FILES}
+    ${DESERIALIZERS_SOURCE_FILES}
     ${JSON_SOURCE_FILES}
     ${LAYER_SOURCE_FILES}
     ${LOG_SOURCE_FILES}
-    ${SERIALIZER_SOURCE_FILES}
+    ${SERIALIZERS_SOURCE_FILES}
     ${SOCKET_SOURCE_FILES}
     ${UTILS_SOURCE_FILES}
     src/Texture.cpp

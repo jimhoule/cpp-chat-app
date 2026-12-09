@@ -1,9 +1,9 @@
 #pragma once
 
-#include "deserializer/UsersSearchedSocketEventPayloadDeserializer.h"
+#include "deserializers/UsersSearchedSocketEventPayloadDeserializer.h"
 #include "observer/IObservable.h"
 #include "observer/Subject.h"
-#include "serializer/SearchUsersSocketEventSerializer.h"
+#include "serializers/SearchUsersSocketEventSerializer.h"
 #include "socket/TcpClient.h"
 #include "users/UsersSearchedEvent.h"
 
