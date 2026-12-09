@@ -1,19 +1,20 @@
 #include "sessions/SessionStore.h"
 
+#include "filesystem/LocalDataDirectory.h"
 #include "json/Json.h"
 #include "json/JsonException.h"
 #include "log/Logger.h"
 
-#include <cstdlib>
 #include <fstream>
 #include <sstream>
 
 // **********
 // * PUBLIC *
 // **********
-SessionStore::SessionStore(Logger& logger)
-	: m_logger(logger)
-	, m_filePath(ResolveDirectoryPath() / "session")
+SessionStore::SessionStore(const LocalDataDirectory& localDataDirectory, Logger& logger)
+	: m_localDataDirectory(localDataDirectory)
+	, m_logger(logger)
+	, m_filePath(localDataDirectory.GetFilePath("session"))
 {}
 
 void SessionStore::Clear()
@@ -64,13 +65,10 @@ std::optional<std::string> SessionStore::Load() const
 
 void SessionStore::Save(const std::string& sessionId)
 {
-	std::error_code errorCode = {};
-
 	// NOTE: Directory does not exist on a first run
-	std::filesystem::create_directories(m_filePath.parent_path(), errorCode);
-	if (errorCode)
+	const bool doesExist = m_localDataDirectory.EnsureExists();
+	if (!doesExist)
 	{
-		m_logger.Error("Could not create session directory, " + errorCode.message());
 		return;
 	}
 
@@ -81,6 +79,8 @@ void SessionStore::Save(const std::string& sessionId)
 		m_logger.Error("Could not open session file for writing");
 		return;
 	}
+
+	std::error_code errorCode = {};
 
 	/**
 	 * NOTES:
@@ -118,30 +118,4 @@ void SessionStore::Save(const std::string& sessionId)
 	{
 		m_logger.Error("Could not write session file");
 	}
-}
-
-// ***********
-// * PRIVATE *
-// ***********
-std::filesystem::path SessionStore::ResolveDirectoryPath() const
-{
-	// NOTE: Allows pointing at a throwaway directory without rebuilding
-	const char* dataDirectory = std::getenv("LOCAL_DATA_DIRECTORY");
-	const std::filesystem::path dataDirectoryPath = dataDirectory != nullptr ? dataDirectory : "";
-	// Guards against CHAT_DATA_DIR being an empty string
-	if (!dataDirectoryPath.empty())
-	{
-		return dataDirectoryPath;
-	}
-
-	const char* home = std::getenv(APP_DATA_HOME_VARIABLE);
-	const std::filesystem::path homePath = home != nullptr ? home : "";
-	// Uses working directory to keep the app useable if HOME is not set
-	if (homePath.empty())
-	{
-		m_logger.Warning("HOME is not set, storing session in the working directory");
-		return std::filesystem::path(".");
-	}
-
-	return homePath / APP_DATA_DIRECTORY / APP_NAME / APP_BUILD_TYPE;
 }

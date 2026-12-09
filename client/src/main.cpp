@@ -4,6 +4,7 @@
 #include "debug/DebugOverlay.h"
 #include "deserializer/LoggedinSocketEventPayloadDeserializer.h"
 #include "deserializer/RegisteredSocketEventPayloadDeserializer.h"
+#include "filesystem/LocalDataDirectory.h"
 #include "layer/LayerStack.h"
 #include "layer/ChatLayer.h"
 #include "layer/LoginLayer.h"
@@ -83,6 +84,7 @@ int main()
 	// Loggers
 	Logger authApiLogger("AUTH", "client/src/auth/AuthApi");
 	Logger conversationsApiLogger("CONVERSATIONS", "client/src/conversations/ConversationsApi");
+	Logger filesystemLogger("FILESYSTEM", "client/src/filesystem/LocalDataDirectory");
 	Logger messagesApiLogger("MESSAGES", "client/src/messages/MessagesApi");
 	Logger presencesApiLogger("PRESENCES", "client/src/presences/PresencesApi");
 	Logger usersApiLogger("USERS", "client/src/users/UsersApi");
@@ -104,8 +106,11 @@ int main()
 		return EXIT_FAILURE;
 	}
 
+	// Filesystem
+	LocalDataDirectory localDataDirectory(filesystemLogger);
+
 	// Stores
-	SessionStore sessionStore(sessionStoreLogger);
+	SessionStore sessionStore(localDataDirectory, sessionStoreLogger);
 
 	// Apis
 	AuthApi authApi(tcpClient, sessionStore, authApiLogger);
