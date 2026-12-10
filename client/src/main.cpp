@@ -15,7 +15,11 @@
 #include "navigation/Navigation.h"
 #include "presences/PresencesApi.h"
 #include "sessions/SessionStore.h"
+#include "settings/SettingsStore.h"
 #include "socket/TcpClient.h"
+#include "themes/ThemeName.h"
+#include "themes/ThemeSwitcher.h"
+#include "themes/Themes.h"
 #include "users/UsersApi.h"
 
 #include <GLAD/glad.h>
@@ -90,7 +94,9 @@ int main()
 	Logger usersApiLogger("USERS", "client/src/users/UsersApi");
 	Logger navigationLogger("NAVIGATION", "client/src/navigation/Navigation");
 	Logger sessionStoreLogger("SESSION", "client/src/sessions/SessionStore");
+	Logger settingsStoreLogger("SETTINGS", "client/src/settings/SettingsStore");
 	Logger tcpClientLogger("CLIENT", "core/src/socket/TcpClient");
+	Logger themesLogger("THEMES", "client/src/themes/ThemeSwitcher");
 	DebugLogger chatLogger("CHAT", "client/src/layers/ChatLayer", debugOverlay);
 	DebugLogger loginLogger("LOGIN", "client/src/layers/LoginLayer", debugOverlay);
 	DebugLogger registerLogger("REGISTER", "client/src/layers/RegisterLayer", debugOverlay);
@@ -111,6 +117,16 @@ int main()
 
 	// Stores
 	SessionStore sessionStore(localDataDirectory, sessionStoreLogger);
+	SettingsStore settingsStore(localDataDirectory, settingsStoreLogger);
+
+	// Themes
+	ThemeSwitcher themeSwitcher(settingsStore, themesLogger);
+	themeSwitcher.AddTheme(ThemeName::DARK, DARK_THEME);
+	themeSwitcher.AddTheme(ThemeName::LIGHT, LIGHT_THEME);
+	themeSwitcher.AddTheme(ThemeName::NEON, NEON_THEME);
+
+	const ThemeName initialThemeName = settingsStore.LoadTheme().value_or(ThemeName::DARK);
+	themeSwitcher.SetInitialTheme(initialThemeName);
 
 	// Apis
 	AuthApi authApi(tcpClient, sessionStore, authApiLogger);
