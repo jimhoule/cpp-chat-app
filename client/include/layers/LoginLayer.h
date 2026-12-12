@@ -10,11 +10,19 @@
 class AuthApi;
 class Logger;
 class Navigation;
+class ThemeSwitcher;
 
 class LoginLayer : public Layer
 {
 public:
-	LoginLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, const Logger& logger);
+	LoginLayer(
+		const std::string& id,
+		const Gui& gui,
+		Navigation& navigation,
+		const ThemeSwitcher& themeSwitcher,
+		AuthApi& authApi,
+		const Logger& logger
+	);
 
 	void OnAttach() override;
 	void OnDetach() override;
@@ -25,6 +33,9 @@ private:
 	const Gui& m_gui;
 
 	Navigation& m_navigation;
+
+	// NOTE: const here because this layer only reads the theme by getting the current one
+	const ThemeSwitcher& m_themeSwitcher;
 
 	AuthApi& m_authApi;
 	Observer<LoggedInEvent, LoginLayer> m_loggedInObserver;

@@ -2,14 +2,25 @@
 
 #include "auth/AuthApi.h"
 #include "navigation/Navigation.h"
+#include "themes/BorderStyles.h"
+#include "themes/Theme.h"
+#include "themes/ThemeSwitcher.h"
 
 // **********
 // * PUBLIC *
 // **********
-RegisterLayer::RegisterLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, const Logger& logger)
+RegisterLayer::RegisterLayer(
+	const std::string& id,
+	const Gui& gui,
+	Navigation& navigation,
+	const ThemeSwitcher& themeSwitcher,
+	AuthApi& authApi,
+	const Logger& logger
+)
 	: Layer(id, logger)
 	, m_gui(gui)
 	, m_navigation(navigation)
+	, m_themeSwitcher(themeSwitcher)
 	, m_authApi(authApi)
 	, m_registeredObserver(*this, &RegisterLayer::HandleRegistered)
 {}
@@ -27,11 +38,17 @@ void RegisterLayer::OnDetach()
 
 void RegisterLayer::OnRender()
 {
+	const Theme& theme = m_themeSwitcher.GetCurrentTheme();
+
+	Gui::Border outlineBorder = {};
+	outlineBorder.color = theme.borderColor;
+	outlineBorder.height = OUTLINE_BORDER_STYLE.height;
+
 	Gui::Window registerWindow = {};
 	registerWindow.name = "RegisterWindow";
 	registerWindow.size = m_gui.GetViewportSize();
-	registerWindow.bgColor = Rgba(26, 30, 67, 255);
-	registerWindow.DrawContent = [this]() {
+	registerWindow.bgColor = theme.windowBackgroundColor;
+	registerWindow.DrawContent = [this, &theme, &outlineBorder]() {
 		const Vector2 registerWindowAvailableSpace = m_gui.GetAvailableSpace();
 
 		// REGISTER FORM CONTAINER
@@ -39,21 +56,22 @@ void RegisterLayer::OnRender()
 		registerFormContainer.id = "RegisterFormContainer";
 		registerFormContainer.size = Vector2(registerWindowAvailableSpace.x * 0.30f, registerWindowAvailableSpace.y * 0.70f);
 		registerFormContainer.cornerRounding = 10.f;
-		registerFormContainer.bgColor = Rgba(50, 56, 102, 255);
-		registerFormContainer.DrawContent = [this](const Gui::Container::State&) {
+		registerFormContainer.bgColor = theme.surfaceColor;
+		registerFormContainer.border = outlineBorder;
+		registerFormContainer.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
 			const Vector2 registerFormContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// TITLE CONTAINER
 			Gui::Container titleContainer = {};
 			titleContainer.id = "TitleContainer";
 			titleContainer.size = Vector2(registerFormContainerAvailableSpace.x, registerFormContainerAvailableSpace.y * 0.20f);
-			// NOTE: Transparent background
-			titleContainer.bgColor = Rgba(0, 0, 0, 0);
-			titleContainer.DrawContent = [this](const Gui::Container::State&) {
+			titleContainer.bgColor = Rgba::TRANSPARENT;
+			titleContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
 				// TITLE TEXT
 				Gui::Text titleText = {};
 				titleText.value = "Register";
 				titleText.height = 40.0f;
+				titleText.color = theme.brandTextColor;
 
 				Vector2 titleTextSize = m_gui.GetTextSize(titleText);
 				m_gui.AlignCenter(titleTextSize);
@@ -67,22 +85,23 @@ void RegisterLayer::OnRender()
 			inputsContainer.id = "InputsContainer";
 			inputsContainer.size = Vector2(registerFormContainerAvailableSpace.x, registerFormContainerAvailableSpace.y * 0.60f);
 			inputsContainer.padding = Vector2(15.0f, 0.0f);
-			// NOTE: Transparent background
-			inputsContainer.bgColor = Rgba(0, 0, 0, 0);
-			inputsContainer.DrawContent = [this](const Gui::Container::State&) {
+			inputsContainer.bgColor = Rgba::TRANSPARENT;
+			inputsContainer.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
 				const Vector2 inputsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 				// FIRSTNAME TEXT INPUT SINGLELINE
 				Gui::Placeholder firstNameTextInputPlaceholder = {};
-				firstNameTextInputPlaceholder.color = Rgba(120, 125, 172, 255);
+				firstNameTextInputPlaceholder.color = theme.placeholderTextColor;
 				firstNameTextInputPlaceholder.text = " FirstName";
 
 				Gui::TextInput firstNameTextInput = {};
 				firstNameTextInput.id = "FirstNameTextInput";
 				firstNameTextInput.padding = Vector2(15.0f, 15.0f);
 				firstNameTextInput.cornerRounding = 10.f;
-				firstNameTextInput.bgColor = Rgba(26, 30, 67, 255);
+				firstNameTextInput.bgColor = theme.inputBackgroundColor;
 				firstNameTextInput.placeholder = firstNameTextInputPlaceholder;
+				firstNameTextInput.textColor = theme.textColor;
+				firstNameTextInput.border = outlineBorder;
 
 				Gui::TextInputSingleline firstNameTextInputSingleline = {};
 				firstNameTextInputSingleline.textInput = firstNameTextInput;
@@ -92,15 +111,17 @@ void RegisterLayer::OnRender()
 
 				// LASTNAME TEXT INPUT SINGLELINE
 				Gui::Placeholder lastNameTextInputPlaceholder = {};
-				lastNameTextInputPlaceholder.color = Rgba(120, 125, 172, 255);
+				lastNameTextInputPlaceholder.color = theme.placeholderTextColor;
 				lastNameTextInputPlaceholder.text = " LastName";
 
 				Gui::TextInput lastNameTextInput = {};
 				lastNameTextInput.id = "LastNameTextInput";
 				lastNameTextInput.padding = Vector2(15.0f, 15.0f);
 				lastNameTextInput.cornerRounding = 10.f;
-				lastNameTextInput.bgColor = Rgba(26, 30, 67, 255);
+				lastNameTextInput.bgColor = theme.inputBackgroundColor;
 				lastNameTextInput.placeholder = lastNameTextInputPlaceholder;
+				lastNameTextInput.textColor = theme.textColor;
+				lastNameTextInput.border = outlineBorder;
 
 				Gui::TextInputSingleline lastNameTextInputSingleline = {};
 				lastNameTextInputSingleline.textInput = lastNameTextInput;
@@ -111,15 +132,17 @@ void RegisterLayer::OnRender()
 
 				// EMAIL TEXT INPUT SINGLELINE
 				Gui::Placeholder emailTextInputPlaceholder = {};
-				emailTextInputPlaceholder.color = Rgba(120, 125, 172, 255);
+				emailTextInputPlaceholder.color = theme.placeholderTextColor;
 				emailTextInputPlaceholder.text = "Email";
 
 				Gui::TextInput emailTextInput = {};
 				emailTextInput.id = "EmailTextInput";
 				emailTextInput.padding = Vector2(15.0f, 15.0f);
 				emailTextInput.cornerRounding = 10.f;
-				emailTextInput.bgColor = Rgba(26, 30, 67, 255);
+				emailTextInput.bgColor = theme.inputBackgroundColor;
 				emailTextInput.placeholder = emailTextInputPlaceholder;
+				emailTextInput.textColor = theme.textColor;
+				emailTextInput.border = outlineBorder;
 
 				Gui::TextInputSingleline emailTextInputSingleline = {};
 				emailTextInputSingleline.textInput = emailTextInput;
@@ -130,15 +153,17 @@ void RegisterLayer::OnRender()
 
 				// PASSWORD TEXT INPUT SINGLELINE
 				Gui::Placeholder passwordTextInputPlaceholder = {};
-				passwordTextInputPlaceholder.color = Rgba(120, 125, 172, 255);
+				passwordTextInputPlaceholder.color = theme.placeholderTextColor;
 				passwordTextInputPlaceholder.text = "Password";
 
 				Gui::TextInput passwordTextInput = {};
 				passwordTextInput.id = "PasswordTextInput";
 				passwordTextInput.padding = Vector2(15.0f, 15.0f);
 				passwordTextInput.cornerRounding = 10.f;
-				passwordTextInput.bgColor = Rgba(26, 30, 67, 255);
+				passwordTextInput.bgColor = theme.inputBackgroundColor;
 				passwordTextInput.placeholder = passwordTextInputPlaceholder;
+				passwordTextInput.textColor = theme.textColor;
+				passwordTextInput.border = outlineBorder;
 
 				Gui::TextInputSingleline passwordTextInputSingleline = {};
 				passwordTextInputSingleline.textInput = passwordTextInput;
@@ -156,20 +181,20 @@ void RegisterLayer::OnRender()
 			buttonsContainer.id = "ButtonsContainer";
 			buttonsContainer.size = Vector2(registerFormContainerAvailableSpace.x, registerFormContainerAvailableSpace.y * 0.20f);
 			buttonsContainer.padding = Vector2(15.0f, 0.0f);
-			// NOTE: Transparent background
-			buttonsContainer.bgColor = Rgba(0, 0, 0, 0);
-			buttonsContainer.DrawContent = [this](const Gui::Container::State&) {
+			buttonsContainer.bgColor = Rgba::TRANSPARENT;
+			buttonsContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
 				const Vector2 buttonsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 				// REGISTER BUTTON
 				Gui::Button registerButton = {};
 				registerButton.label = "Register";
 				registerButton.size = Vector2(buttonsContainerAvailableSpace.x, buttonsContainerAvailableSpace.y * 0.50f);
-				registerButton.bgColor = Rgba(200, 30, 30, 255); // Red button
-				registerButton.bgColorActive = Rgba(150, 0, 0, 255); // Darker red when active
-				registerButton.bgColorHovered = Rgba(255, 100, 100, 255); // Lighter red on hover
+				registerButton.bgColor = theme.primaryButtonColor;
+				registerButton.bgColorActive = theme.primaryButtonColorActive;
+				registerButton.bgColorHovered = theme.primaryButtonColorHovered;
+				registerButton.textColor = theme.primaryButtonTextColor;
 				registerButton.cornerRounding = 50.0f;
-				registerButton.isDisabled = m_email.empty() || m_password.empty();
+				registerButton.isDisabled = m_firstName.empty() || m_lastName.empty() || m_email.empty() || m_password.empty();
 				registerButton.OnClick = [this]() {
 					HandleRegisterButtonClicked();
 				};
@@ -177,20 +202,25 @@ void RegisterLayer::OnRender()
 				m_gui.DrawButton(registerButton);
 
 				// LOGIN BUTTON CONTAINER
-				const std::string& loginTextValue = "Already have an account ? ";
+				const std::string loginTextValue = "Already have an account ? ";
 				Vector2 loginTextValueSize = m_gui.GetTextSize(loginTextValue);
 
-				const std::string& loginButtonLabel = "Login";
+				const std::string loginButtonLabel = "Login";
 				Vector2 loginButtonLabelSize = m_gui.GetTextSize(loginButtonLabel);
 
+				/**
+				 * NOTES:
+				 * 	- The container is exactly as wide as the text and the label together
+				 * 	- The trailing space in loginTextValue separates the text from the link
+				 */
 				Gui::Container loginButtonContainer = {};
 				loginButtonContainer.id = "LoginButtonContainer";
 				loginButtonContainer.size = Vector2(loginTextValueSize.x + loginButtonLabelSize.x, loginTextValueSize.y);
-				// NOTE: Transparent background
-				loginButtonContainer.bgColor = Rgba(0, 0, 0, 0);
-				loginButtonContainer.DrawContent = [this, &loginButtonLabel, &loginTextValue](const Gui::Container::State&) {
+				loginButtonContainer.bgColor = Rgba::TRANSPARENT;
+				loginButtonContainer.DrawContent = [this, &loginButtonLabel, &loginTextValue, &theme](const Gui::Container::State&) {
 					// LOGIN TEXT
 					Gui::Text loginText = {};
+					loginText.color = theme.mutedTextColor;
 					loginText.value = loginTextValue;
 
 					m_gui.DrawText(loginText);
@@ -199,20 +229,16 @@ void RegisterLayer::OnRender()
 					Gui::Button loginButton = {};
 					loginButton.label = loginButtonLabel;
 					loginButton.size = m_gui.GetTextSize(loginButtonLabel);
-					// NOTE: Transparent background
-					loginButton.bgColor = Rgba(0, 0, 0, 0);
-					// NOTE: Transparent background
-					loginButton.bgColorActive = Rgba(0, 0, 0, 0);
-					// NOTE: Transparent background
-					loginButton.bgColorHovered = Rgba(0, 0, 0, 0);
-					loginButton.textColor = Rgba(255, 255, 0, 255);
+					loginButton.bgColor = Rgba::TRANSPARENT;
+					loginButton.bgColorActive = Rgba::TRANSPARENT;
+					loginButton.bgColorHovered = Rgba::TRANSPARENT;
+					loginButton.textColor = theme.linkTextColor;
 					loginButton.OnClick = [this]() {
 						HandleLoginButtonClicked();
 					};
 
-					m_gui.DisplayInline();
-					Vector2 loginTextSize = m_gui.GetTextSize(loginText.value);
-					m_gui.SetPositionX(loginTextSize.x + 2.0f);
+					// NOTE: No extra gap because the container width does not include one
+					m_gui.DisplayInline(0.0f);
 					m_gui.DrawButton(loginButton);
 				};
 

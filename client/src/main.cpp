@@ -139,13 +139,13 @@ int main()
 	Navigation navigation(layerStack, navigationLogger);
 
 	Navigation::Screen chatScreen = {};
-	chatScreen.layer = std::make_unique<ChatLayer>("Chat", gui, navigation, authApi, conversationsApi, messagesApi, presencesApi, usersApi, chatLogger);
+	chatScreen.layer = std::make_unique<ChatLayer>("Chat", gui, navigation, themeSwitcher, authApi, conversationsApi, messagesApi, presencesApi, usersApi, chatLogger);
 	Navigation::Screen loginScreen = {};
-	loginScreen.layer = std::make_unique<LoginLayer>("Login", gui, navigation, authApi, loginLogger);
+	loginScreen.layer = std::make_unique<LoginLayer>("Login", gui, navigation, themeSwitcher, authApi, loginLogger);
 	Navigation::Screen registerScreen = {};
-	registerScreen.layer = std::make_unique<RegisterLayer>("Register", gui, navigation, authApi, registerLogger);
+	registerScreen.layer = std::make_unique<RegisterLayer>("Register", gui, navigation, themeSwitcher, authApi, registerLogger);
 	Navigation::Screen splashScreen = {};
-	splashScreen.layer = std::make_unique<SplashLayer>("Splash", gui, navigation, authApi, splashLogger);
+	splashScreen.layer = std::make_unique<SplashLayer>("Splash", gui, navigation, themeSwitcher, authApi, splashLogger);
 
 	navigation.AddScreen(Navigation::ScreenName::CHAT, std::move(chatScreen));
 	navigation.AddScreen(Navigation::ScreenName::LOGIN, std::move(loginScreen));

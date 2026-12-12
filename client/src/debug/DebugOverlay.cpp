@@ -34,8 +34,8 @@ void DebugOverlay::Render()
 	}
 
 	Gui::RawWindow debugOverlayRawWindow = {};
-	debugOverlayRawWindow.minCornerPosition = Vector2(0.0f, 0.0f);
-	debugOverlayRawWindow.maxCornerPosition = m_gui.GetViewportSize();
+	debugOverlayRawWindow.minCorner = Vector2(0.0f, 0.0f);
+	debugOverlayRawWindow.maxCorner = m_gui.GetViewportSize();
 	debugOverlayRawWindow.bgColor = Rgba(0, 0, 0, 100);
 	debugOverlayRawWindow.cornerRounding = 0.0f;
 	debugOverlayRawWindow.DrawContent = [this]() {

@@ -34,13 +34,15 @@
 #include <vector>
 
 // Forward declarations
-class Navigation;
 class AuthApi;
 class ConversationsApi;
-class MessagesApi;
-class PresencesApi;
-class UsersApi;
 class Logger;
+class MessagesApi;
+class Navigation;
+class PresencesApi;
+struct Theme;
+class ThemeSwitcher;
+class UsersApi;
 
 class ChatLayer : public Layer
 {
@@ -49,6 +51,7 @@ public:
 		const std::string& id,
 		const Gui& gui,
 		Navigation& navigation,
+		ThemeSwitcher& themeSwitcher,
 		AuthApi& authApi,
 		ConversationsApi& conversationsApi,
 		MessagesApi& messagesApi,
@@ -66,6 +69,8 @@ private:
 	const Gui& m_gui;
 
 	Navigation& m_navigation;
+
+	ThemeSwitcher& m_themeSwitcher;
 
 	AuthApi& m_authApi;
 	Observer<LoggedOutEvent, ChatLayer> m_loggedOutObserver;
@@ -152,5 +157,5 @@ private:
 	void UpsertConversation(const ConversationView& upsertedConversation);
 
 	// NOTE: Draws over the bottom right corner of an image (gray if offline or no presence yet)
-	void DrawPresenceDot(const std::string& userId, const Vector2& imagePosition, const Vector2& imageSize);
+	void DrawPresenceDot(const std::string& userId, const Vector2& imagePosition, const Vector2& imageSize, const Theme& theme);
 };

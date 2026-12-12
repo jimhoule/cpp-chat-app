@@ -32,7 +32,12 @@ public:
 		OPENGL_BACKEND_FAILED
 	};
 
-	// Elements
+	/**
+	 * NOTES:
+	 * 	- Elements
+	 * 	- Required colors (backgrounds, text) have no default (Their Draw*() asserts that they are set so a forgotten color stops the app)
+	 * 	- Optional colors (hovered, active, backdrop, scrollbar) can be left empty (An empty one keeps ImGui's own color)
+	 */
 	struct Border
 	{
 		Rgba color;
@@ -52,7 +57,7 @@ public:
 	{
 		Rgba color = {};
 		// NOTE: Also used while the grab is dragged
-		Rgba hoveredColor = {};
+		Rgba colorHovered = {};
 		ScrollbarMode mode = ScrollbarMode::AUTO;
 	};
 
@@ -69,13 +74,13 @@ public:
 	struct Button
 	{
 		std::string label;
-		Border border = { Rgba(255, 255, 255, 255), 0.0f };
+		Border border = {};
 		Vector2 size;
 		Vector2 padding = Vector2(0.0f, 0.0f);
-		Rgba bgColor = Rgba(255, 0, 0, 255);
+		Rgba bgColor = {};
 		Rgba bgColorActive = {};
 		Rgba bgColorHovered = {};
-		Rgba textColor = Rgba(255, 255, 255, 255);
+		Rgba textColor = {};
 		float cornerRounding = 0.0f;
 		bool isDisabled = false;
 
@@ -88,7 +93,8 @@ public:
 		// NOTE: Top left of the circle's square in the same coordinates as GetPosition()
 		Vector2 position;
 		float diameter;
-		Rgba color = Rgba(255, 255, 255, 255);
+		Border border = {};
+		Rgba color = {};
 	};
 
 	struct Container
@@ -99,10 +105,10 @@ public:
 		};
 
 		std::string id;
-		Border border = { Rgba(255, 255, 255, 255), 0.0f };
+		Border border = {};
 		Vector2 size;
 		Vector2 padding = Vector2(0.0f, 0.0f);
-		Rgba bgColor = Rgba(0, 0, 0, 255);
+		Rgba bgColor = {};
 		Rgba bgColorHovered = {};
 		Scrollbar scrollbar = {};
 		float cornerRounding = 0.0f;
@@ -127,7 +133,7 @@ public:
 		struct Item
 		{
 			std::string text;
-			Rgba textColor = Rgba(255, 255, 255, 255);
+			Rgba textColor = {};
 			Rgba bgColorHovered;
 			Rgba textColorHovered;
 
@@ -135,11 +141,11 @@ public:
 			std::function<void()> OnHover = {};
 		};
 
-		Border border = { Rgba(255, 255, 255, 255), 0.0f };
+		Border border = {};
 		Vector2 size;
 		Vector2 outerPadding = Vector2(0.0f, 0.0f);
 		Vector2 originOffset = Vector2(0.0f, 0.0f);
-		Rgba bgColor = Rgba(0, 0, 0, 255);
+		Rgba bgColor = {};
 		float cornerRounding = 0.0f;
 		float lineHeight = 0.0f;
 		std::vector<Item> items;
@@ -148,7 +154,7 @@ public:
 	struct Text
 	{
 		std::string value;
-		Rgba color = Rgba(255, 255, 255, 255);
+		Rgba color = {};
 		float height = UNSET;
 		FontWeight weight = FontWeight::REGULAR;
 	};
@@ -157,6 +163,7 @@ public:
 	{
 		unsigned int textureId;
 		Vector2 size;
+		Border border = {};
 		Rgba tintColor = Rgba(255, 255, 255, 255);
 		float cornerRounding = 0.0f;
 	};
@@ -166,6 +173,7 @@ public:
 		std::string id;
 		Image image;
 		Rgba tintColorHovered = {};
+		Border borderHovered = {};
 
 		std::function<void()> OnClick;
 	};
@@ -177,7 +185,7 @@ public:
 		Container bodyContainer;
 		Vector2 size;
 		Vector2 padding = Vector2(0.0f, 0.0f);
-		Rgba bgColor = Rgba(0, 0, 0, 255);
+		Rgba bgColor = {};
 		Rgba backdropColor = {};
 		Scrollbar scrollbar = { {}, {}, ScrollbarMode::DISABLED };
 		WindowOptions options = {};
@@ -187,24 +195,26 @@ public:
 	struct Node
 	{
 		std::string name;
+		Rgba textColor = {};
+		Rgba bgColorHovered = {};
 
 		std::function<void()> DrawContent;
 	};
 
 	struct Placeholder
 	{
-		Rgba color = Rgba(255, 255, 255, 255);
+		Rgba color = {};
 		std::string text;
 	};
 
 	struct TextInput
 	{
 		std::string id;
-		Border border = { Rgba(255, 255, 255, 255), 0.0f };
+		Border border = {};
 		Placeholder placeholder;
 		Vector2 padding = Vector2(0.0f, 0.0f);
-		Rgba bgColor = Rgba(0, 0, 0, 255);
-		Rgba textColor = Rgba(255, 255, 255, 255);
+		Rgba bgColor = {};
+		Rgba textColor = {};
 		float cornerRounding = 0.0f;
 
 		std::function<void()> OnClick = {};
@@ -245,7 +255,7 @@ public:
 		Vector2 size;
 		Vector2 position = Vector2(0.0f, 0.0f);
 		Vector2 padding = Vector2(0.0f, 0.0f);
-		Rgba bgColor = Rgba(0, 0, 0, 255);
+		Rgba bgColor = {};
 		Scrollbar scrollbar = { {}, {}, ScrollbarMode::DISABLED };
 		WindowOptions options = {};
 
@@ -267,8 +277,8 @@ public:
 
 	struct RawWindow
 	{
-		Vector2 minCornerPosition;
-		Vector2 maxCornerPosition;
+		Vector2 minCorner;
+		Vector2 maxCorner;
 		Rgba bgColor = Rgba(0, 0, 0, 255);
 		float cornerRounding = 0.0f;
 
@@ -380,6 +390,13 @@ public:
 	void AlignCenterX(float elementWidth) const;
 	void AlignCenterY(float elementHeight) const;
 	void DisplayInline() const;
+	/**
+	 * NOTES:
+	 * 	- Puts the next item on the same line as the previous one
+	 * 	- spacing replaces ImGui's default gap (ItemSpacing.x) between the two items
+	 * 	- Use 0.0f when the size was measured without a gap so nothing overflows
+	 */
+	void DisplayInline(float spacing) const;
 	void ScrollToY(float y) const;
 	void ScrollToX(float x) const;
 	[[nodiscard]] float GetScrollPositionY() const;

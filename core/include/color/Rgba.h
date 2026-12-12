@@ -11,6 +11,9 @@ constexpr int RGBA_MAX_VALUE = 255;
 struct Rgba
 {
 public:
+	// NOTE: Defined after the struct because Rgba is not a complete type inside its own body
+	static const Rgba TRANSPARENT;
+
 	int r = RGBA_EMPTY_VALUE;
 	int g = RGBA_EMPTY_VALUE;
 	int b = RGBA_EMPTY_VALUE;
@@ -46,3 +49,5 @@ private:
 		return std::clamp(value, RGBA_MIN_VALUE, RGBA_MAX_VALUE);
 	}
 };
+
+inline constexpr Rgba Rgba::TRANSPARENT = Rgba(0, 0, 0, 0);

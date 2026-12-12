@@ -8,7 +8,7 @@ constexpr Theme CreateDarkTheme()
 	Theme theme = {};
 	theme.windowBackgroundColor = ColorPalette::INK_900;
 	theme.surfaceColor = ColorPalette::INK_850;
-	theme.surfaceHoveredColor = ColorPalette::INK_800;
+	theme.surfaceColorHovered = ColorPalette::INK_800;
 	theme.selectedColor = ColorPalette::INDIGO_900;
 	theme.inputBackgroundColor = ColorPalette::INK_950;
 	theme.borderColor = ColorPalette::INK_700;
@@ -19,17 +19,17 @@ constexpr Theme CreateDarkTheme()
 	theme.linkTextColor = ColorPalette::INDIGO_300;
 	theme.brandTextColor = ColorPalette::INDIGO_400;
 	theme.primaryButtonColor = ColorPalette::INDIGO_600;
-	theme.primaryButtonHoveredColor = ColorPalette::INDIGO_500;
-	theme.primaryButtonActiveColor = ColorPalette::INDIGO_700;
+	theme.primaryButtonColorHovered = ColorPalette::INDIGO_500;
+	theme.primaryButtonColorActive = ColorPalette::INDIGO_700;
 	theme.primaryButtonTextColor = ColorPalette::WHITE;
 	theme.iconColor = ColorPalette::STEEL_350;
-	theme.iconHoveredColor = ColorPalette::WHITE;
+	theme.iconColorHovered = ColorPalette::WHITE;
 	theme.unreadColor = ColorPalette::ROSE_600;
 	theme.unreadTextColor = ColorPalette::WHITE;
 	theme.presenceOnlineColor = ColorPalette::GREEN_500;
 	theme.presenceOfflineColor = ColorPalette::GRAY_500;
 	theme.scrollbarColor = ColorPalette::INK_600;
-	theme.scrollbarHoveredColor = ColorPalette::STEEL_700;
+	theme.scrollbarColorHovered = ColorPalette::STEEL_700;
 	theme.modalBackdropColor = ColorPalette::BLACK_ALPHA_60;
 
 	return theme;
@@ -43,7 +43,7 @@ constexpr Theme CreateLightTheme()
 	Theme theme = {};
 	theme.windowBackgroundColor = ColorPalette::STEEL_50;
 	theme.surfaceColor = ColorPalette::WHITE;
-	theme.surfaceHoveredColor = ColorPalette::STEEL_100;
+	theme.surfaceColorHovered = ColorPalette::STEEL_100;
 	theme.selectedColor = ColorPalette::INDIGO_50;
 	theme.inputBackgroundColor = ColorPalette::WHITE;
 	theme.borderColor = ColorPalette::STEEL_250;
@@ -54,17 +54,17 @@ constexpr Theme CreateLightTheme()
 	theme.linkTextColor = ColorPalette::INDIGO_700;
 	theme.brandTextColor = ColorPalette::INDIGO_600;
 	theme.primaryButtonColor = ColorPalette::INDIGO_600;
-	theme.primaryButtonHoveredColor = ColorPalette::INDIGO_700;
-	theme.primaryButtonActiveColor = ColorPalette::INDIGO_800;
+	theme.primaryButtonColorHovered = ColorPalette::INDIGO_700;
+	theme.primaryButtonColorActive = ColorPalette::INDIGO_800;
 	theme.primaryButtonTextColor = ColorPalette::WHITE;
 	theme.iconColor = ColorPalette::STEEL_700;
-	theme.iconHoveredColor = ColorPalette::INK_900;
+	theme.iconColorHovered = ColorPalette::INK_900;
 	theme.unreadColor = ColorPalette::ROSE_600;
 	theme.unreadTextColor = ColorPalette::WHITE;
 	theme.presenceOnlineColor = ColorPalette::GREEN_600;
 	theme.presenceOfflineColor = ColorPalette::STEEL_500;
 	theme.scrollbarColor = ColorPalette::STEEL_300;
-	theme.scrollbarHoveredColor = ColorPalette::STEEL_400;
+	theme.scrollbarColorHovered = ColorPalette::STEEL_400;
 	theme.modalBackdropColor = ColorPalette::INK_900_ALPHA_40;
 
 	return theme;
@@ -78,7 +78,7 @@ constexpr Theme CreateNeonTheme()
 	Theme theme = {};
 	theme.windowBackgroundColor = ColorPalette::VOID_950;
 	theme.surfaceColor = ColorPalette::VOID_900;
-	theme.surfaceHoveredColor = ColorPalette::VOID_850;
+	theme.surfaceColorHovered = ColorPalette::VOID_850;
 	theme.selectedColor = ColorPalette::VOID_900;
 	theme.inputBackgroundColor = ColorPalette::VOID_925;
 	theme.borderColor = ColorPalette::VOID_700;
@@ -89,17 +89,17 @@ constexpr Theme CreateNeonTheme()
 	theme.linkTextColor = ColorPalette::NEON_CYAN;
 	theme.brandTextColor = ColorPalette::NEON_CYAN;
 	theme.primaryButtonColor = ColorPalette::NEON_MAGENTA;
-	theme.primaryButtonHoveredColor = ColorPalette::NEON_MAGENTA_LIGHT;
-	theme.primaryButtonActiveColor = ColorPalette::NEON_MAGENTA_DARK;
+	theme.primaryButtonColorHovered = ColorPalette::NEON_MAGENTA_LIGHT;
+	theme.primaryButtonColorActive = ColorPalette::NEON_MAGENTA_DARK;
 	theme.primaryButtonTextColor = ColorPalette::VOID_950;
 	theme.iconColor = ColorPalette::LAVENDER_350;
-	theme.iconHoveredColor = ColorPalette::NEON_CYAN;
+	theme.iconColorHovered = ColorPalette::NEON_CYAN;
 	theme.unreadColor = ColorPalette::NEON_YELLOW;
 	theme.unreadTextColor = ColorPalette::VOID_950;
 	theme.presenceOnlineColor = ColorPalette::NEON_GREEN;
 	theme.presenceOfflineColor = ColorPalette::LAVENDER_600;
 	theme.scrollbarColor = ColorPalette::VOID_600;
-	theme.scrollbarHoveredColor = ColorPalette::LAVENDER_600;
+	theme.scrollbarColorHovered = ColorPalette::LAVENDER_600;
 	theme.modalBackdropColor = ColorPalette::BLACK_ALPHA_60;
 
 	return theme;

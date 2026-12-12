@@ -11,11 +11,19 @@
 class AuthApi;
 class Logger;
 class Navigation;
+class ThemeSwitcher;
 
 class SplashLayer : public Layer
 {
 public:
-	SplashLayer(const std::string& id, const Gui& gui, Navigation& navigation, AuthApi& authApi, const Logger& logger);
+	SplashLayer(
+		const std::string& id,
+		const Gui& gui,
+		Navigation& navigation,
+		const ThemeSwitcher& themeSwitcher,
+		AuthApi& authApi,
+		const Logger& logger
+	);
 
 	void OnAttach() override;
 	void OnDetach() override;
@@ -26,6 +34,9 @@ private:
 	const Gui& m_gui;
 
 	Navigation& m_navigation;
+
+	// NOTE: const here because this layer only reads the theme by getting the current one
+	const ThemeSwitcher& m_themeSwitcher;
 
 	AuthApi& m_authApi;
 	Observer<AuthenticatedEvent, SplashLayer> m_authenticatedObserver;

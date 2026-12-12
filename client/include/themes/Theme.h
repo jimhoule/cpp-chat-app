@@ -8,7 +8,7 @@ public:
 	// Surfaces
 	Rgba windowBackgroundColor;
 	Rgba surfaceColor;
-	Rgba surfaceHoveredColor;
+	Rgba surfaceColorHovered;
 	Rgba selectedColor;
 	Rgba inputBackgroundColor;
 	Rgba borderColor;
@@ -23,13 +23,13 @@ public:
 
 	// Primary button
 	Rgba primaryButtonColor;
-	Rgba primaryButtonHoveredColor;
-	Rgba primaryButtonActiveColor;
+	Rgba primaryButtonColorHovered;
+	Rgba primaryButtonColorActive;
 	Rgba primaryButtonTextColor;
 
 	// Icons
 	Rgba iconColor;
-	Rgba iconHoveredColor;
+	Rgba iconColorHovered;
 
 	/**
 	 * NOTES:
@@ -45,7 +45,7 @@ public:
 
 	// Scrollbar
 	Rgba scrollbarColor;
-	Rgba scrollbarHoveredColor;
+	Rgba scrollbarColorHovered;
 
 	// Modal
 	Rgba modalBackdropColor;
@@ -60,7 +60,7 @@ public:
 		return (
 			!windowBackgroundColor.IsEmpty() &&
 			!surfaceColor.IsEmpty() &&
-			!surfaceHoveredColor.IsEmpty() &&
+			!surfaceColorHovered.IsEmpty() &&
 			!selectedColor.IsEmpty() &&
 			!inputBackgroundColor.IsEmpty() &&
 			!borderColor.IsEmpty() &&
@@ -71,17 +71,17 @@ public:
 			!linkTextColor.IsEmpty() &&
 			!brandTextColor.IsEmpty() &&
 			!primaryButtonColor.IsEmpty() &&
-			!primaryButtonHoveredColor.IsEmpty() &&
-			!primaryButtonActiveColor.IsEmpty() &&
+			!primaryButtonColorHovered.IsEmpty() &&
+			!primaryButtonColorActive.IsEmpty() &&
 			!primaryButtonTextColor.IsEmpty() &&
 			!iconColor.IsEmpty() &&
-			!iconHoveredColor.IsEmpty() &&
+			!iconColorHovered.IsEmpty() &&
 			!unreadColor.IsEmpty() &&
 			!unreadTextColor.IsEmpty() &&
 			!presenceOnlineColor.IsEmpty() &&
 			!presenceOfflineColor.IsEmpty() &&
 			!scrollbarColor.IsEmpty() &&
-			!scrollbarHoveredColor.IsEmpty() &&
+			!scrollbarColorHovered.IsEmpty() &&
 			!modalBackdropColor.IsEmpty()
 		);
 	}

@@ -76,6 +76,10 @@ void Gui::Clear() const
 // Elements
 void Gui::DrawButton(const Button& button) const
 {
+	IM_ASSERT(!button.bgColor.IsEmpty() && "Button bgColor is not set");
+	IM_ASSERT(!button.textColor.IsEmpty() && "Button textColor is not set");
+	IM_ASSERT((button.border.height == 0.0f || !button.border.color.IsEmpty()) && "Button border color is not set");
+
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, button.border.height);
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ToImVec2(button.padding));
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, button.cornerRounding);
@@ -132,6 +136,9 @@ void Gui::DrawButton(const Button& button) const
 
 void Gui::DrawCircle(const Circle& circle) const
 {
+	IM_ASSERT(!circle.color.IsEmpty() && "Circle color is not set");
+	IM_ASSERT((circle.border.height == 0.0f || !circle.border.color.IsEmpty()) && "Circle border color is not set");
+
 	// NOTE: Window draw list draws without moving the cursor and is clipped like the rest of the window
 	ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
 
@@ -145,11 +152,21 @@ void Gui::DrawCircle(const Circle& circle) const
 		windowPosition.y + circle.position.y - GetScrollPositionY() + radius
 	);
 
-	windowDrawList->AddCircleFilled(center, radius, color);
+	// NOTE: The ring is drawn inside the diameter so the circle keeps its size and position
+	if (circle.border.height > 0.0f)
+	{
+		const ImU32 borderColor = ToImU32(circle.border.color);
+		windowDrawList->AddCircleFilled(center, radius, borderColor);
+	}
+
+	windowDrawList->AddCircleFilled(center, radius - circle.border.height, color);
 }
 
 void Gui::DrawContainer(const Container& container) const
 {
+	IM_ASSERT(!container.bgColor.IsEmpty() && "Container bgColor is not set");
+	IM_ASSERT((container.border.height == 0.0f || !container.border.color.IsEmpty()) && "Container border color is not set");
+
 	ImGuiChildFlags childFlags = ImGuiChildFlags_AlwaysUseWindowPadding;
 	if (container.isAutoResizableY)
 	{
@@ -183,13 +200,13 @@ void Gui::DrawContainer(const Container& container) const
 		{
 			ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
 
-			ImVec2 bgPositionMin = ImGui::GetCursorScreenPos();
-			ImVec2 bgPositionMax = ImVec2(bgPositionMin.x + container.size.x, bgPositionMin.y + container.size.y);
-			ImU32 bgColorHovered = ToImU32(container.bgColorHovered);
+			const ImVec2 bgMinCorner = ImGui::GetCursorScreenPos();
+			const ImVec2 bgMaxCorner = ImVec2(bgMinCorner.x + container.size.x, bgMinCorner.y + container.size.y);
+			const ImU32 bgColorHovered = ToImU32(container.bgColorHovered);
 
 			windowDrawList->AddRectFilled(
-				bgPositionMin,
-				bgPositionMax,
+				bgMinCorner,
+				bgMaxCorner,
 				bgColorHovered,
 				container.cornerRounding
 			);
@@ -220,29 +237,34 @@ void Gui::DrawContainer(const Container& container) const
 
 void Gui::DrawDivider(const Divider& divider) const
 {
+	IM_ASSERT(!divider.color.IsEmpty() && "Divider color is not set");
+
 	const float width = divider.width != UNSET ? divider.width : ImGui::GetWindowWidth();
 
 	ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
-	ImVec2 lineStartPosition = ImGui::GetCursorScreenPos();
-	ImVec2 lineEndPosition = ImVec2(lineStartPosition.x + width, lineStartPosition.y);
-	ImU32 color = ToImU32(divider.color);
+	const ImVec2 lineStartPosition = ImGui::GetCursorScreenPos();
+	const ImVec2 lineEndPosition = ImVec2(lineStartPosition.x + width, lineStartPosition.y);
+	const ImU32 color = ToImU32(divider.color);
 
 	windowDrawList->AddLine(lineStartPosition, lineEndPosition, color, divider.height);
 }
 
 void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 {
-	ImVec2 triggerElementBoundingBoxTopLeftCornerPosition = ImGui::GetItemRectMin();
-	ImVec2 triggerElementBoundingBoxBottomRightCornerPosition = ImGui::GetItemRectMax();
+	IM_ASSERT(!dropDownMenu.bgColor.IsEmpty() && "DropDownMenu bgColor is not set");
+	IM_ASSERT((dropDownMenu.border.height == 0.0f || !dropDownMenu.border.color.IsEmpty()) && "DropDownMenu border color is not set");
+
+	const ImVec2 triggerElementBoundingBoxMinCorner = ImGui::GetItemRectMin();
+	const ImVec2 triggerElementBoundingBoxMaxCorner = ImGui::GetItemRectMax();
 
 	// Gets drop down menu inner rect (content rect) corners
-	ImVec2 minCornerPosition = ImVec2(
-		triggerElementBoundingBoxTopLeftCornerPosition.x + dropDownMenu.outerPadding.x + dropDownMenu.originOffset.x,
-		triggerElementBoundingBoxBottomRightCornerPosition.y + dropDownMenu.outerPadding.y + dropDownMenu.originOffset.y
+	const ImVec2 minCorner = ImVec2(
+		triggerElementBoundingBoxMinCorner.x + dropDownMenu.outerPadding.x + dropDownMenu.originOffset.x,
+		triggerElementBoundingBoxMaxCorner.y + dropDownMenu.outerPadding.y + dropDownMenu.originOffset.y
 	);
-	ImVec2 maxCornerPosition = ImVec2(
-		minCornerPosition.x + dropDownMenu.size.x,
-		minCornerPosition.y + dropDownMenu.size.y+ (dropDownMenu.lineHeight * dropDownMenu.items.size())
+	const ImVec2 maxCorner = ImVec2(
+		minCorner.x + dropDownMenu.size.x,
+		minCorner.y + dropDownMenu.size.y+ (dropDownMenu.lineHeight * dropDownMenu.items.size())
 	);
 
 	/**
@@ -250,23 +272,23 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 	 * 	- Gets drop down menu outer rect (padding rect) corners
 	 * 	- Used to apply padding outside of content rect
 	 */
-	ImVec2 outerPaddedMinCornerPosition = ImVec2(
-		minCornerPosition.x - dropDownMenu.outerPadding.x,
-		minCornerPosition.y - dropDownMenu.outerPadding.y
+	const ImVec2 outerPaddedMinCorner = ImVec2(
+		minCorner.x - dropDownMenu.outerPadding.x,
+		minCorner.y - dropDownMenu.outerPadding.y
 	);
-	ImVec2 outerPaddedMaxCornerPosition = ImVec2(
-		maxCornerPosition.x + dropDownMenu.outerPadding.x,
-		maxCornerPosition.y + dropDownMenu.outerPadding.y
+	const ImVec2 outerPaddedMaxCorner = ImVec2(
+		maxCorner.x + dropDownMenu.outerPadding.x,
+		maxCorner.y + dropDownMenu.outerPadding.y
 	);
 
 	ImDrawList* foregroundDrawList = ImGui::GetForegroundDrawList();
 
-	ImU32 bgColor = ToImU32(dropDownMenu.bgColor);
+	const ImU32 bgColor = ToImU32(dropDownMenu.bgColor);
 
 	// Draws drop down menu outer rect (outer padding rect)
 	foregroundDrawList->AddRectFilled(
-		outerPaddedMinCornerPosition,
-		outerPaddedMaxCornerPosition,
+		outerPaddedMinCorner,
+		outerPaddedMaxCorner,
 		bgColor,
 		dropDownMenu.cornerRounding,
 		ImDrawFlags_RoundCornersAll
@@ -274,36 +296,41 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 
 	// Draws drop down menu inner rect (content rect)
 	foregroundDrawList->AddRectFilled(
-		minCornerPosition,
-		maxCornerPosition,
+		minCorner,
+		maxCorner,
 		bgColor,
 		dropDownMenu.cornerRounding,
 		ImDrawFlags_RoundCornersAll
 	);
 
 	// Draws drop down menu border
-	ImU32 borderColor = ToImU32(dropDownMenu.border.color);
-	foregroundDrawList->AddRect(
-		outerPaddedMinCornerPosition,
-		outerPaddedMaxCornerPosition,
-		borderColor,
-		dropDownMenu.cornerRounding,
-		ImDrawFlags_RoundCornersAll,
-		dropDownMenu.border.height
-	);
+	if (dropDownMenu.border.height > 0.0f)
+	{
+		const ImU32 borderColor = ToImU32(dropDownMenu.border.color);
+		foregroundDrawList->AddRect(
+			outerPaddedMinCorner,
+			outerPaddedMaxCorner,
+			borderColor,
+			dropDownMenu.cornerRounding,
+			ImDrawFlags_RoundCornersAll,
+			dropDownMenu.border.height
+		);
+	}
 
 	// Draws drop down menu items
 	// NOTE: Bounding box is not applied on the border
-	ImVec2 textClickableBoundingBoxMinCornerPosition = ImVec2(
-		outerPaddedMinCornerPosition.x + dropDownMenu.border.height,
-		minCornerPosition.y
+	ImVec2 textClickableBoundingBoxMinCorner = ImVec2(
+		outerPaddedMinCorner.x + dropDownMenu.border.height,
+		minCorner.y
 	);
 	for (const DropDownMenu::Item& dropDownMenuItem : dropDownMenu.items)
 	{
+		IM_ASSERT(!dropDownMenuItem.textColor.IsEmpty() && "DropDownMenuItem textColor is not set");
+
 		// Draws centered text
-		float textPositionOffsetY = dropDownMenu.lineHeight * 0.5f;
-		ImVec2 centeredTextPosition = ImVec2(minCornerPosition.x, textClickableBoundingBoxMinCornerPosition.y + textPositionOffsetY);
-		ImU32 textColor = ToImU32(dropDownMenuItem.textColor);
+		const float textPositionOffsetY = dropDownMenu.lineHeight * 0.5f;
+		const ImVec2 centeredTextPosition = ImVec2(minCorner.x, textClickableBoundingBoxMinCorner.y + textPositionOffsetY);
+		const ImU32 textColor = ToImU32(dropDownMenuItem.textColor);
 		foregroundDrawList->AddText(
 			centeredTextPosition,
 			textColor,
@@ -311,14 +338,14 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 		);
 
 		// Draws rect bounding box for click and hover events
-		ImVec2 textSize = ImGui::CalcTextSize(dropDownMenuItem.text.c_str());
-		float textClickableBoundingBoxHeight = textSize.y + dropDownMenu.lineHeight;
+		const ImVec2 textSize = ImGui::CalcTextSize(dropDownMenuItem.text.c_str());
+		const float textClickableBoundingBoxHeight = textSize.y + dropDownMenu.lineHeight;
 		// NOTE: Bounding box is not applied on the border
-		ImVec2 textClickableBoundingBoxMaxCornerPosition = ImVec2(
-			outerPaddedMaxCornerPosition.x - dropDownMenu.border.height,
-			textClickableBoundingBoxMinCornerPosition.y + textClickableBoundingBoxHeight
+		const ImVec2 textClickableBoundingBoxMaxCorner = ImVec2(
+			outerPaddedMaxCorner.x - dropDownMenu.border.height,
+			textClickableBoundingBoxMinCorner.y + textClickableBoundingBoxHeight
 		);
-		ImRect textClickableBoundingBox(textClickableBoundingBoxMinCornerPosition, textClickableBoundingBoxMaxCornerPosition);
+		const ImRect textClickableBoundingBox(textClickableBoundingBoxMinCorner, textClickableBoundingBoxMaxCorner);
 
 		const bool isHovered = textClickableBoundingBox.Contains(ImGui::GetIO().MousePos);
 		// NOTE: 0 for left mouse button
@@ -333,10 +360,10 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 		{
 			if (!dropDownMenuItem.bgColorHovered.IsEmpty())
 			{
-				ImU32 bgColorHovered = ToImU32(dropDownMenuItem.bgColorHovered);
+				const ImU32 bgColorHovered = ToImU32(dropDownMenuItem.bgColorHovered);
 				foregroundDrawList->AddRectFilled(
-					textClickableBoundingBoxMinCornerPosition,
-					textClickableBoundingBoxMaxCornerPosition,
+					textClickableBoundingBoxMinCorner,
+					textClickableBoundingBoxMaxCorner,
 					bgColorHovered,
 					0.0f
 				);
@@ -350,7 +377,7 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 
 			if (!dropDownMenuItem.textColorHovered.IsEmpty())
 			{
-				ImU32 textColorHovered = ToImU32(dropDownMenuItem.textColorHovered);
+				const ImU32 textColorHovered = ToImU32(dropDownMenuItem.textColorHovered);
 				foregroundDrawList->AddText(
 					centeredTextPosition,
 					textColorHovered,
@@ -365,7 +392,7 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 		}
 
 		// Sets next drop down menu item y coordinate
-		textClickableBoundingBoxMinCornerPosition.y += textClickableBoundingBoxHeight;
+		textClickableBoundingBoxMinCorner.y += textClickableBoundingBoxHeight;
 	}
 }
 
@@ -379,6 +406,8 @@ void Gui::DrawImage(const Image& image) const
 
 void Gui::DrawImageButton(const ImageButton& imageButton) const
 {
+	IM_ASSERT((imageButton.borderHovered.height == 0.0f || !imageButton.borderHovered.color.IsEmpty()) && "ImageButton borderHovered color is not set");
+
 	Image imageButtonImage = imageButton.image;
 
 	ImGui::InvisibleButton(imageButton.id.c_str(), ToImVec2(imageButton.image.size));
@@ -394,6 +423,11 @@ void Gui::DrawImageButton(const ImageButton& imageButton) const
 		{
 			imageButtonImage.tintColor = imageButton.tintColorHovered;
 		}
+
+		if (imageButton.borderHovered.height > 0.0f)
+		{
+			imageButtonImage.border = imageButton.borderHovered;
+		}
 	}
 
 	ImagePositioned imagePositioned = {};
@@ -405,12 +439,15 @@ void Gui::DrawImageButton(const ImageButton& imageButton) const
 
 void Gui::DrawModal(const Modal& modal) const
 {
+	IM_ASSERT(!modal.bgColor.IsEmpty() && "Modal bgColor is not set");
+
 	ImGuiWindowFlags windowFlags = ToImGuiWindowFlags(modal.options);
 	windowFlags |= ToImGuiWindowFlags(modal.scrollbar.mode);
 
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ToImVec2(modal.padding));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, modal.cornerRounding);
-	ImGui::PushStyleColor(ImGuiCol_WindowBg, ToImVec4(modal.bgColor.ToVector4()));
+	// NOTE: ImGui draws popup backgrounds (modal included) with PopupBg (not WindowBg)
+	ImGui::PushStyleColor(ImGuiCol_PopupBg, ToImVec4(modal.bgColor.ToVector4()));
 	const int scrollbarColorsCount = PushScrollbarColors(modal.scrollbar);
 
 	if (!modal.backdropColor.IsEmpty())
@@ -439,15 +476,36 @@ void Gui::DrawModal(const Modal& modal) const
 
 void Gui::DrawNode(const Node& node) const
 {
-	if (ImGui::TreeNode(node.name.c_str()))
+	IM_ASSERT(!node.textColor.IsEmpty() && "Node textColor is not set");
+
+	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(node.textColor.ToVector4()));
+	if (!node.bgColorHovered.IsEmpty())
 	{
-		node.DrawContent();
-		ImGui::TreePop();
+		ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ToImVec4(node.bgColorHovered.ToVector4()));
+		ImGui::PushStyleColor(ImGuiCol_HeaderActive, ToImVec4(node.bgColorHovered.ToVector4()));
 	}
+
+	const bool isOpen = ImGui::TreeNode(node.name.c_str());
+
+	if (!node.bgColorHovered.IsEmpty())
+	{
+		ImGui::PopStyleColor(2);
+	}
+	ImGui::PopStyleColor();
+
+	if (!isOpen)
+	{
+		return;
+	}
+
+	node.DrawContent();
+	ImGui::TreePop();
 }
 
 void Gui::DrawText(const Text& text) const
 {
+	IM_ASSERT(!text.color.IsEmpty() && "Text color is not set");
+
 	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(text.color.ToVector4()));
 	PushTextFont(text);
 
@@ -460,6 +518,8 @@ void Gui::DrawText(const Text& text) const
 
 void Gui::DrawTextWrapped(const Text& text) const
 {
+	IM_ASSERT(!text.color.IsEmpty() && "Text color is not set");
+
 	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(text.color.ToVector4()));
 	PushTextFont(text);
 
@@ -528,6 +588,8 @@ void Gui::DrawTreeNode(const TreeNode& rootTreeNode) const
 
 void Gui::DrawWindow(const Window& window) const
 {
+	IM_ASSERT(!window.bgColor.IsEmpty() && "Window bgColor is not set");
+
 	bool isOpen = true;
 
 	ImGuiWindowFlags windowFlags = ToImGuiWindowFlags(window.options);
@@ -560,7 +622,7 @@ void Gui::DrawRawText(const RawText& rawText) const
 {
 	ImDrawList* foregroundDrawList = ImGui::GetForegroundDrawList();
 
-	ImU32 color = ToImU32(rawText.color);
+	const ImU32 color = ToImU32(rawText.color);
 
 	foregroundDrawList->AddText(
 		ToImVec2(rawText.position),
@@ -573,11 +635,11 @@ void Gui::DrawRawWindow(const RawWindow& rawWindow) const
 {
 	ImDrawList* foregroundDrawList = ImGui::GetForegroundDrawList();
 
-	ImU32 bgColor = ToImU32(rawWindow.bgColor);
+	const ImU32 bgColor = ToImU32(rawWindow.bgColor);
 
 	foregroundDrawList->AddRectFilled(
-		ToImVec2(rawWindow.minCornerPosition),
-		ToImVec2(rawWindow.maxCornerPosition),
+		ToImVec2(rawWindow.minCorner),
+		ToImVec2(rawWindow.maxCorner),
 		bgColor,
 		rawWindow.cornerRounding,
 		ImDrawFlags_RoundCornersAll
@@ -627,6 +689,11 @@ void Gui::AlignCenterY(float elementHeight) const
 void Gui::DisplayInline() const
 {
 	ImGui::SameLine();
+}
+
+void Gui::DisplayInline(float spacing) const
+{
+	ImGui::SameLine(0.0f, spacing);
 }
 
 void Gui::ScrollToY(float y) const
@@ -714,7 +781,7 @@ Vector2 Gui::GetTextSize(const Text& text) const
 {
 	PushTextFont(text);
 
-	ImVec2 textSize = ImGui::CalcTextSize(text.value.c_str());
+	const ImVec2 textSize = ImGui::CalcTextSize(text.value.c_str());
 
 	// NOTE: Must always pop when using PushTextFont()
 	ImGui::PopFont();
@@ -759,39 +826,69 @@ std::string Gui::ConvertInitResultToString(InitResult initResult) const
 // ***********
 void Gui::DrawImagePositioned(const ImagePositioned& imagePositioned) const
 {
+	IM_ASSERT((imagePositioned.image.border.height == 0.0f || !imagePositioned.image.border.color.IsEmpty()) && "Image border color is not set");
+
 	// NOTE: Uses window drawlist instead of foreground drawlist to avoid image being visible when scrolling out of sight
 	ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
 
-	ImVec2 size = ImVec2(imagePositioned.position.x + imagePositioned.image.size.x, imagePositioned.position.y + imagePositioned.image.size.y);
-	ImVec2 uvPositionStart = ImVec2(0.0f, 0.0f);
-	ImVec2 uvPositionEnd = ImVec2(1.0f, 1.0f);
-	ImU32 tintColor = ToImU32(imagePositioned.image.tintColor);
+	const float borderHeight = imagePositioned.image.border.height;
+	const float borderRounding = imagePositioned.image.cornerRounding;
+	const ImVec2 borderMinCorner = ToImVec2(imagePositioned.position);
+	const ImVec2 borderMaxCorner = ImVec2(imagePositioned.position.x + imagePositioned.image.size.x, imagePositioned.position.y + imagePositioned.image.size.y);
+
+	// NOTE: The border is a filled rect drawn behind the image
+	if (borderHeight > 0.0f)
+	{
+		const ImU32 borderColor = ToImU32(imagePositioned.image.border.color);
+		windowDrawList->AddRectFilled(
+			borderMinCorner,
+			borderMaxCorner,
+			borderColor,
+			borderRounding,
+			ImDrawFlags_RoundCornersAll
+		);
+	}
+
+	/**
+	 * NOTES:
+	 * 	- The image is shrunk by the border height so the border shows around it
+	 * 	- With no border the height is 0.0f and the image keeps its full size
+	 */
+	const ImVec2 imageMinCorner = ImVec2(borderMinCorner.x + borderHeight, borderMinCorner.y + borderHeight);
+	const ImVec2 imageMaxCorner = ImVec2(borderMaxCorner.x - borderHeight, borderMaxCorner.y - borderHeight);
+	// NOTE: The rounding is reduced by the border height so the image corners follow the inner edge of the border
+	const float imageCornerRounding = ImMax(0.0f, borderRounding - borderHeight);
+	const ImVec2 uvPositionStart = ImVec2(0.0f, 0.0f);
+	const ImVec2 uvPositionEnd = ImVec2(1.0f, 1.0f);
+	const ImU32 tintColor = ToImU32(imagePositioned.image.tintColor);
 
 	windowDrawList->AddImageRounded(
 		imagePositioned.image.textureId,
-		ToImVec2(imagePositioned.position),
-		size,
+		imageMinCorner,
+		imageMaxCorner,
 		uvPositionStart,
 		uvPositionEnd,
 		tintColor,
-		imagePositioned.image.cornerRounding,
+		imageCornerRounding,
 		ImDrawFlags_RoundCornersAll
 	);
 }
 
 void Gui::DrawPlaceholder(const Placeholder& placeholder) const
 {
+	IM_ASSERT(!placeholder.color.IsEmpty() && "Placeholder color is not set");
+
 	ImGuiStyle& style = ImGui::GetStyle();
-	ImVec2 framePadding = style.FramePadding;
+	const ImVec2 framePadding = style.FramePadding;
 
 	ImDrawList* foregroundDrawList = ImGui::GetForegroundDrawList();
-	ImVec2 boundingBoxMinPosition = ImGui::GetItemRectMin();
+	const ImVec2 boundingBoxMinCorner = ImGui::GetItemRectMin();
 
-	ImVec2 placeholderPosition(
-		boundingBoxMinPosition.x + framePadding.x,
-		boundingBoxMinPosition.y + framePadding.y
+	const ImVec2 placeholderPosition(
+		boundingBoxMinCorner.x + framePadding.x,
+		boundingBoxMinCorner.y + framePadding.y
 	);
-	ImU32 placeholderColor = ToImU32(placeholder.color);
+	const ImU32 placeholderColor = ToImU32(placeholder.color);
 
 	foregroundDrawList->AddText(placeholderPosition, placeholderColor, placeholder.text.c_str());
 }
@@ -818,6 +915,10 @@ void Gui::PushTextFont(const Text& text) const
 
 void Gui::PushTextInputStyles(const TextInput& textInput) const
 {
+	IM_ASSERT(!textInput.bgColor.IsEmpty() && "TextInput bgColor is not set");
+	IM_ASSERT(!textInput.textColor.IsEmpty() && "TextInput textColor is not set");
+	IM_ASSERT((textInput.border.height == 0.0f || !textInput.border.color.IsEmpty()) && "TextInput border color is not set");
+
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, textInput.border.height);
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ToImVec2(textInput.padding));
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, textInput.cornerRounding);
@@ -829,7 +930,7 @@ void Gui::PushTextInputStyles(const TextInput& textInput) const
 int Gui::PushScrollbarColors(const Scrollbar& scrollbar) const
 {
 	// NOTE: Nothing drawn when DISABLED and both are needed or ImGui's style colors stay
-	if (scrollbar.mode == ScrollbarMode::DISABLED || scrollbar.color.IsEmpty() || scrollbar.hoveredColor.IsEmpty())
+	if (scrollbar.mode == ScrollbarMode::DISABLED || scrollbar.color.IsEmpty() || scrollbar.colorHovered.IsEmpty())
 	{
 		return 0;
 	}
@@ -837,8 +938,8 @@ int Gui::PushScrollbarColors(const Scrollbar& scrollbar) const
 	// NOTE: Transparent track so only the grab shows over the element's background
 	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, ToImVec4(scrollbar.color.ToVector4()));
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ToImVec4(scrollbar.hoveredColor.ToVector4()));
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, ToImVec4(scrollbar.hoveredColor.ToVector4()));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ToImVec4(scrollbar.colorHovered.ToVector4()));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, ToImVec4(scrollbar.colorHovered.ToVector4()));
 
 	// NOTE: One per push above
 	return 4;
