@@ -2,6 +2,7 @@
 
 #include "auth/AuthApi.h"
 #include "navigation/Navigation.h"
+#include "themes/TextStyles.h"
 #include "themes/Theme.h"
 #include "themes/ThemeSwitcher.h"
 
@@ -57,10 +58,14 @@ void SplashLayer::OnRender()
 	splashWindow.bgColor = theme.windowBackgroundColor;
 	splashWindow.DrawContent = [this, &theme]() {
 		// TITLE TEXT
+		Gui::Font titleTextFont = {};
+		titleTextFont.size = SPLASH_BRAND_TEXT_STYLE.fontSize;
+		titleTextFont.weight = SPLASH_BRAND_TEXT_STYLE.fontWeight;
+
 		Gui::Text titleText = {};
-		titleText.value = "Splash";
-		titleText.height = 40.0f;
+		titleText.value = "Chatwell";
 		titleText.color = theme.brandTextColor;
+		titleText.font = titleTextFont;
 
 		Vector2 titleTextSize = m_gui.GetTextSize(titleText);
 		m_gui.AlignCenter(titleTextSize);

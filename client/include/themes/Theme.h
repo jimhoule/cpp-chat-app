@@ -9,7 +9,7 @@ public:
 	Rgba windowBackgroundColor;
 	Rgba surfaceColor;
 	Rgba surfaceColorHovered;
-	Rgba selectedColor;
+	Rgba surfaceColorSelected;
 	Rgba inputBackgroundColor;
 	Rgba borderColor;
 	Rgba dividerColor;
@@ -61,7 +61,7 @@ public:
 			!windowBackgroundColor.IsEmpty() &&
 			!surfaceColor.IsEmpty() &&
 			!surfaceColorHovered.IsEmpty() &&
-			!selectedColor.IsEmpty() &&
+			!surfaceColorSelected.IsEmpty() &&
 			!inputBackgroundColor.IsEmpty() &&
 			!borderColor.IsEmpty() &&
 			!dividerColor.IsEmpty() &&

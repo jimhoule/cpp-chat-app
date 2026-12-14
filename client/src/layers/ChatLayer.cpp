@@ -468,7 +468,7 @@ void ChatLayer::OnRender()
 						settingsDropDownMenu.outerPadding = Vector2(15.0f, 15.0f);
 						settingsDropDownMenu.bgColor = theme.windowBackgroundColor;
 						settingsDropDownMenu.cornerRounding = 10.0f;
-						settingsDropDownMenu.lineHeight = 10.0f;
+						settingsDropDownMenu.itemPadding = Vector2(0.0f, 5.0f);
 						settingsDropDownMenu.items = dropDownMenuItems;
 
 						m_gui.DrawDropDownMenu(settingsDropDownMenu);
@@ -530,7 +530,7 @@ void ChatLayer::OnRender()
 
 						if (isSelected)
 						{
-							conversationContainer.bgColor = theme.selectedColor;
+							conversationContainer.bgColor = theme.surfaceColorSelected;
 						}
 
 						conversationContainer.bgColorHovered = theme.surfaceColorHovered;
@@ -567,9 +567,12 @@ void ChatLayer::OnRender()
 							// Changes styles when there are unread messages
 							if (hasUnreadMessages)
 							{
+								Gui::Font conversationTextFont = {};
+								conversationTextFont.size = UNREAD_CONVERSATION_NAME_TEXT_STYLE.fontSize;
+								conversationTextFont.weight = UNREAD_CONVERSATION_NAME_TEXT_STYLE.fontWeight;
+
 								conversationText.color = theme.textColor;
-								conversationText.height = UNREAD_CONVERSATION_NAME_TEXT_STYLE.height;
-								conversationText.weight = UNREAD_CONVERSATION_NAME_TEXT_STYLE.weight;
+								conversationText.font = conversationTextFont;
 							}
 
 							/**
@@ -654,11 +657,14 @@ void ChatLayer::OnRender()
 								const Vector2 conversationUnreadMessagesBadgeAvailableSpace = m_gui.GetAvailableSpace();
 
 								// CONVERSATION UNREAD MESSAGES BADGE TEXT
+								Gui::Font conversationUnreadMessagesBadgeTextFont = {};
+								conversationUnreadMessagesBadgeTextFont.size = conversationUnreadMessagesBadgeAvailableSpace.y * 0.75f;
+								conversationUnreadMessagesBadgeTextFont.weight = UNREAD_BADGE_TEXT_STYLE.fontWeight;
+
 								Gui::Text conversationUnreadMessagesBadgeText = {};
 								conversationUnreadMessagesBadgeText.color = theme.unreadTextColor;
-								conversationUnreadMessagesBadgeText.height = conversationUnreadMessagesBadgeAvailableSpace.y * 0.75f;
+								conversationUnreadMessagesBadgeText.font = conversationUnreadMessagesBadgeTextFont;
 								conversationUnreadMessagesBadgeText.value = std::to_string(messagesReadState->unreadCount);
-								conversationUnreadMessagesBadgeText.weight = UNREAD_BADGE_TEXT_STYLE.weight;
 
 								const Vector2 conversationUnreadMessagesBadgeTextSize = m_gui.GetTextSize(conversationUnreadMessagesBadgeText);
 
@@ -747,12 +753,15 @@ void ChatLayer::OnRender()
 							const float messageUnreadDividerContainerTopY = m_gui.GetPositionY();
 
 							// MESSAGE UNREAD DIVIDER TEXT
+							Gui::Font messageUnreadDividerTextFont = {};
+							messageUnreadDividerTextFont.size = UNREAD_DIVIDER_TEXT_STYLE.fontSize;
+							messageUnreadDividerTextFont.weight = UNREAD_DIVIDER_TEXT_STYLE.fontWeight;
+
 							Gui::Text messageUnreadDividerText = {};
 							// NOTE: Leading spaces is the gap between the line and the text
 							messageUnreadDividerText.value = "   New";
 							messageUnreadDividerText.color = theme.unreadColor;
-							messageUnreadDividerText.height = UNREAD_DIVIDER_TEXT_STYLE.height;
-							messageUnreadDividerText.weight = UNREAD_DIVIDER_TEXT_STYLE.weight;
+							messageUnreadDividerText.font = messageUnreadDividerTextFont;
 
 							const Vector2 messageUnreadDividerTextSize = m_gui.GetTextSize(messageUnreadDividerText);
 							m_gui.SetPosition(Vector2(messageUnreadDividerContainerAvailableSpace.x - messageUnreadDividerTextSize.x, messageUnreadDividerContainerTopY));
@@ -762,7 +771,7 @@ void ChatLayer::OnRender()
 							Gui::Divider messageUnreadDivider = {};
 							messageUnreadDivider.color = theme.unreadColor;
 							messageUnreadDivider.height = 3.0f;
-							messageUnreadDivider.width = messageUnreadDividerContainerAvailableSpace.x - messageUnreadDividerTextSize.x;
+							messageUnreadDivider.length = messageUnreadDividerContainerAvailableSpace.x - messageUnreadDividerTextSize.x;
 
 							/**
 							 * NOTES:

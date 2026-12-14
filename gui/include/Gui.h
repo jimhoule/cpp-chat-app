@@ -17,12 +17,6 @@ public:
 	// NOTE: Field value meaning "not set"
 	static constexpr float UNSET = -1.0f;
 
-	enum class FontWeight
-	{
-		BOLD,
-		REGULAR
-	};
-
 	enum class InitResult
 	{
 		OK,
@@ -44,21 +38,34 @@ public:
 		float height;
 	};
 
-	enum class ScrollbarMode
+	struct Font
 	{
-		// NOTE: Shown only when the content overflows
-		AUTO,
-		// NOTE: Never shown and the mouse wheel does not scroll
-		DISABLED
+		enum class Weight
+		{
+			BOLD,
+			REGULAR
+		};
+		float size = UNSET;
+		Weight weight = Weight::REGULAR;
 	};
 
 	// NOTE: Both empty keeps ImGui's style colors
 	struct Scrollbar
 	{
+		enum class Mode
+		{
+			// NOTE: Shown only when the content overflows
+			AUTO,
+			// NOTE: Never shown and the mouse wheel does not scroll
+			DISABLED
+		};
+
 		Rgba color = {};
 		// NOTE: Also used while the grab is dragged
 		Rgba colorHovered = {};
-		ScrollbarMode mode = ScrollbarMode::AUTO;
+		// NOTE: UNSET keeps ImGui's width
+		float width = UNSET;
+		Mode mode = Mode::AUTO;
 	};
 
 	struct WindowOptions
@@ -81,6 +88,7 @@ public:
 		Rgba bgColorActive = {};
 		Rgba bgColorHovered = {};
 		Rgba textColor = {};
+		Font font = {};
 		float cornerRounding = 0.0f;
 		bool isDisabled = false;
 
@@ -108,6 +116,8 @@ public:
 		Border border = {};
 		Vector2 size;
 		Vector2 padding = Vector2(0.0f, 0.0f);
+		// NOTE: An UNSET axis keeps the spacing of the parent
+		Vector2 itemSpacing = Vector2(UNSET, UNSET);
 		Rgba bgColor = {};
 		Rgba bgColorHovered = {};
 		Scrollbar scrollbar = {};
@@ -123,9 +133,18 @@ public:
 
 	struct Divider
 	{
+		enum class Orientation
+		{
+			HORIZONTAL,
+			VERTICAL
+		};
+
 		Rgba color;
+		// NOTE: Thickness of the line (like Border height)
 		float height = 1.0f;
-		float width = UNSET;
+		// NOTE UNSET spans the window (its width when horizontal and its height when vertical)
+		float length = UNSET;
+		Orientation orientation = Orientation::HORIZONTAL;
 	};
 
 	struct DropDownMenu
@@ -142,12 +161,14 @@ public:
 		};
 
 		Border border = {};
+		// NOTE: Size of the item texts (item padding is added around each text)
 		Vector2 size;
 		Vector2 outerPadding = Vector2(0.0f, 0.0f);
 		Vector2 originOffset = Vector2(0.0f, 0.0f);
+		Vector2 itemPadding = Vector2(0.0f, 0.0f);
 		Rgba bgColor = {};
 		float cornerRounding = 0.0f;
-		float lineHeight = 0.0f;
+		float itemCornerRounding = 0.0f;
 		std::vector<Item> items;
 	};
 
@@ -155,8 +176,7 @@ public:
 	{
 		std::string value;
 		Rgba color = {};
-		float height = UNSET;
-		FontWeight weight = FontWeight::REGULAR;
+		Font font = {};
 	};
 
 	struct Image
@@ -183,11 +203,13 @@ public:
 		std::string id;
 		Container headerContainer;
 		Container bodyContainer;
+		Border border = {};
 		Vector2 size;
+		Vector2 position = Vector2(UNSET, UNSET);
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		Rgba bgColor = {};
 		Rgba backdropColor = {};
-		Scrollbar scrollbar = { {}, {}, ScrollbarMode::DISABLED };
+		Scrollbar scrollbar = { {}, {}, UNSET, Scrollbar::Mode::DISABLED };
 		WindowOptions options = {};
 		float cornerRounding = 0.0f;
 	};
@@ -215,6 +237,8 @@ public:
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		Rgba bgColor = {};
 		Rgba textColor = {};
+		// NOTE: Also used by the placeholder
+		Font font = {};
 		float cornerRounding = 0.0f;
 
 		std::function<void()> OnClick = {};
@@ -256,7 +280,7 @@ public:
 		Vector2 position = Vector2(0.0f, 0.0f);
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		Rgba bgColor = {};
-		Scrollbar scrollbar = { {}, {}, ScrollbarMode::DISABLED };
+		Scrollbar scrollbar = { {}, {}, UNSET, Scrollbar::Mode::DISABLED };
 		WindowOptions options = {};
 
 		std::function<void()> DrawContent;
@@ -287,8 +311,12 @@ public:
 
 	Gui() = default;
 
-	// NOTE: Returns why Init() failed (fonts not found or an ImGui backend could not start)
-	[[nodiscard]] InitResult Init(GLFWwindow* glfwWindow);
+	/**
+	 * NOTES:
+	 * 	- Returns why Init() failed (fonts not found or an ImGui backend could not start)
+	 * 	- fontSize is the size of every text whose font size is UNSET
+	 */
+	[[nodiscard]] InitResult Init(GLFWwindow* glfwWindow, float fontSize);
 	void Destroy() const;
 	void Render() const;
 	void Clear() const;
@@ -358,7 +386,7 @@ public:
 		dropDownMenu.size = dropDownMenuSize;
 		dropDownMenu.outerPadding = Vector2(15.0f, 15.0f);
 		dropDownMenu.bgColor = searchInput.textInputSingleline.textInput.bgColor;
-		dropDownMenu.lineHeight = 10.0f;
+		dropDownMenu.itemPadding = Vector2(0.0f, 5.0f);
 		dropDownMenu.items = dropDownMenuItems;
 
 		DrawDropDownMenu(dropDownMenu);
@@ -415,6 +443,7 @@ public:
 	[[nodiscard]] Vector2 GetParentContainerPaddingSize() const;
 	[[nodiscard]] float GetTextInputSinglelineHeight() const;
 	[[nodiscard]] Vector2 GetTextSize(const std::string& text) const;
+	[[nodiscard]] Vector2 GetTextSize(const std::string& text, const Font& font) const;
 	[[nodiscard]] Vector2 GetTextSize(const Text& text) const;
 	[[nodiscard]] Vector2 GetViewportSize() const;
 
@@ -424,23 +453,27 @@ public:
 	[[nodiscard]] std::string ConvertInitResultToString(InitResult initResult) const;
 
 private:
-	ImFont* m_boldFont = nullptr;
-
 	struct ImagePositioned
 	{
 		Image image;
 		Vector2 position;
 	};
 
+	ImFont* m_boldFont = nullptr;
+
 	void DrawImagePositioned(const ImagePositioned& imagePositioned) const;
 	void DrawPlaceholder(const Placeholder& placeholder) const;
+	// NOTE: Pops what PushScrollbarStyles() pushed for the same scrollbar
+	void PopScrollbarStyles(const Scrollbar& scrollbar) const;
+	// NOTE: Pops what PushTextFont() pushed
+	void PopTextFont() const;
 	void PopTextInputStyles() const;
-	// NOTE: Pushes the text's font with its height (one ImGui font push and the caller always pops it with PopFont())
-	void PushTextFont(const Text& text) const;
+	void PushScrollbarStyles(const Scrollbar& scrollbar) const;
+	// NOTE: Pushes the font with its size and weight (one ImGui font push and the caller always pops it with PopTextFont())
+	void PushTextFont(const Font& font) const;
 	void PushTextInputStyles(const TextInput& textInput) const;
-	[[nodiscard]] int PushScrollbarColors(const Scrollbar& scrollbar) const;
 	[[nodiscard]] ImGuiWindowFlags ToImGuiWindowFlags(const WindowOptions& windowOptions) const;
-	[[nodiscard]] ImGuiWindowFlags ToImGuiWindowFlags(ScrollbarMode scrollbarMode) const;
+	[[nodiscard]] ImGuiWindowFlags ToImGuiWindowFlags(Scrollbar::Mode scrollbarMode) const;
 	[[nodiscard]] ImU32 ToImU32(const Rgba& color) const;
 	[[nodiscard]] Vector2 ToVector2(const ImVec2& vector2) const;
 	[[nodiscard]] Vector4 ToVector4(const ImVec4& vector4) const;

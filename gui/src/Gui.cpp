@@ -11,7 +11,7 @@ constexpr float IMGUI_SCROLL_UNCHANGED = -1.0f;
 // **********
 // * PUBLIC *
 // **********
-Gui::InitResult Gui::Init(GLFWwindow* glfwWindow)
+Gui::InitResult Gui::Init(GLFWwindow* glfwWindow, float fontSize)
 {
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
@@ -29,6 +29,8 @@ Gui::InitResult Gui::Init(GLFWwindow* glfwWindow)
 
 	// Sets up Dear ImGui style
 	ImGui::StyleColorsDark();
+	// NOTE: ImGui uses 13px when no size is set
+	ImGui::GetStyle().FontSizeBase = fontSize;
 
 	/**
 	 * NOTES:
@@ -86,6 +88,8 @@ void Gui::DrawButton(const Button& button) const
 	ImGui::PushStyleColor(ImGuiCol_Button, ToImVec4(button.bgColor.ToVector4()));
 	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(button.textColor.ToVector4()));
 	ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(button.border.color.ToVector4()));
+	PushTextFont(button.font);
+
 	if (!button.bgColorActive.IsEmpty())
 	{
 		ImGui::PushStyleColor(ImGuiCol_ButtonActive, ToImVec4(button.bgColorActive.ToVector4()));
@@ -123,6 +127,8 @@ void Gui::DrawButton(const Button& button) const
 
 	ImGui::PopStyleVar(3);
 	ImGui::PopStyleColor(3);
+	PopTextFont();
+
 	if (!button.bgColorActive.IsEmpty())
 	{
 		ImGui::PopStyleColor(1);
@@ -185,7 +191,7 @@ void Gui::DrawContainer(const Container& container) const
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, container.cornerRounding);
 	ImGui::PushStyleColor(ImGuiCol_ChildBg, ToImVec4(container.bgColor.ToVector4()));
 	ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(container.border.color.ToVector4()));
-	const int scrollbarColorsCount = PushScrollbarColors(container.scrollbar);
+	PushScrollbarStyles(container.scrollbar);
 
 	if (container.scrollY != UNSET)
 	{
@@ -194,21 +200,54 @@ void Gui::DrawContainer(const Container& container) const
 
 	if (ImGui::BeginChild(container.id.c_str(), ToImVec2(container.size), childFlags, windowFlags))
 	{
+		/**
+		 * NOTES:
+		 * 	- Pushed inside the child so it only spaces the items drawn in it
+		 * 	- An UNSET axis keeps the parent's spacing
+		 * 	- Popped before EndChild() because EndChild() places the container itself with its parent's spacing
+		 */
+		const bool hasItemSpacing = container.itemSpacing.x != UNSET || container.itemSpacing.y != UNSET;
+		if (hasItemSpacing)
+		{
+			const ImVec2 parentItemSpacing = ImGui::GetStyle().ItemSpacing;
+			const float itemSpacingX = container.itemSpacing.x != UNSET ? container.itemSpacing.x : parentItemSpacing.x;
+			const float itemSpacingY = container.itemSpacing.y != UNSET ? container.itemSpacing.y : parentItemSpacing.y;
+			const ImVec2 itemSpacing = ImVec2(itemSpacingX, itemSpacingY);
+
+			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, itemSpacing);
+		}
+
+		/**
+		 * NOTES:
+		 * 	- Draws rectangle on top of background container when is hovered
+		 * 	- Uses the container's drawn rect so an auto-resizable container gets its real size
+		 * 	- Stays inside the border and its corner rounding shrinks by the border height like an image's border
+		 */
 		const bool isHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
-		// Draws rectangle on top of background container when is hovered
 		if (isHovered && !container.bgColorHovered.IsEmpty())
 		{
 			ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
 
-			const ImVec2 bgMinCorner = ImGui::GetCursorScreenPos();
-			const ImVec2 bgMaxCorner = ImVec2(bgMinCorner.x + container.size.x, bgMinCorner.y + container.size.y);
+			const ImVec2 windowPosition = ImGui::GetWindowPos();
+			const ImVec2 windowSize = ImGui::GetWindowSize();
+			const float borderHeight = container.border.height;
+
+			const ImVec2 bgMinCorner = ImVec2(
+				windowPosition.x + borderHeight,
+				windowPosition.y + borderHeight
+			);
+			const ImVec2 bgMaxCorner = ImVec2(
+				windowPosition.x + windowSize.x - borderHeight,
+				windowPosition.y + windowSize.y - borderHeight
+			);
+			const float bgCornerRounding = ImMax(0.0f, container.cornerRounding - borderHeight);
 			const ImU32 bgColorHovered = ToImU32(container.bgColorHovered);
 
 			windowDrawList->AddRectFilled(
 				bgMinCorner,
 				bgMaxCorner,
 				bgColorHovered,
-				container.cornerRounding
+				bgCornerRounding
 			);
 		}
 
@@ -220,6 +259,12 @@ void Gui::DrawContainer(const Container& container) const
 		Container::State state = {};
 		state.isHovered = isHovered;
 		container.DrawContent(state);
+
+		// NOTE: Popped after DrawContent() so every item in the container gets the spacing
+		if (hasItemSpacing)
+		{
+			ImGui::PopStyleVar(1);
+		}
 	}
 	ImGui::EndChild();
 
@@ -232,18 +277,22 @@ void Gui::DrawContainer(const Container& container) const
 
 	ImGui::PopStyleVar(3);
 	ImGui::PopStyleColor(2);
-	ImGui::PopStyleColor(scrollbarColorsCount);
+	PopScrollbarStyles(container.scrollbar);
 }
 
 void Gui::DrawDivider(const Divider& divider) const
 {
 	IM_ASSERT(!divider.color.IsEmpty() && "Divider color is not set");
 
-	const float width = divider.width != UNSET ? divider.width : ImGui::GetWindowWidth();
+	const bool isVertical = divider.orientation == Divider::Orientation::VERTICAL;
+	const float windowLength = isVertical ? ImGui::GetWindowHeight() : ImGui::GetWindowWidth();
+	const float length = divider.length != UNSET ? divider.length : windowLength;
 
 	ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
 	const ImVec2 lineStartPosition = ImGui::GetCursorScreenPos();
-	const ImVec2 lineEndPosition = ImVec2(lineStartPosition.x + width, lineStartPosition.y);
+	const ImVec2 lineEndPosition = isVertical
+		? ImVec2(lineStartPosition.x, lineStartPosition.y + length)
+		: ImVec2(lineStartPosition.x + length, lineStartPosition.y);
 	const ImU32 color = ToImU32(divider.color);
 
 	windowDrawList->AddLine(lineStartPosition, lineEndPosition, color, divider.height);
@@ -258,13 +307,14 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 	const ImVec2 triggerElementBoundingBoxMaxCorner = ImGui::GetItemRectMax();
 
 	// Gets drop down menu inner rect (content rect) corners
+	const float itemsCount = static_cast<float>(dropDownMenu.items.size());
 	const ImVec2 minCorner = ImVec2(
 		triggerElementBoundingBoxMinCorner.x + dropDownMenu.outerPadding.x + dropDownMenu.originOffset.x,
 		triggerElementBoundingBoxMaxCorner.y + dropDownMenu.outerPadding.y + dropDownMenu.originOffset.y
 	);
 	const ImVec2 maxCorner = ImVec2(
-		minCorner.x + dropDownMenu.size.x,
-		minCorner.y + dropDownMenu.size.y+ (dropDownMenu.lineHeight * dropDownMenu.items.size())
+		minCorner.x + dropDownMenu.size.x + (dropDownMenu.itemPadding.x * 2.0f),
+		minCorner.y + dropDownMenu.size.y + (dropDownMenu.itemPadding.y * 2.0f * itemsCount)
 	);
 
 	/**
@@ -317,10 +367,13 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 		);
 	}
 
-	// Draws drop down menu items
-	// NOTE: Bounding box is not applied on the border
+	/**
+	 * NOTES:
+	 * 	- Draws drop down menu items
+	 * 	- Bounding box stays inside the content rect so the hover rect sits inside the outer padding
+	 */
 	ImVec2 textClickableBoundingBoxMinCorner = ImVec2(
-		outerPaddedMinCorner.x + dropDownMenu.border.height,
+		minCorner.x,
 		minCorner.y
 	);
 	for (const DropDownMenu::Item& dropDownMenuItem : dropDownMenu.items)
@@ -328,8 +381,10 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 		IM_ASSERT(!dropDownMenuItem.textColor.IsEmpty() && "DropDownMenuItem textColor is not set");
 
 		// Draws centered text
-		const float textPositionOffsetY = dropDownMenu.lineHeight * 0.5f;
-		const ImVec2 centeredTextPosition = ImVec2(minCorner.x, textClickableBoundingBoxMinCorner.y + textPositionOffsetY);
+		const ImVec2 centeredTextPosition = ImVec2(
+			textClickableBoundingBoxMinCorner.x + dropDownMenu.itemPadding.x,
+			textClickableBoundingBoxMinCorner.y + dropDownMenu.itemPadding.y
+		);
 		const ImU32 textColor = ToImU32(dropDownMenuItem.textColor);
 		foregroundDrawList->AddText(
 			centeredTextPosition,
@@ -339,10 +394,10 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 
 		// Draws rect bounding box for click and hover events
 		const ImVec2 textSize = ImGui::CalcTextSize(dropDownMenuItem.text.c_str());
-		const float textClickableBoundingBoxHeight = textSize.y + dropDownMenu.lineHeight;
+		const float textClickableBoundingBoxHeight = textSize.y + (dropDownMenu.itemPadding.y * 2.0f);
 		// NOTE: Bounding box is not applied on the border
 		const ImVec2 textClickableBoundingBoxMaxCorner = ImVec2(
-			outerPaddedMaxCorner.x - dropDownMenu.border.height,
+			maxCorner.x,
 			textClickableBoundingBoxMinCorner.y + textClickableBoundingBoxHeight
 		);
 		const ImRect textClickableBoundingBox(textClickableBoundingBoxMinCorner, textClickableBoundingBoxMaxCorner);
@@ -365,7 +420,7 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 					textClickableBoundingBoxMinCorner,
 					textClickableBoundingBoxMaxCorner,
 					bgColorHovered,
-					0.0f
+					dropDownMenu.itemCornerRounding
 				);
 
 				foregroundDrawList->AddText(
@@ -440,21 +495,39 @@ void Gui::DrawImageButton(const ImageButton& imageButton) const
 void Gui::DrawModal(const Modal& modal) const
 {
 	IM_ASSERT(!modal.bgColor.IsEmpty() && "Modal bgColor is not set");
+	IM_ASSERT((modal.border.height == 0.0f || !modal.border.color.IsEmpty()) && "Modal border color is not set");
 
 	ImGuiWindowFlags windowFlags = ToImGuiWindowFlags(modal.options);
 	windowFlags |= ToImGuiWindowFlags(modal.scrollbar.mode);
 
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, modal.border.height);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ToImVec2(modal.padding));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, modal.cornerRounding);
 	// NOTE: ImGui draws popup backgrounds (modal included) with PopupBg (not WindowBg)
 	ImGui::PushStyleColor(ImGuiCol_PopupBg, ToImVec4(modal.bgColor.ToVector4()));
-	const int scrollbarColorsCount = PushScrollbarColors(modal.scrollbar);
+	ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(modal.border.color.ToVector4()));
+	PushScrollbarStyles(modal.scrollbar);
 
 	if (!modal.backdropColor.IsEmpty())
 	{
 		ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ToImVec4(modal.backdropColor.ToVector4()));
 	}
 
+	/**
+	 * NOTES:
+	 * 	- An UNSET axis is placed at th viewport center with a pivot of 0.5 so the modal is centered on it
+	 * 	- Set every frame so a centered modal stays centered when the window is resized
+	 */
+	const ImVec2 viewportCenter = ImGui::GetMainViewport()->GetCenter();
+	const float positionX = modal.position.x != UNSET ? modal.position.x : viewportCenter.x;
+	const float positionY = modal.position.y != UNSET ? modal.position.y : viewportCenter.y;
+	const ImVec2 position = ImVec2(positionX, positionY);
+
+	const float pivotX = modal.position.x != UNSET ? 0.0f : 0.5f;
+	const float pivotY = modal.position.y != UNSET ? 0.0f : 0.5f;
+	const ImVec2 pivot = ImVec2(pivotX, pivotY);
+
+	ImGui::SetNextWindowPos(position, ImGuiCond_Always, pivot);
 	ImGui::SetNextWindowSize(ToImVec2(modal.size));
 	if (ImGui::BeginPopupModal(modal.id.c_str(), nullptr, windowFlags))
 	{
@@ -464,9 +537,9 @@ void Gui::DrawModal(const Modal& modal) const
 		ImGui::EndPopup();
 	}
 
-	ImGui::PopStyleVar(2);
-	ImGui::PopStyleColor(1);
-	ImGui::PopStyleColor(scrollbarColorsCount);
+	ImGui::PopStyleVar(3);
+	ImGui::PopStyleColor(2);
+	PopScrollbarStyles(modal.scrollbar);
 
 	if (!modal.backdropColor.IsEmpty())
 	{
@@ -507,13 +580,12 @@ void Gui::DrawText(const Text& text) const
 	IM_ASSERT(!text.color.IsEmpty() && "Text color is not set");
 
 	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(text.color.ToVector4()));
-	PushTextFont(text);
+	PushTextFont(text.font);
 
 	ImGui::TextUnformatted(text.value.c_str());
 
 	ImGui::PopStyleColor(1);
-	// NOTE: Must always pop when using PushTextFont()
-	ImGui::PopFont();
+	PopTextFont();
 }
 
 void Gui::DrawTextWrapped(const Text& text) const
@@ -521,13 +593,12 @@ void Gui::DrawTextWrapped(const Text& text) const
 	IM_ASSERT(!text.color.IsEmpty() && "Text color is not set");
 
 	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(text.color.ToVector4()));
-	PushTextFont(text);
+	PushTextFont(text.font);
 
 	ImGui::TextWrapped("%s", text.value.c_str());
 
 	ImGui::PopStyleColor(1);
-	// NOTE: Must always pop when using PushTextFont()
-	ImGui::PopFont();
+	PopTextFont();
 }
 
 void Gui::DrawTextInputMultiline(std::string& value, const TextInputMultiline& textInputMultiline) const
@@ -597,7 +668,7 @@ void Gui::DrawWindow(const Window& window) const
 
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ToImVec2(window.padding));
 	ImGui::PushStyleColor(ImGuiCol_WindowBg, ToImVec4(window.bgColor.ToVector4()));
-	const int scrollbarColorsCount = PushScrollbarColors(window.scrollbar);
+	PushScrollbarStyles(window.scrollbar);
 
 	ImGui::SetNextWindowPos(ToImVec2(window.position));
 	ImGui::SetNextWindowSize(ToImVec2(window.size));
@@ -609,7 +680,7 @@ void Gui::DrawWindow(const Window& window) const
 
 	ImGui::PopStyleVar(1);
 	ImGui::PopStyleColor(1);
-	ImGui::PopStyleColor(scrollbarColorsCount);
+	PopScrollbarStyles(window.scrollbar);
 }
 
 /**
@@ -777,16 +848,18 @@ Vector2 Gui::GetTextSize(const std::string& text) const
 	return ToVector2(ImGui::CalcTextSize(text.c_str()));
 }
 
+Vector2 Gui::GetTextSize(const std::string& text, const Font& font) const
+{
+	PushTextFont(font);
+	const Vector2 textSize = GetTextSize(text);
+	PopTextFont();
+
+	return textSize;
+}
+
 Vector2 Gui::GetTextSize(const Text& text) const
 {
-	PushTextFont(text);
-
-	const ImVec2 textSize = ImGui::CalcTextSize(text.value.c_str());
-
-	// NOTE: Must always pop when using PushTextFont()
-	ImGui::PopFont();
-
-	return ToVector2(textSize);
+	return GetTextSize(text.value, text.font);
 }
 
 Vector2 Gui::GetViewportSize() const
@@ -893,13 +966,65 @@ void Gui::DrawPlaceholder(const Placeholder& placeholder) const
 	foregroundDrawList->AddText(placeholderPosition, placeholderColor, placeholder.text.c_str());
 }
 
+void Gui::PopScrollbarStyles(const Scrollbar& scrollbar) const
+{
+	// NOTE: Same condition as PushScrollbarStyles()
+	if (scrollbar.mode == Scrollbar::Mode::DISABLED)
+	{
+		return;
+	}
+
+	if (scrollbar.width != UNSET)
+	{
+		ImGui::PopStyleVar(1);
+	}
+
+	// NOTE: Both colors are needed or ImGui's style colors stay
+	const bool hasColors = !scrollbar.color.IsEmpty() && !scrollbar.colorHovered.IsEmpty();
+	if (hasColors)
+	{
+		ImGui::PopStyleColor(4);
+	}
+}
+
+void Gui::PopTextFont() const
+{
+	ImGui::PopFont();
+}
+
 void Gui::PopTextInputStyles() const
 {
 	ImGui::PopStyleVar(3);
-	ImGui::PopStyleColor(3);
+	ImGui::PopStyleColor(4);
+	PopTextFont();
 }
 
-void Gui::PushTextFont(const Text& text) const
+void Gui::PushScrollbarStyles(const Scrollbar& scrollbar) const
+{
+	// NOTE: Nothing drawn when DISABLED and both are needed or ImGui's style colors stay
+	if (scrollbar.mode == Scrollbar::Mode::DISABLED)
+	{
+		return;
+	}
+
+	if (scrollbar.width != UNSET)
+	{
+		ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, scrollbar.width);
+	}
+
+	// NOTE: Both colors are needed or ImGui's style colors stay
+	const bool hasColors = !scrollbar.color.IsEmpty() && !scrollbar.colorHovered.IsEmpty();
+	if (hasColors)
+	{
+		// NOTE: Transparent track so only the grab shows over the element's background
+		ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, ToImVec4(Rgba::TRANSPARENT.ToVector4()));
+		ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, ToImVec4(scrollbar.color.ToVector4()));
+		ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ToImVec4(scrollbar.colorHovered.ToVector4()));
+		ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, ToImVec4(scrollbar.colorHovered.ToVector4()));
+	}
+}
+
+void Gui::PushTextFont(const Font& font) const
 {
 	/**
 	 * NOTES:
@@ -908,9 +1033,9 @@ void Gui::PushTextFont(const Text& text) const
 	 * 	- Pushing both unchanged is valid so the push is unconditional and the caller always pops
 	 * 	- ImGui 1.92+ caches each font and size once
 	 */
-	ImFont* font = text.weight == FontWeight::BOLD ? m_boldFont : nullptr;
-	const float height = text.height != UNSET ? text.height : 0.0f;
-	ImGui::PushFont(font, height);
+	ImFont* imGuiFont = font.weight == Font::Weight::BOLD ? m_boldFont : nullptr;
+	const float imGuiFontSize = font.size != UNSET ? font.size : 0.0f;
+	ImGui::PushFont(imGuiFont, imGuiFontSize);
 }
 
 void Gui::PushTextInputStyles(const TextInput& textInput) const
@@ -919,30 +1044,16 @@ void Gui::PushTextInputStyles(const TextInput& textInput) const
 	IM_ASSERT(!textInput.textColor.IsEmpty() && "TextInput textColor is not set");
 	IM_ASSERT((textInput.border.height == 0.0f || !textInput.border.color.IsEmpty()) && "TextInput border color is not set");
 
+	// NOTE: Pushed first so the placeholder drawn before PopTextInputStyles() uses the same font
+	PushTextFont(textInput.font);
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, textInput.border.height);
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ToImVec2(textInput.padding));
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, textInput.cornerRounding);
 	ImGui::PushStyleColor(ImGuiCol_FrameBg, ToImVec4(textInput.bgColor.ToVector4()));
 	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(textInput.textColor.ToVector4()));
+	// NOTE: ImGui draws the caret with its own color (Without it the caret stays white and disappears on a light input)
+	ImGui::PushStyleColor(ImGuiCol_InputTextCursor, ToImVec4(textInput.textColor.ToVector4()));
 	ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(textInput.border.color.ToVector4()));
-}
-
-int Gui::PushScrollbarColors(const Scrollbar& scrollbar) const
-{
-	// NOTE: Nothing drawn when DISABLED and both are needed or ImGui's style colors stay
-	if (scrollbar.mode == ScrollbarMode::DISABLED || scrollbar.color.IsEmpty() || scrollbar.colorHovered.IsEmpty())
-	{
-		return 0;
-	}
-
-	// NOTE: Transparent track so only the grab shows over the element's background
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, ToImVec4(scrollbar.color.ToVector4()));
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ToImVec4(scrollbar.colorHovered.ToVector4()));
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, ToImVec4(scrollbar.colorHovered.ToVector4()));
-
-	// NOTE: One per push above
-	return 4;
 }
 
 ImGuiWindowFlags Gui::ToImGuiWindowFlags(const WindowOptions& windowOptions) const
@@ -976,14 +1087,14 @@ ImGuiWindowFlags Gui::ToImGuiWindowFlags(const WindowOptions& windowOptions) con
 	return windowFlags;
 }
 
-ImGuiWindowFlags Gui::ToImGuiWindowFlags(ScrollbarMode scrollbarMode) const
+ImGuiWindowFlags Gui::ToImGuiWindowFlags(Scrollbar::Mode scrollbarMode) const
 {
 	switch (scrollbarMode)
 	{
-		case ScrollbarMode::AUTO:
+		case Scrollbar::Mode::AUTO:
 			return ImGuiWindowFlags_None;
 
-		case ScrollbarMode::DISABLED:
+		case Scrollbar::Mode::DISABLED:
 			return ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
 
 		default:

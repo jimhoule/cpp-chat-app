@@ -9,7 +9,7 @@ constexpr Theme CreateDarkTheme()
 	theme.windowBackgroundColor = ColorPalette::INK_900;
 	theme.surfaceColor = ColorPalette::INK_850;
 	theme.surfaceColorHovered = ColorPalette::INK_800;
-	theme.selectedColor = ColorPalette::INDIGO_900;
+	theme.surfaceColorSelected = ColorPalette::INDIGO_900;
 	theme.inputBackgroundColor = ColorPalette::INK_950;
 	theme.borderColor = ColorPalette::INK_700;
 	theme.dividerColor = ColorPalette::INK_800;
@@ -44,7 +44,7 @@ constexpr Theme CreateLightTheme()
 	theme.windowBackgroundColor = ColorPalette::STEEL_50;
 	theme.surfaceColor = ColorPalette::WHITE;
 	theme.surfaceColorHovered = ColorPalette::STEEL_100;
-	theme.selectedColor = ColorPalette::INDIGO_50;
+	theme.surfaceColorSelected = ColorPalette::INDIGO_50;
 	theme.inputBackgroundColor = ColorPalette::WHITE;
 	theme.borderColor = ColorPalette::STEEL_250;
 	theme.dividerColor = ColorPalette::STEEL_200;
@@ -79,7 +79,7 @@ constexpr Theme CreateNeonTheme()
 	theme.windowBackgroundColor = ColorPalette::VOID_950;
 	theme.surfaceColor = ColorPalette::VOID_900;
 	theme.surfaceColorHovered = ColorPalette::VOID_850;
-	theme.selectedColor = ColorPalette::VOID_900;
+	theme.surfaceColorSelected = ColorPalette::VOID_900;
 	theme.inputBackgroundColor = ColorPalette::VOID_925;
 	theme.borderColor = ColorPalette::VOID_700;
 	theme.dividerColor = ColorPalette::VOID_800;

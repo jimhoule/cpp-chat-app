@@ -9,16 +9,16 @@
  */
 struct TextStyle
 {
-	float height;
-	Gui::FontWeight weight;
+	float fontSize;
+	Gui::Font::Weight fontWeight;
 
 	/**
 	 * NOTES:
-	 * 	- height of 0.0f means it is left unset (Gui::UNSET is -1.0f)
-	 * 	- weight has no unset value (both FontWeight values are real)
+	 * 	- fontSize of 0.0f means it is left unset (Gui::UNSET is -1.0f)
+	 * 	- fontWeight has no unset value (both Font::Weight values are real)
 	 */
 	[[nodiscard]] constexpr bool IsComplete() const
 	{
-		return height != 0.0f;
+		return fontSize != 0.0f;
 	}
 };

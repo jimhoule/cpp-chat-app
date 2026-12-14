@@ -17,6 +17,7 @@
 #include "sessions/SessionStore.h"
 #include "settings/SettingsStore.h"
 #include "socket/TcpClient.h"
+#include "themes/TextStyles.h"
 #include "themes/ThemeName.h"
 #include "themes/ThemeSwitcher.h"
 #include "themes/Themes.h"
@@ -72,7 +73,7 @@ int main()
 
 	// Gui
 	Gui gui = {};
-	const Gui::InitResult guiInitResult = gui.Init(glfwWindow);
+	const Gui::InitResult guiInitResult = gui.Init(glfwWindow, BODY_TEXT_STYLE.fontSize);
 	if (guiInitResult != Gui::InitResult::OK)
 	{
 		std::cout << "Failed to initialize GUI, " + gui.ConvertInitResultToString(guiInitResult) << std::endl;
