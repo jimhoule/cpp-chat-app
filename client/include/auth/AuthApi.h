@@ -55,9 +55,9 @@ public:
 	[[nodiscard]] IObservable<RegisteredEvent>& GetRegisteredSubject();
 
 	void Authenticate();
-	void Login(const LoginParams& loginParams);
+	void Login(LoginParams loginParams);
 	void Logout();
-	void Register(const RegisterParams& registerParams);
+	void Register(RegisterParams registerParams);
 	[[nodiscard]] const UserView* GetCurrentUser() const;
 	// NOTE: nullptr if not logged in
 	[[nodiscard]] const PresenceView* GetCurrentUserPresence() const;

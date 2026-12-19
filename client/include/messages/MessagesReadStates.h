@@ -28,9 +28,9 @@ public:
 	[[nodiscard]] const MessagesReadStateView* Find(const std::string& conversationId) const;
 	void Remove(const std::string& conversationId);
 	// NOTE: Adds or overwrites a read state
-	void Set(const MessagesReadStateView& messagesReadState);
+	void Set(MessagesReadStateView messagesReadState);
 	// NOTE: Sets every read state to this list dropping any other entry
-	void SetAll(const std::vector<MessagesReadStateView>& messagesReadStates);
+	void SetAll(std::vector<MessagesReadStateView> messagesReadStates);
 
 private:
 	using MessagesReadStatesMap = std::unordered_map<std::string, MessagesReadStateView>;

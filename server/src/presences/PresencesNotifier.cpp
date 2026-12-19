@@ -4,6 +4,8 @@
 #include "presences/PresencesService.h"
 #include "users/UsersService.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -19,7 +21,7 @@ void PresencesNotifier::HandleUserBound(const TcpServer::UserBoundContext& conte
 	// Marks user online
 	PresencesService::MarkPresenceOnlineDto markPresenceOnlineDto = {};
 	markPresenceOnlineDto.userId = context.userId;
-	PresencesService::PresenceChangeResult presenceChangeResult = m_presencesService.MarkOnline(markPresenceOnlineDto);
+	const PresencesService::PresenceChangeResult presenceChangeResult = m_presencesService.MarkOnline(markPresenceOnlineDto);
 	if (presenceChangeResult.code != PresencesService::PresencesResultCode::OK)
 	{
 		const std::string presencesResultCodeString = m_presencesService.ConvertPresencesResultCodeToString(presenceChangeResult.code);
@@ -37,7 +39,7 @@ void PresencesNotifier::HandleUserBound(const TcpServer::UserBoundContext& conte
 	// Finds user
 	UsersService::FindUserByIdDto findUserByIdDto = {};
 	findUserByIdDto.id = context.userId;
-	const UsersService::UserResult userResult = m_usersService.FindById(findUserByIdDto);
+	UsersService::UserResult userResult = m_usersService.FindById(findUserByIdDto);
 	if (!userResult.data.has_value())
 	{
 		m_logger.Error("User online not sent, user " + context.userId + " not found");
@@ -45,8 +47,8 @@ void PresencesNotifier::HandleUserBound(const TcpServer::UserBoundContext& conte
 	}
 
 	// Serializes user online socket event
-	const UserOnlineSocketEventPayload userOnlineSocketEventPayload(userResult.data.value());
-	const UserOnlineSocketEvent userOnlineSocketEvent(userOnlineSocketEventPayload);
+	UserOnlineSocketEventPayload userOnlineSocketEventPayload(std::move(userResult.data.value()));
+	const UserOnlineSocketEvent userOnlineSocketEvent(std::move(userOnlineSocketEventPayload));
 	const std::string serializedUserOnlineSocketEvent = m_userOnlineSocketEventSerializer.Serialize(userOnlineSocketEvent);
 
 	// Sends user online socket event to others
@@ -58,7 +60,7 @@ void PresencesNotifier::HandleUserUnbound(const TcpServer::UserUnboundContext& c
 	// Marks user offline
 	PresencesService::MarkPresenceOfflineDto markPresenceOfflineDto = {};
 	markPresenceOfflineDto.userId = context.userId;
-	PresencesService::PresenceChangeResult presenceChangeResult = m_presencesService.MarkOffline(markPresenceOfflineDto);
+	const PresencesService::PresenceChangeResult presenceChangeResult = m_presencesService.MarkOffline(markPresenceOfflineDto);
 	if (presenceChangeResult.code != PresencesService::PresencesResultCode::OK)
 	{
 		const std::string presencesResultCodeString = m_presencesService.ConvertPresencesResultCodeToString(presenceChangeResult.code);
@@ -74,8 +76,8 @@ void PresencesNotifier::HandleUserUnbound(const TcpServer::UserUnboundContext& c
 	}
 
 	// Serializes user offline socket event
-	const UserOfflineSocketEventPayload userOfflineSocketEventPayload(context.userId);
-	const UserOfflineSocketEvent userOfflineSocketEvent(userOfflineSocketEventPayload);
+	UserOfflineSocketEventPayload userOfflineSocketEventPayload(context.userId);
+	const UserOfflineSocketEvent userOfflineSocketEvent(std::move(userOfflineSocketEventPayload));
 	const std::string serializedUserOfflineSocketEvent = m_userOfflineSocketEventSerializer.Serialize(userOfflineSocketEvent);
 
 	// Sends user offline socket event to others (at this point client socket is already unbound so it won't receive anything)

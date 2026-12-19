@@ -39,6 +39,9 @@ public:
 	Rgba unreadColor;
 	Rgba unreadTextColor;
 
+	// Avatar
+	Rgba avatarColor;
+
 	// Presence
 	Rgba presenceOnlineColor;
 	Rgba presenceOfflineColor;
@@ -78,6 +81,7 @@ public:
 			!iconColorHovered.IsEmpty() &&
 			!unreadColor.IsEmpty() &&
 			!unreadTextColor.IsEmpty() &&
+			!avatarColor.IsEmpty() &&
 			!presenceOnlineColor.IsEmpty() &&
 			!presenceOfflineColor.IsEmpty() &&
 			!scrollbarColor.IsEmpty() &&

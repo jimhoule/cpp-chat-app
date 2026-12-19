@@ -3,13 +3,14 @@
 #include "socket/SocketEvent.h"
 
 #include <string>
+#include <utility>
 
 struct MarkMessagesReadSocketEventPayload
 {
 	MarkMessagesReadSocketEventPayload() = default;
-	MarkMessagesReadSocketEventPayload(const std::string& conversationId, const std::string& messageId)
-		: conversationId(conversationId)
-		, messageId(messageId)
+	MarkMessagesReadSocketEventPayload(std::string conversationId, std::string messageId)
+		: conversationId(std::move(conversationId))
+		, messageId(std::move(messageId))
 	{}
 
 	std::string conversationId;
@@ -19,6 +20,6 @@ struct MarkMessagesReadSocketEventPayload
 
 struct MarkMessagesReadSocketEvent : public SocketEvent<MarkMessagesReadSocketEventPayload>
 {
-	MarkMessagesReadSocketEvent(MarkMessagesReadSocketEventPayload payload) :  SocketEvent(SocketEventName::MARK_MESSAGES_READ, payload)
+	MarkMessagesReadSocketEvent(MarkMessagesReadSocketEventPayload payload) :  SocketEvent(SocketEventName::MARK_MESSAGES_READ, std::move(payload))
 	{}
 };

@@ -2,13 +2,14 @@
 
 #include "views/ConversationView.h"
 
+#include <utility>
 #include <vector>
 
 struct AllOpenConversationsFoundEvent
 {
 	AllOpenConversationsFoundEvent() = default;
-	AllOpenConversationsFoundEvent(const std::vector<ConversationView>& conversations)
-		: conversations(conversations)
+	AllOpenConversationsFoundEvent(std::vector<ConversationView> conversations)
+		: conversations(std::move(conversations))
 	{}
 
 	std::vector<ConversationView> conversations = {};

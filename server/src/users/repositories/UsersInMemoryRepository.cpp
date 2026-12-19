@@ -57,13 +57,20 @@ std::vector<User> UsersInMemoryRepository::FindByIds(const std::unordered_set<st
 	return users;
 }
 
-std::vector<User> UsersInMemoryRepository::Search(const std::string& search) const
+std::vector<User> UsersInMemoryRepository::Search(const std::string& search, std::size_t limit) const
 {
 	const std::string lowerCaseSearch = ConvertStringToLowerCase(search);
 
 	std::vector<User> users = {};
+	users.reserve(limit);
 	for (const User& user : m_users)
 	{
+		// NOTE: Cannot add more when limit is reached
+		if (users.size() == limit)
+		{
+			break;
+		}
+
 		const std::string lowerCaseEmail = ConvertStringToLowerCase(user.email);
 		const std::size_t emailPos = lowerCaseEmail.find(lowerCaseSearch);
 		const bool isEmailFound = emailPos != std::string::npos;

@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <utility>
 
 constexpr int READ_CHUNK_SIZE = 4096;
 
@@ -122,10 +123,10 @@ void TcpClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
 	}
 }
 
-void TcpClient::Send(const std::string &serializedSocketEvent)
+void TcpClient::Send(std::string serializedSocketEvent)
 {
 	// NOTE: The app event is wrapped in an EVENT frame (app code never sees the envelope)
-	const TcpFrame tcpFrame(serializedSocketEvent, TcpFrameType::EVENT);
+	const TcpFrame tcpFrame(std::move(serializedSocketEvent), TcpFrameType::EVENT);
 	SendTcpFrame(tcpFrame);
 }
 
@@ -139,7 +140,7 @@ void TcpClient::Update()
 // ***********
 // * PRIVATE *
 // ***********
-void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, const EventHandler& handler)
+void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, EventHandler handler)
 {
 	if (!handler)
 	{
@@ -164,9 +165,9 @@ void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner ow
 	}
 
 	EventHandlerEntry handlerEntry = {};
-	handlerEntry.handler = handler;
+	handlerEntry.handler = std::move(handler);
 	handlerEntry.owner = owner;
-	handlerEntries.push_back(handlerEntry);
+	handlerEntries.push_back(std::move(handlerEntry));
 }
 
 void TcpClient::DispatchTcpFrame(const std::string& serializedTcpFrame)
@@ -209,7 +210,7 @@ void TcpClient::DispatchSocketEvent(const std::string& serializedSocketEvent)
 	}
 
 	EventContext context = {};
-	context.serializedPayload = socketEvent.payload;
+	context.serializedPayload = std::move(socketEvent.payload);
 
 	EventHandlerEntries& handlerEntries = handlersMapIterator->second;
 	for (const EventHandlerEntry& handlerEntry : handlerEntries)

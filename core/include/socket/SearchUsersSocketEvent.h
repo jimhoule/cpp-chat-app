@@ -3,12 +3,13 @@
 #include "socket/SocketEvent.h"
 
 #include <string>
+#include <utility>
 
 struct SearchUsersSocketEventPayload
 {
 	SearchUsersSocketEventPayload() = default;
-	SearchUsersSocketEventPayload(const std::string& search)
-		: search(search)
+	SearchUsersSocketEventPayload(std::string search)
+		: search(std::move(search))
 	{}
 
 	std::string search;
@@ -16,6 +17,6 @@ struct SearchUsersSocketEventPayload
 
 struct SearchUsersSocketEvent : public SocketEvent<SearchUsersSocketEventPayload>
 {
-	SearchUsersSocketEvent(SearchUsersSocketEventPayload payload) :  SocketEvent(SocketEventName::SEARCH_USERS, payload)
+	SearchUsersSocketEvent(SearchUsersSocketEventPayload payload) :  SocketEvent(SocketEventName::SEARCH_USERS, std::move(payload))
 	{}
 };

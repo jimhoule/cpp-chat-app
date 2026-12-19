@@ -2,11 +2,13 @@
 
 #include "views/MessagesReadStateView.h"
 
+#include <utility>
+
 struct MessagesMarkedReadEvent
 {
 	MessagesMarkedReadEvent() = default;
-	MessagesMarkedReadEvent(const MessagesReadStateView& messagesReadState)
-		: messagesReadState(messagesReadState)
+	MessagesMarkedReadEvent(MessagesReadStateView messagesReadState)
+		: messagesReadState(std::move(messagesReadState))
 	{}
 
 	MessagesReadStateView messagesReadState = {};

@@ -4,6 +4,8 @@
 #include "exceptions/ExpectedException.h"
 #include "socket/SocketErrorCode.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -16,14 +18,14 @@ MessagesHandler::MessagesHandler(TcpServer& tcpServer, MessagesService& messages
 void MessagesHandler::HandleCreateMessage(const TcpServer::EventContext& context)
 {
 	// Gets create message socket event payload
-	const CreateMessageSocketEventPayload createMessageSocketEventPayload = m_createMessageSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	CreateMessageSocketEventPayload createMessageSocketEventPayload = m_createMessageSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Creates message
 	MessagesService::CreateMessageDto createMessageDto = {};
-	createMessageDto.conversationId = createMessageSocketEventPayload.conversationId;
+	createMessageDto.conversationId = std::move(createMessageSocketEventPayload.conversationId);
 	createMessageDto.senderId = *context.userId;
-	createMessageDto.text = createMessageSocketEventPayload.text;
-	const MessagesService::CreateMessageResult createMessageResult = m_messagesService.Create(createMessageDto);
+	createMessageDto.text = std::move(createMessageSocketEventPayload.text);
+	MessagesService::CreateMessageResult createMessageResult = m_messagesService.Create(std::move(createMessageDto));
 	if (createMessageResult.code != MessagesService::MessagesResultCode::OK)
 	{
 		const std::string messagesResultCodeString = m_messagesService.ConvertMessagesResultCodeToString(createMessageResult.code);
@@ -34,11 +36,11 @@ void MessagesHandler::HandleCreateMessage(const TcpServer::EventContext& context
 		);
 	}
 
-	const MessagesService::CreateMessageData& createMessageData = createMessageResult.data.value();
+	MessagesService::CreateMessageData& createMessageData = createMessageResult.data.value();
 
 	// Serializes conversation reopened socket event
-	const ConversationReopenedSocketEventPayload conversationReopenedSocketEventPayload(createMessageData.conversation);
-	const ConversationReopenedSocketEvent conversationReopenedSocketEvent(conversationReopenedSocketEventPayload);
+	ConversationReopenedSocketEventPayload conversationReopenedSocketEventPayload(createMessageData.conversation);
+	const ConversationReopenedSocketEvent conversationReopenedSocketEvent(std::move(conversationReopenedSocketEventPayload));
 	const std::string serializedConversationReopenedSocketEvent = m_conversationReopenedSocketEventSerializer.Serialize(conversationReopenedSocketEvent);
 
 	// Sends conversation reopened socket event (Sends before message so the client of a user who closed the conversation knows it when the message arrives)
@@ -48,8 +50,8 @@ void MessagesHandler::HandleCreateMessage(const TcpServer::EventContext& context
 	}
 
 	// Serializes message created socket event
-	const MessageCreatedSocketEventPayload messageCreatedSocketEventPayload(createMessageData.message);
-	const MessageCreatedSocketEvent messageCreatedSocketEvent(messageCreatedSocketEventPayload);
+	MessageCreatedSocketEventPayload messageCreatedSocketEventPayload(std::move(createMessageData.message));
+	const MessageCreatedSocketEvent messageCreatedSocketEvent(std::move(messageCreatedSocketEventPayload));
 	const std::string serializedMessageCreatedSocketEvent = m_messageCreatedSocketEventSerializer.Serialize(messageCreatedSocketEvent);
 
 	// Sends message created socket event (Sends to all users including the sender for their other devices)
@@ -64,7 +66,7 @@ void MessagesHandler::HandleFindAllOpenMessagesReadStatesByUserId(const TcpServe
 	// Fetches all open messages read states
 	MessagesService::FindAllOpenMessagesReadStatesByUserIdDto findAllOpenMessagesReadStatesByUserIdDto = {};
 	findAllOpenMessagesReadStatesByUserIdDto.userId = *context.userId;
-	const MessagesService::MessagesReadStatesResult messagesReadStatesResult = m_messagesService.FindAllOpenReadStatesByUserId(findAllOpenMessagesReadStatesByUserIdDto);
+	MessagesService::MessagesReadStatesResult messagesReadStatesResult = m_messagesService.FindAllOpenReadStatesByUserId(findAllOpenMessagesReadStatesByUserIdDto);
 	if (messagesReadStatesResult.code != MessagesService::MessagesResultCode::OK)
 	{
 		const std::string messagesResultCodeString = m_messagesService.ConvertMessagesResultCodeToString(messagesReadStatesResult.code);
@@ -76,8 +78,8 @@ void MessagesHandler::HandleFindAllOpenMessagesReadStatesByUserId(const TcpServe
 	}
 
 	// Serializes all open messages read states found by user id socket event
-	const AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload allOpenMessagesReadStatesFoundByUserIdSocketEventPayload(messagesReadStatesResult.data);
-	const AllOpenMessagesReadStatesFoundByUserIdSocketEvent allOpenMessagesReadStatesFoundByUserIdSocketEvent(allOpenMessagesReadStatesFoundByUserIdSocketEventPayload);
+	AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload allOpenMessagesReadStatesFoundByUserIdSocketEventPayload(std::move(messagesReadStatesResult.data));
+	const AllOpenMessagesReadStatesFoundByUserIdSocketEvent allOpenMessagesReadStatesFoundByUserIdSocketEvent(std::move(allOpenMessagesReadStatesFoundByUserIdSocketEventPayload));
 	const std::string serializedAllOpenMessagesReadStatesFoundByUserIdSocketEvent = m_allOpenMessagesReadStatesFoundByUserIdSocketEventSerializer.Serialize(allOpenMessagesReadStatesFoundByUserIdSocketEvent);
 
 	// Sends serialized all open messages read states found by user id socket event
@@ -87,14 +89,14 @@ void MessagesHandler::HandleFindAllOpenMessagesReadStatesByUserId(const TcpServe
 void MessagesHandler::HandleFindMessagesPageByConversationId(const TcpServer::EventContext& context)
 {
 	// Gets find messages page by conversation id socket event payload
-	const FindMessagesPageByConversationIdSocketEventPayload findMessagesPageByConversationIdSocketEventPayload = m_findMessagesPageByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	FindMessagesPageByConversationIdSocketEventPayload findMessagesPageByConversationIdSocketEventPayload = m_findMessagesPageByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Fetches messages page
 	MessagesService::FindMessagesPageByConversationIdDto findMessagesPageByConversationIdDto = {};
 	findMessagesPageByConversationIdDto.conversationId = findMessagesPageByConversationIdSocketEventPayload.conversationId;
-	findMessagesPageByConversationIdDto.cursor = findMessagesPageByConversationIdSocketEventPayload.cursor;
+	findMessagesPageByConversationIdDto.cursor = std::move(findMessagesPageByConversationIdSocketEventPayload.cursor);
 	findMessagesPageByConversationIdDto.userId = *context.userId;
-	const MessagesService::MessagesPageResult messagesPageResult = m_messagesService.FindPageByConversationId(findMessagesPageByConversationIdDto);
+	MessagesService::MessagesPageResult messagesPageResult = m_messagesService.FindPageByConversationId(findMessagesPageByConversationIdDto);
 	if (messagesPageResult.code != MessagesService::MessagesResultCode::OK)
 	{
 		const std::string messagesResultCodeString = m_messagesService.ConvertMessagesResultCodeToString(messagesPageResult.code);
@@ -106,11 +108,11 @@ void MessagesHandler::HandleFindMessagesPageByConversationId(const TcpServer::Ev
 	}
 
 	// Serializes messages page found by conversation id socket event
-	const MessagesPageFoundByConversationIdSocketEventPayload messagesPageFoundByConversationIdSocketEventPayload(
-		messagesPageResult.data,
-		findMessagesPageByConversationIdSocketEventPayload.conversationId
+	MessagesPageFoundByConversationIdSocketEventPayload messagesPageFoundByConversationIdSocketEventPayload(
+		std::move(messagesPageResult.data),
+		std::move(findMessagesPageByConversationIdSocketEventPayload.conversationId)
 	);
-	const MessagesPageFoundByConversationIdSocketEvent messagesPageFoundByConversationIdSocketEvent(messagesPageFoundByConversationIdSocketEventPayload);
+	const MessagesPageFoundByConversationIdSocketEvent messagesPageFoundByConversationIdSocketEvent(std::move(messagesPageFoundByConversationIdSocketEventPayload));
 	const std::string serializedMessagesPageFoundByConversationIdSocketEvent = m_messagesPageFoundByConversationIdSocketEventSerializer.Serialize(messagesPageFoundByConversationIdSocketEvent);
 
 	// Sends messages page found by conversation id socket event
@@ -120,13 +122,13 @@ void MessagesHandler::HandleFindMessagesPageByConversationId(const TcpServer::Ev
 void MessagesHandler::HandleFindMessagesReadStateByConversationId(const TcpServer::EventContext& context)
 {
 	// Gets find messages read state by conversation id socket event payload
-	const FindMessagesReadStateByConversationIdSocketEventPayload findMessagesReadStateByConversationIdSocketEventPayload = m_findMessagesReadStateByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	FindMessagesReadStateByConversationIdSocketEventPayload findMessagesReadStateByConversationIdSocketEventPayload = m_findMessagesReadStateByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Fetches messages read state 
 	MessagesService::FindMessagesReadStateByConversationIdDto findMessagesReadStateByConversationIdDto = {};
-	findMessagesReadStateByConversationIdDto.conversationId = findMessagesReadStateByConversationIdSocketEventPayload.conversationId;
+	findMessagesReadStateByConversationIdDto.conversationId = std::move(findMessagesReadStateByConversationIdSocketEventPayload.conversationId);
 	findMessagesReadStateByConversationIdDto.userId = *context.userId;
-	const MessagesService::MessagesReadStateResult messagesReadStateResult = m_messagesService.FindReadStateByConversationId(findMessagesReadStateByConversationIdDto);
+	MessagesService::MessagesReadStateResult messagesReadStateResult = m_messagesService.FindReadStateByConversationId(std::move(findMessagesReadStateByConversationIdDto));
 	if (messagesReadStateResult.code != MessagesService::MessagesResultCode::OK)
 	{
 		const std::string messagesResultCodeString = m_messagesService.ConvertMessagesResultCodeToString(messagesReadStateResult.code);
@@ -138,8 +140,8 @@ void MessagesHandler::HandleFindMessagesReadStateByConversationId(const TcpServe
 	}
 
 	// Serializes messages read state found by conversation id socket event
-	const MessagesReadStateFoundByConversationIdSocketEventPayload messagesReadStateFoundByConversationIdSocketEventPayload(messagesReadStateResult.data.value());
-	const MessagesReadStateFoundByConversationIdSocketEvent messagesReadStateFoundByConversationIdSocketEvent(messagesReadStateFoundByConversationIdSocketEventPayload);
+	MessagesReadStateFoundByConversationIdSocketEventPayload messagesReadStateFoundByConversationIdSocketEventPayload(std::move(messagesReadStateResult.data.value()));
+	const MessagesReadStateFoundByConversationIdSocketEvent messagesReadStateFoundByConversationIdSocketEvent(std::move(messagesReadStateFoundByConversationIdSocketEventPayload));
 	const std::string serializedMessagesReadStateFoundByConversationIdSocketEvent = m_messagesReadStateFoundByConversationIdSocketEventSerializer.Serialize(messagesReadStateFoundByConversationIdSocketEvent);
 
 	// Sends messages read state found by conversation id socket event
@@ -149,14 +151,14 @@ void MessagesHandler::HandleFindMessagesReadStateByConversationId(const TcpServe
 void MessagesHandler::HandleMarkMessagesRead(const TcpServer::EventContext& context)
 {
 	// Gets mark messages read socket event payload
-	const MarkMessagesReadSocketEventPayload markMessagesReadSocketEventPayload = m_markMessagesReadSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	MarkMessagesReadSocketEventPayload markMessagesReadSocketEventPayload = m_markMessagesReadSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Marks messages as read
 	MessagesService::MarkMessagesReadDto markMessagesReadDto = {};
-	markMessagesReadDto.conversationId = markMessagesReadSocketEventPayload.conversationId;
-	markMessagesReadDto.messageId = markMessagesReadSocketEventPayload.messageId;
+	markMessagesReadDto.conversationId = std::move(markMessagesReadSocketEventPayload.conversationId);
+	markMessagesReadDto.messageId = std::move(markMessagesReadSocketEventPayload.messageId);
 	markMessagesReadDto.userId = *context.userId;
-	const MessagesService::MessagesReadStateResult messagesReadStateResult = m_messagesService.MarkRead(markMessagesReadDto);
+	MessagesService::MessagesReadStateResult messagesReadStateResult = m_messagesService.MarkRead(std::move(markMessagesReadDto));
 	if (messagesReadStateResult.code != MessagesService::MessagesResultCode::OK)
 	{
 		const std::string messagesResultCodeString = m_messagesService.ConvertMessagesResultCodeToString(messagesReadStateResult.code);
@@ -168,8 +170,8 @@ void MessagesHandler::HandleMarkMessagesRead(const TcpServer::EventContext& cont
 	}
 
 	// Serializes messages marked read socket event
-	const MessagesMarkedReadSocketEventPayload messagesMarkedReadSocketEventPayload(messagesReadStateResult.data.value());
-	const MessagesMarkedReadSocketEvent messagesMarkedReadSocketEvent(messagesMarkedReadSocketEventPayload);
+	MessagesMarkedReadSocketEventPayload messagesMarkedReadSocketEventPayload(std::move(messagesReadStateResult.data.value()));
+	const MessagesMarkedReadSocketEvent messagesMarkedReadSocketEvent(std::move(messagesMarkedReadSocketEventPayload));
 	const std::string serializedMessagesMarkedReadSocketEvent = m_messagesMarkedReadSocketEventSerializer.Serialize(messagesMarkedReadSocketEvent);
 
 	/**

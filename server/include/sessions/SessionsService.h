@@ -41,7 +41,7 @@ public:
 
 	SessionsService(std::unique_ptr<ISessionsRepository> usersRepository, UuidService& uuidService, const Logger& logger);
 
-	[[nodiscard]] SessionResult Create(const CreateSessionDto& createSessionDto);
+	[[nodiscard]] SessionResult Create(CreateSessionDto createSessionDto);
 	SessionResult Delete(const DeleteSessionDto& deleteSessionDto);
 	[[nodiscard]] SessionResult FindById(const FindSessionByIdDto& findSessionByIdDto);
 	[[nodiscard]] SessionResult Refresh(const RefreshSessionDto& refreshSessionDto);

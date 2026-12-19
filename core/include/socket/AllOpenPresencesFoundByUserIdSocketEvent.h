@@ -4,13 +4,14 @@
 
 #include "views/PresenceView.h"
 
+#include <utility>
 #include <vector>
 
 struct AllOpenPresencesFoundByUserIdSocketEventPayload
 {
 	AllOpenPresencesFoundByUserIdSocketEventPayload() = default;
-	AllOpenPresencesFoundByUserIdSocketEventPayload(const std::vector<PresenceView>& presences)
-		: presences(presences)
+	AllOpenPresencesFoundByUserIdSocketEventPayload(std::vector<PresenceView> presences)
+		: presences(std::move(presences))
 	{}
 
 	std::vector<PresenceView> presences;
@@ -19,6 +20,6 @@ struct AllOpenPresencesFoundByUserIdSocketEventPayload
 struct AllOpenPresencesFoundByUserIdSocketEvent : public SocketEvent<AllOpenPresencesFoundByUserIdSocketEventPayload>
 {
 	AllOpenPresencesFoundByUserIdSocketEvent(AllOpenPresencesFoundByUserIdSocketEventPayload payload)
-		: SocketEvent(SocketEventName::ALL_OPEN_PRESENCES_FOUND_BY_USER_ID, payload)
+		: SocketEvent(SocketEventName::ALL_OPEN_PRESENCES_FOUND_BY_USER_ID, std::move(payload))
 	{}
 };

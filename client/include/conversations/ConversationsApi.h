@@ -44,8 +44,8 @@ public:
 	[[nodiscard]] IObservable<ConversationReopenedEvent>& GetConversationReopenedSubject();
 
 	void FindAllOpen();
-	void Close(const CloseConversationParams& closeConversationParams);
-	void Open(const OpenConversationParams& openConversationParams);
+	void Close(CloseConversationParams closeConversationParams);
+	void Open(OpenConversationParams openConversationParams);
 
 private:
 	TcpClient& m_tcpClient;

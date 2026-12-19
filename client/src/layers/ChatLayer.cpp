@@ -12,8 +12,11 @@
 #include "themes/ThemeName.h"
 #include "themes/ThemeSwitcher.h"
 #include "users/UsersApi.h"
+#include "utils/Strings.h"
 
 #include <algorithm>
+#include <ctime>
+#include <utility>
 
 // **********
 // * PUBLIC *
@@ -51,6 +54,7 @@ ChatLayer::ChatLayer(
 	, m_presencesApi(presencesApi)
 	, m_allPresencesFoundObserver(*this, &ChatLayer::HandleAllPresencesFound)
 	, m_allOpenPresencesFoundObserver(*this, &ChatLayer::HandleAllOpenPresencesFound)
+	, m_presencesFoundObserver(*this, &ChatLayer::HandlePresencesFound)
 	, m_userOfflineObserver(*this, &ChatLayer::HandleUserOffline)
 	, m_userOnlineObserver(*this, &ChatLayer::HandleUserOnline)
 	, m_usersApi(usersApi)
@@ -71,6 +75,7 @@ void ChatLayer::OnAttach()
 	m_messagesApi.GetMessagesReadStateFoundSubject().Subscribe(&m_messagesReadStateFoundObserver);
 	m_presencesApi.GetAllPresencesFoundSubject().Subscribe(&m_allPresencesFoundObserver);
 	m_presencesApi.GetAllOpenPresencesFoundSubject().Subscribe(&m_allOpenPresencesFoundObserver);
+	m_presencesApi.GetPresencesFoundSubject().Subscribe(&m_presencesFoundObserver);
 	m_presencesApi.GetUserOfflineSubject().Subscribe(&m_userOfflineObserver);
 	m_presencesApi.GetUserOnlineSubject().Subscribe(&m_userOnlineObserver);
 	m_usersApi.GetUsersSearchedSubject().Subscribe(&m_usersSearchedObserver);
@@ -78,26 +83,12 @@ void ChatLayer::OnAttach()
 	m_conversationsApi.FindAllOpen();
 
 	// Textures
-	const Texture::LoadResult blankImageTextureLoadResult = m_blankImageTexture.Load("../../assets/Blank.jpg", 0);
-	if (blankImageTextureLoadResult != Texture::LoadResult::OK)
-	{
-		m_logger.Error("Could not load texture Blank.jpg, " + m_blankImageTexture.ConvertLoadResultToString(blankImageTextureLoadResult));
-	}
-	m_blankImageTexture.Bind();
-
 	const Texture::LoadResult closableImageTextureLoadResult = m_closableImageTexture.Load("../../assets/Closable.png", 1);
 	if (closableImageTextureLoadResult != Texture::LoadResult::OK)
 	{
 		m_logger.Error("Could not load texture Closable.png, " + m_closableImageTexture.ConvertLoadResultToString(closableImageTextureLoadResult));
 	}
 	m_closableImageTexture.Bind();
-
-	const Texture::LoadResult whiteLeftArrowImageTextureLoadResult = m_whiteLeftArrowImageTexture.Load("../../assets/WhiteLeftArrow.png", 2);
-	if (whiteLeftArrowImageTextureLoadResult != Texture::LoadResult::OK)
-	{
-		m_logger.Error("Could not load texture WhiteLeftArrow.png, " + m_whiteLeftArrowImageTexture.ConvertLoadResultToString(whiteLeftArrowImageTextureLoadResult));
-	}
-	m_whiteLeftArrowImageTexture.Bind();
 }
 
 void ChatLayer::OnDetach()
@@ -114,6 +105,7 @@ void ChatLayer::OnDetach()
 	m_messagesApi.GetMessagesReadStateFoundSubject().Unsubscribe(&m_messagesReadStateFoundObserver);
 	m_presencesApi.GetAllPresencesFoundSubject().Unsubscribe(&m_allPresencesFoundObserver);
 	m_presencesApi.GetAllOpenPresencesFoundSubject().Unsubscribe(&m_allOpenPresencesFoundObserver);
+	m_presencesApi.GetPresencesFoundSubject().Unsubscribe(&m_presencesFoundObserver);
 	m_presencesApi.GetUserOfflineSubject().Unsubscribe(&m_userOfflineObserver);
 	m_presencesApi.GetUserOnlineSubject().Unsubscribe(&m_userOnlineObserver);
 	m_usersApi.GetUsersSearchedSubject().Unsubscribe(&m_usersSearchedObserver);
@@ -123,6 +115,13 @@ void ChatLayer::OnDetach()
 
 void ChatLayer::OnRender()
 {
+	// NOTE: No current user while logging out once navigation is queued (item 3) so nothing is drawn for that frame and everything below uses this user
+	const UserView* currentUser = m_authApi.GetCurrentUser();
+	if (currentUser == nullptr)
+	{
+		return;
+	}
+
 	const Theme& theme = m_themeSwitcher.GetCurrentTheme();
 
 	Gui::Border outlineBorder = {};
@@ -132,76 +131,115 @@ void ChatLayer::OnRender()
 	Gui::Scrollbar scrollbar = {};
 	scrollbar.color = theme.scrollbarColor;
 	scrollbar.colorHovered = theme.scrollbarColorHovered;
+	scrollbar.width = 8.0f;
 
 	// WINDOW
 	Gui::Window chatWindow = {};
 	chatWindow.name = "chatWindow";
 	chatWindow.size = m_gui.GetViewportSize();
 	chatWindow.bgColor = theme.windowBackgroundColor;
-	chatWindow.DrawContent = [this, &theme, &outlineBorder, &scrollbar]() {
-		const Vector2 mainWindowAvailableSpace = m_gui.GetAvailableSpace();
+	chatWindow.DrawContent = [this, &theme, &outlineBorder, &scrollbar, currentUser]() {
+		const Vector2 chatWindowAvailableSpace = m_gui.GetAvailableSpace();
 
 		// NAVBAR CONTAINER
 		Gui::Container navbarContainer = {};
 		navbarContainer.id = "navbarContainer";
-		navbarContainer.size = Vector2(mainWindowAvailableSpace.x, mainWindowAvailableSpace.y * 0.15f);
-		navbarContainer.padding = Vector2(15.0f, 15.0f);
-		navbarContainer.bgColor = Rgba::TRANSPARENT;
-		navbarContainer.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
+		navbarContainer.size = Vector2(chatWindowAvailableSpace.x, 72.0f);
+		navbarContainer.padding = Vector2(22.0f, 0.0f);
+		navbarContainer.bgColor = theme.surfaceColor;
+		navbarContainer.DrawContent = [this, &theme, &outlineBorder, currentUser](const Gui::Container::State&) {
 			const Vector2 navbarContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// NAVBAR
 			Gui::Container navbar = {};
 			navbar.id = "navbar";
-			navbar.size = Vector2(navbarContainerAvailableSpace);
-			navbar.cornerRounding = 10.f;
-			navbar.bgColor = theme.surfaceColor;
-			navbar.border = outlineBorder;
-			navbar.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
+			navbar.size = navbarContainerAvailableSpace;
+			navbar.bgColor = Rgba::TRANSPARENT;
+			navbar.DrawContent = [this, &theme, &outlineBorder, currentUser](const Gui::Container::State&) {
 				const Vector2 navbarAvailableSpace = m_gui.GetAvailableSpace();
+
+				// NAVBAR BRAND TEXT
+				Gui::Font navbarBrandTextFont = {};
+				navbarBrandTextFont.size = NAVBAR_BRAND_TEXT_STYLE.fontSize;
+				navbarBrandTextFont.weight = NAVBAR_BRAND_TEXT_STYLE.fontWeight;
+
+				Gui::Text navbarBrandText = {};
+				navbarBrandText.value = "Chatwell";
+				navbarBrandText.color = theme.brandTextColor;
+				navbarBrandText.font = navbarBrandTextFont;
+
+				const Vector2 navbarBrandTextSize = m_gui.GetTextSize(navbarBrandText);
+				m_gui.AlignCenterY(navbarBrandTextSize.y);
+				m_gui.DrawText(navbarBrandText);
 
 				// SEARCH TEXT INPUT CONTAINER
 				Gui::Container searchTextInputContainer = {};
 				searchTextInputContainer.id = "searchTextInputContainer";
-				searchTextInputContainer.size = Vector2(navbarAvailableSpace.x * 0.50f, navbarAvailableSpace.y);
-				searchTextInputContainer.cornerRounding = 10.0f;
+				// NOTE: Up to 600 wide and keeps the brand and its 20px gap free on both sides so it stays centered without covering the brand
+				searchTextInputContainer.size = Vector2(std::min(600.0f, navbarAvailableSpace.x - (navbarBrandTextSize.x + 20.0f) * 2.0f), navbarAvailableSpace.y);
 				searchTextInputContainer.bgColor = Rgba::TRANSPARENT;
-				searchTextInputContainer.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
+				searchTextInputContainer.DrawContent = [this, &theme, &outlineBorder, currentUser](const Gui::Container::State&) {
 					const Vector2 searchTextInputContainerAvailableSpace = m_gui.GetAvailableSpace();
+
+					/**
+					 * NOTES:
+					 * 	- Every height is known before drawing so the modal is drawn at its real size on its first frame
+					 * 	- The input is its font size plus its 14px padding above and below
+					 * 	- The gap under the input is always there like the design so an empty search is a card of 94
+					 * 	- The users only show once something is typed and there are results
+					 * 	- searchModalGap and searchModalPadding must match the item spacing and padding set below
+					 */
+					const float searchModalGap = 12.0f;
+					const float searchModalPadding = 18.0f;
+					const float searchModalHeaderContainerHeight = BODY_TEXT_STYLE.fontSize + 14.0f * 2.0f;
+					const float userContainerHeight = 58.0f;
+					const bool hasSearchedUsers = !m_searchUsersValue.empty() && !m_searchedUsers.empty();
+					const float searchModalBodyContainerHeight = hasSearchedUsers ? static_cast<float>(m_searchedUsers.size()) * userContainerHeight : 0.0f;
+					const float searchModalHeight = searchModalPadding * 2.0f + searchModalHeaderContainerHeight + searchModalGap + searchModalBodyContainerHeight;
 
 					// SEARCH MODAL
 					Gui::Modal searchModal = {};
 					searchModal.id = "searchModal";
-					searchModal.size = m_gui.GetViewportSize();
+					searchModal.size = Vector2(475.0f, searchModalHeight);
+					// NOTE: An UNSET x centers the modal on the viewport
+					searchModal.position = Vector2(Gui::UNSET, 75.0f);
+					searchModal.padding = Vector2(18.0f, 18.0f);
+					searchModal.itemSpacing = Vector2(Gui::UNSET, 12.0f);
+					searchModal.border = outlineBorder;
+					searchModal.cornerRounding = 12.0f;
 					searchModal.bgColor = theme.windowBackgroundColor;
 					searchModal.backdropColor = theme.modalBackdropColor;
 
+					// SEARCH MODAL HEADER CONTAINER
 					Gui::Container searchModalHeaderContainer = {};
 					searchModalHeaderContainer.id = "searchModalHeaderContainer";
-					searchModalHeaderContainer.size = Vector2(searchModal.size.x , 0.0f);
+					// NOTE: The modal's width minus its padding on both sides
+					searchModalHeaderContainer.size = Vector2(searchModal.size.x - searchModal.padding.x * 2.0f, searchModalHeaderContainerHeight);
 					searchModalHeaderContainer.bgColor = Rgba::TRANSPARENT;
-					searchModalHeaderContainer.cornerRounding = searchModal.cornerRounding;
-					searchModalHeaderContainer.isAutoResizableY = true;
-					searchModalHeaderContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
+					searchModalHeaderContainer.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
 						const Vector2 searchModalHeaderContainerAvailableSpace = m_gui.GetAvailableSpace();
 
+						// NOTE: Gap between the input and the close button
+						const float searchModalCloseImageButtonContainerSpacing = 12.0f;
+
+						// SEARCH MODAL CLOSE IMAGE BUTTON CONTAINER
+						// NOTE: Built before the input because the input leaves room for it
 						Gui::Container searchModalCloseImageButtonContainer = {};
 						searchModalCloseImageButtonContainer.id = "searchModalCloseImageButtonContainer";
-						searchModalCloseImageButtonContainer.size = Vector2(
-							searchModalHeaderContainerAvailableSpace.y ,
-							searchModalHeaderContainerAvailableSpace.y
-						);
-						searchModalCloseImageButtonContainer.padding = Vector2(10.0f, 10.0f);
+						// NOTE: The design's 16px close glyph scaled like the rest of the chat
+						searchModalCloseImageButtonContainer.size = Vector2(20.0f, 20.0f);
 						searchModalCloseImageButtonContainer.bgColor = Rgba::TRANSPARENT;
 						searchModalCloseImageButtonContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
-							Gui::Image SearchModalCloseImageButtonImage = {};
-							SearchModalCloseImageButtonImage.textureId = m_whiteLeftArrowImageTexture.GetId();
-							SearchModalCloseImageButtonImage.size = m_gui.GetAvailableSpace();
-							SearchModalCloseImageButtonImage.tintColor = theme.iconColor;
+							// SEARCH MODAL CLOSE IMAGE BUTTON
+							Gui::Image searchModalCloseImageButtonImage = {};
+							searchModalCloseImageButtonImage.textureId = m_closableImageTexture.GetId();
+							searchModalCloseImageButtonImage.size = m_gui.GetAvailableSpace();
+							searchModalCloseImageButtonImage.tintColor = theme.iconColor;
+							searchModalCloseImageButtonImage.cornerRounding = 0.0f;
 
 							Gui::ImageButton searchModalCloseImageButton = {};
 							searchModalCloseImageButton.id = "searchModalCloseImageButton";
-							searchModalCloseImageButton.image = SearchModalCloseImageButtonImage;
+							searchModalCloseImageButton.image = searchModalCloseImageButtonImage;
 							searchModalCloseImageButton.tintColorHovered = theme.iconColorHovered;
 							searchModalCloseImageButton.OnClick = [this]() {
 								m_gui.CloseModal();
@@ -210,45 +248,51 @@ void ChatLayer::OnRender()
 							m_gui.DrawImageButton(searchModalCloseImageButton);
 						};
 
-						m_gui.DrawContainer(searchModalCloseImageButtonContainer);
-
+						// SEARCH MODAL TEXT INPUT
 						Gui::Placeholder searchModalTextInputPlaceholder = {};
 						searchModalTextInputPlaceholder.color = theme.placeholderTextColor;
 						searchModalTextInputPlaceholder.text = "Enter search here...";
 
+						Gui::Font searchModalTextInputFont = {};
+						searchModalTextInputFont.size = BODY_TEXT_STYLE.fontSize;
+						searchModalTextInputFont.weight = BODY_TEXT_STYLE.fontWeight;
+
 						Gui::TextInput searchModalTextInput = {};
 						searchModalTextInput.id = "searchModalTextInput";
-						searchModalTextInput.padding = Vector2(15.0f, 15.0f);
-						searchModalTextInput.cornerRounding = 10.f;
-						searchModalTextInput.bgColor = Rgba::TRANSPARENT;
+						searchModalTextInput.padding = Vector2(15.0f, 14.0f);
+						searchModalTextInput.cornerRounding = 8.0f;
+						searchModalTextInput.bgColor = theme.inputBackgroundColor;
 						searchModalTextInput.textColor = theme.textColor;
-						searchModalTextInput.placeholder  = searchModalTextInputPlaceholder;
+						searchModalTextInput.border = outlineBorder;
+						searchModalTextInput.font = searchModalTextInputFont;
+						searchModalTextInput.placeholder = std::move(searchModalTextInputPlaceholder);
 
 						Gui::TextInputSingleline searchModalTextInputSingleline = {};
-						searchModalTextInputSingleline.textInput = searchModalTextInput;
-						searchModalTextInputSingleline.width = searchModalHeaderContainerAvailableSpace.x - searchModalHeaderContainerAvailableSpace.y;
+						searchModalTextInputSingleline.textInput = std::move(searchModalTextInput);
+						searchModalTextInputSingleline.width = searchModalHeaderContainerAvailableSpace.x - searchModalCloseImageButtonContainerSpacing - searchModalCloseImageButtonContainer.size.x;
 
-						m_gui.DisplayInline();
-						m_gui.SetPositionX(searchModalCloseImageButtonContainer.size.x);
 						m_gui.DrawTextInputSingleline(m_searchUsersValue, searchModalTextInputSingleline);
 
-						Gui::Divider bottomDivider = {};
-						bottomDivider.color = theme.dividerColor;
-
-						m_gui.SetPositionY(searchModalHeaderContainerAvailableSpace.y - bottomDivider.height);
-						m_gui.DrawDivider(bottomDivider);
-
+						m_gui.DisplayInline(searchModalCloseImageButtonContainerSpacing);
+						m_gui.AlignCenterY(searchModalCloseImageButtonContainer.size.y);
+						m_gui.DrawContainer(searchModalCloseImageButtonContainer);
 					};
 
+					// SEARCH MODAL BODY CONTAINER
 					Gui::Container searchModalBodyContainer = {};
 					searchModalBodyContainer.id = "searchModalBodyContainer";
-					searchModalBodyContainer.size = Vector2(searchModal.size.x , 0.0f);
-					searchModalBodyContainer.padding = Vector2(15.0f, 15.0f);
+					/**
+					 * NOTES:
+					 * 	- As tall as its users
+					 * 	- With no users ImGui keeps it at its last height (4px at least) but it is transparent, empty and clipped by the modal so nothing shows
+					 */
+					searchModalBodyContainer.size = Vector2(searchModalHeaderContainer.size.x, searchModalBodyContainerHeight);
+					// NOTE: The users touch each other (without it they inherit the modal's 12)
+					searchModalBodyContainer.itemSpacing = Vector2(Gui::UNSET, 0.0f);
 					searchModalBodyContainer.bgColor = Rgba::TRANSPARENT;
-					searchModalBodyContainer.cornerRounding = searchModal.cornerRounding;
-					searchModalBodyContainer.isAutoResizableY = true;
-					searchModalBodyContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
-						if (m_searchUsersValue.empty())
+					searchModalBodyContainer.DrawContent = [this, &theme, &userContainerHeight, hasSearchedUsers, currentUser](const Gui::Container::State&) {
+						// NOTE: The same check as the modal's height so both agree when the input changes the search during this frame
+						if (!hasSearchedUsers)
 						{
 							return;
 						}
@@ -262,38 +306,62 @@ void ChatLayer::OnRender()
 
 							// USER CONTAINER
 							Gui::Container userContainer = {};
-							userContainer.id = user.id;
-							userContainer.size = Vector2(searchModalBodyContainerAvailableSpace.x, 40.0f);
-							userContainer.cornerRounding = 10.f;
+							userContainer.id = "userContainer" + user.id;
+							userContainer.size = Vector2(searchModalBodyContainerAvailableSpace.x, userContainerHeight);
+							userContainer.padding = Vector2(10.0f, 10.0f);
+							userContainer.cornerRounding = 8.0f;
 							userContainer.bgColor = Rgba::TRANSPARENT;
 							userContainer.bgColorHovered = theme.surfaceColorHovered;
-							userContainer.isAutoResizableY = true;
 							userContainer.OnClick = [this, &user]() {
 								HandleSearchedUserButtonClicked(user.id);
 
 								m_gui.CloseModal();
 								m_searchUsersValue = "";
 							};
-							userContainer.DrawContent = [this, &user, &theme](const Gui::Container::State&) {
-								const Vector2 userContainerAvailableSpace = m_gui.GetAvailableSpace();
+							userContainer.DrawContent = [this, &user, &theme, currentUser](const Gui::Container::State&) {
+								// USER AVATAR CONTAINER
+								Gui::Container userAvatarContainer = {};
+								userAvatarContainer.id = "userAvatarContainer" + user.id;
+								// NOTE: Same height as the row's content so it needs no vertical centering
+								userAvatarContainer.size = Vector2(38.0f, 38.0f);
+								userAvatarContainer.bgColor = Rgba::TRANSPARENT;
+								// NOTE: ImGui only counts a click on the row when the mouse is not over a container inside it so the avatar opens the conversation too
+								userAvatarContainer.OnClick = [this, &user]() {
+									HandleSearchedUserButtonClicked(user.id);
 
-								// USER IMAGE
-								Gui::Image userImage = {};
-								userImage.textureId = m_blankImageTexture.GetId();
-								userImage.size = Vector2(userContainerAvailableSpace.y, userContainerAvailableSpace.y);
-								userImage.cornerRounding = 10.0f;
+									m_gui.CloseModal();
+									m_searchUsersValue = "";
+								};
+								userAvatarContainer.DrawContent = [this, &user, &theme, currentUser](const Gui::Container::State&) {
+									const Vector2 userAvatarContainerAvailableSpace = m_gui.GetAvailableSpace();
+									// NOTE: Read before drawing anything because the circle and the presence dot need the avatar's top left corner
+									const Vector2 userAvatarContainerPosition = m_gui.GetPosition();
 
-								m_gui.DrawImage(userImage);
+									// USER AVATAR CIRCLE
+									Gui::Circle userAvatarCircle = {};
+									userAvatarCircle.position = userAvatarContainerPosition;
+									userAvatarCircle.diameter = userAvatarContainerAvailableSpace.x;
+									userAvatarCircle.color = theme.avatarColor;
+
+									m_gui.DrawCircle(userAvatarCircle);
+
+									// USER AVATAR INITIALS
+									DrawAvatarInitials(user, SMALL_AVATAR_INITIALS_TEXT_STYLE, theme);
+
+									// USER PRESENCE DOT
+									// NOTE: Drawn inside the avatar because ImGui draws a container on top of everything its parent draws
+									DrawPresenceDot(user.id, userAvatarContainerPosition, userAvatarContainerAvailableSpace, *currentUser, theme);
+								};
+
+								m_gui.DrawContainer(userAvatarContainer);
 
 								// USER TEXT
 								Gui::Text userText = {};
-								userText.value = user.firstName + " " + user.lastName;
+								userText.value = GetUserDisplayName(user, *currentUser);
 								userText.color = theme.textColor;
 
-								m_gui.DisplayInline();
-								m_gui.SetPositionX(userImage.size.x * 1.3f);
-								Vector2 textSize = m_gui.GetTextSize(userText.value);
-								m_gui.AlignCenterY(textSize.y);
+								m_gui.DisplayInline(12.0f);
+								m_gui.AlignCenterY(m_gui.GetTextSize(userText).y);
 								m_gui.DrawText(userText);
 							};
 
@@ -301,395 +369,439 @@ void ChatLayer::OnRender()
 						}
 					};
 
-					searchModal.headerContainer = searchModalHeaderContainer;
-					searchModal.bodyContainer = searchModalBodyContainer;
+					searchModal.headerContainer = std::move(searchModalHeaderContainer);
+					searchModal.bodyContainer = std::move(searchModalBodyContainer);
 
 					m_gui.DrawModal(searchModal);
 
 					// SEARCH TEXT INPUT
 					Gui::Placeholder searchTextInputPlaceholder = {};
 					searchTextInputPlaceholder.color = theme.placeholderTextColor;
-					if (!m_gui.AreAnyModalsOpen())
-					{
-						searchTextInputPlaceholder.text = "Enter search here...";
-					}
+					searchTextInputPlaceholder.text = "Search users";
+
+					Gui::Font searchTextInputFont = {};
+					searchTextInputFont.size = SEARCH_INPUT_TEXT_STYLE.fontSize;
+					searchTextInputFont.weight = SEARCH_INPUT_TEXT_STYLE.fontWeight;
 
 					Gui::TextInput searchTextInput = {};
 					searchTextInput.id = "searchTextInput";
-					searchTextInput.padding = Vector2(15.0f, 15.0f);
-					searchTextInput.cornerRounding = 10.f;
+					searchTextInput.padding = Vector2(15.0f, 10.0f);
+					searchTextInput.cornerRounding = 8.0f;
 					searchTextInput.bgColor = theme.inputBackgroundColor;
 					searchTextInput.textColor = theme.textColor;
 					searchTextInput.border = outlineBorder;
-					searchTextInput.placeholder = searchTextInputPlaceholder;
+					searchTextInput.font = searchTextInputFont;
+					searchTextInput.placeholder = std::move(searchTextInputPlaceholder);
 					searchTextInput.OnClick = [this, &searchModal]() {
+						// NOTE: The settings menu would be drawn over the modal
+						m_isSettingsDropDownMenuOpen = false;
 						m_gui.OpenModal(searchModal.id);
 					};
 
 					Gui::TextInputSingleline searchTextInputSingleline = {};
-					searchTextInputSingleline.textInput = searchTextInput;
-					searchTextInputSingleline.width = searchTextInputContainerAvailableSpace.x * 0.80f;
+					searchTextInputSingleline.textInput = std::move(searchTextInput);
+					searchTextInputSingleline.width = searchTextInputContainerAvailableSpace.x;
 
-					// NOTE: searchTextInputSingleline is only a trigger to show searchModal
+					/**
+					 * NOTES:
+					 * 	- searchTextInputSingleline is only a trigger to show searchModal
+					 * 	- Its height is its font size plus its 10px padding above and below
+					 */
 					std::string emptyValue = "";
-					float searchTextInputSinglelineHeight = m_gui.GetTextInputSinglelineHeight();
-					m_gui.AlignCenter(Vector2(searchTextInputSingleline.width, searchTextInputSinglelineHeight));
+					m_gui.AlignCenterY(SEARCH_INPUT_TEXT_STYLE.fontSize + 10.0f * 2.0f);
 					m_gui.DrawTextInputSingleline(emptyValue, searchTextInputSingleline);
 				};
 
+				// NOTE: The brand left the cursor under it so the search goes back to the top before being centered
+				m_gui.SetPositionY(0.0f);
+				m_gui.AlignCenterX(searchTextInputContainer.size.x);
 				m_gui.DrawContainer(searchTextInputContainer);
 
 				// SETTINGS CONTAINER
 				Gui::Container settingsContainer = {};
 				settingsContainer.id = "settingsContainer";
-				settingsContainer.size = Vector2(navbarAvailableSpace.x * 0.50f, navbarAvailableSpace.y);
-				settingsContainer.cornerRounding = 10.0f;
+				settingsContainer.size = Vector2(42.0f, navbarAvailableSpace.y);
 				settingsContainer.bgColor = Rgba::TRANSPARENT;
-				settingsContainer.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
+				settingsContainer.DrawContent = [this, &theme, &outlineBorder, currentUser](const Gui::Container::State&) {
 					const Vector2 settingsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
-					// CURRENT USER IMAGE CONTAINER
-					Gui::Container currentUserImageContainer = {};
-					currentUserImageContainer.id = "currentUserImageContainer";
-					currentUserImageContainer.size = Vector2(settingsContainerAvailableSpace.y, settingsContainerAvailableSpace.y);
-					currentUserImageContainer.cornerRounding = 10.f;
-					currentUserImageContainer.padding = Vector2(10.0f, 10.0f);
-					currentUserImageContainer.bgColor = Rgba::TRANSPARENT;
-					currentUserImageContainer.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
-						// CURRENT USER IMAGE BUTTON
-						Gui::Image currentUserImage = {};
-						currentUserImage.textureId = m_blankImageTexture.GetId();
-						currentUserImage.size = m_gui.GetAvailableSpace();
-						currentUserImage.cornerRounding = 10.0f;
+					// CURRENT USER AVATAR CONTAINER
+					Gui::Container currentUserAvatarContainer = {};
+					currentUserAvatarContainer.id = "currentUserAvatarContainer";
+					currentUserAvatarContainer.size = Vector2(settingsContainerAvailableSpace.x, settingsContainerAvailableSpace.x);
+					currentUserAvatarContainer.bgColor = Rgba::TRANSPARENT;
+					currentUserAvatarContainer.OnClick = [this]() {
+						m_isSettingsDropDownMenuOpen = !m_isSettingsDropDownMenuOpen;
+					};
+					currentUserAvatarContainer.DrawContent = [this, &theme, currentUser](const Gui::Container::State&) {
+						const Vector2 currentUserAvatarContainerAvailableSpace = m_gui.GetAvailableSpace();
+						// NOTE: Read before drawing anything because the circle and presence dot need the avatar's top left corner
+						const Vector2 currentUserAvatarContainerPosition = m_gui.GetPosition();
 
-						Gui::Border currentUserImageBorderHovered = {};
-						currentUserImageBorderHovered.color = theme.iconColorHovered;
-						currentUserImageBorderHovered.height = RING_BORDER_STYLE.height;
+						// CURRENT USER AVATAR CIRCLE
+						Gui::Border currentUserAvatarCircleBorder = {};
+						currentUserAvatarCircleBorder.color = theme.iconColorHovered;
+						currentUserAvatarCircleBorder.height = RING_BORDER_STYLE.height;
 
-						Gui::ImageButton currentUserImageButton = {};
-						currentUserImageButton.id = "currentUserImageButton";
-						currentUserImageButton.image = currentUserImage;
-						currentUserImageButton.borderHovered = currentUserImageBorderHovered;
-						currentUserImageButton.OnClick = [this]() {
-							m_isSettingsDropDownMenuOpen = !m_isSettingsDropDownMenuOpen;
-						};
+						Gui::Circle currentUserAvatarCircle = {};
+						currentUserAvatarCircle.position = currentUserAvatarContainerPosition;
+						currentUserAvatarCircle.diameter = currentUserAvatarContainerAvailableSpace.x;
+						currentUserAvatarCircle.border = currentUserAvatarCircleBorder;
+						currentUserAvatarCircle.color = theme.avatarColor;
 
-						// NOTE: Read before drwaing the image because the presence dot needs its top left corner
-						const Vector2 currentUserImageButtonPosition = m_gui.GetPosition();
+						m_gui.DrawCircle(currentUserAvatarCircle);
 
-						m_gui.DrawImageButton(currentUserImageButton);
+						// CURRENT USER AVATAR INITIALS
+						DrawAvatarInitials(*currentUser, AVATAR_INITIALS_TEXT_STYLE, theme);
 
 						// CURRENT USER PRESENCE DOT
-						DrawPresenceDot(m_authApi.GetCurrentUser()->id, currentUserImageButtonPosition, currentUserImage.size, theme);
-
-						// Closes setting drop down menu if a modal is open
-						if (m_gui.AreAnyModalsOpen())
-						{
-							m_isSettingsDropDownMenuOpen = false;
-						}
-
-						if (!m_isSettingsDropDownMenuOpen)
-						{
-							return;
-						}
-
-						// SETTINGS DROP DOWN MENU
-						Gui::DropDownMenu::Item profileDropDownMenuItem = {};
-						profileDropDownMenuItem.text = "Profile";
-						profileDropDownMenuItem.textColor = theme.textColor;
-						profileDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
-						profileDropDownMenuItem.OnClick = [this]() {
-							m_logger.Info("Profile clicked!");
-						};
-
-						Gui::DropDownMenu::Item preferencesDropDownMenuItem = {};
-						preferencesDropDownMenuItem.text = "Preferences";
-						preferencesDropDownMenuItem.textColor = theme.textColor;
-						preferencesDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
-						preferencesDropDownMenuItem.OnClick = [this]() {
-							m_logger.Info("Preferences clicked!");
-						};
-
-						Gui::DropDownMenu::Item darkThemeDropDownMenuItem = {};
-						darkThemeDropDownMenuItem.text = "Dark Theme";
-						darkThemeDropDownMenuItem.textColor = theme.textColor;
-						darkThemeDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
-						darkThemeDropDownMenuItem.OnClick = [this]() {
-							m_themeSwitcher.SetTheme(ThemeName::DARK);
-						};
-
-						Gui::DropDownMenu::Item lightThemeDropDownMenuItem = {};
-						lightThemeDropDownMenuItem.text = "Light Theme";
-						lightThemeDropDownMenuItem.textColor = theme.textColor;
-						lightThemeDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
-						lightThemeDropDownMenuItem.OnClick = [this]() {
-							m_themeSwitcher.SetTheme(ThemeName::LIGHT);
-						};
-
-						Gui::DropDownMenu::Item neonThemeDropDownMenuItem = {};
-						neonThemeDropDownMenuItem.text = "Neon Theme";
-						neonThemeDropDownMenuItem.textColor = theme.textColor;
-						neonThemeDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
-						neonThemeDropDownMenuItem.OnClick = [this]() {
-							m_themeSwitcher.SetTheme(ThemeName::NEON);
-						};
-
-						Gui::DropDownMenu::Item logoutDropDownMenuItem = {};
-						logoutDropDownMenuItem.text = "Logout";
-						logoutDropDownMenuItem.textColor = theme.textColor;
-						logoutDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
-						logoutDropDownMenuItem.OnClick = [this]() {
-							HandleLogoutButtonClicked();
-						};
-
-						std::vector<Gui::DropDownMenu::Item> dropDownMenuItems = {
-							profileDropDownMenuItem,
-							preferencesDropDownMenuItem,
-							darkThemeDropDownMenuItem,
-							lightThemeDropDownMenuItem,
-							neonThemeDropDownMenuItem,
-							logoutDropDownMenuItem
-						};
-
-						// Calculates drop down menu size
-						Vector2 dropDownMenuSize = Vector2(0.0f, 0.0f);
-						for (Gui::DropDownMenu::Item& dropDownMenuItem : dropDownMenuItems)
-						{
-							Vector2 textSize = m_gui.GetTextSize(dropDownMenuItem.text);
-
-							dropDownMenuSize.y += textSize.y;
-							dropDownMenuSize.x = std::max(dropDownMenuSize.x, textSize.x);
-						}
-
-						Gui::DropDownMenu settingsDropDownMenu = {};
-						settingsDropDownMenu.border = outlineBorder;
-						settingsDropDownMenu.size = dropDownMenuSize;
-						settingsDropDownMenu.originOffset = Vector2(-80.0f, 10.0f);
-						settingsDropDownMenu.outerPadding = Vector2(15.0f, 15.0f);
-						settingsDropDownMenu.bgColor = theme.windowBackgroundColor;
-						settingsDropDownMenu.cornerRounding = 10.0f;
-						settingsDropDownMenu.itemPadding = Vector2(0.0f, 5.0f);
-						settingsDropDownMenu.items = dropDownMenuItems;
-
-						m_gui.DrawDropDownMenu(settingsDropDownMenu);
-
+						// NOTE: Drawn inside the avatar because ImGui draws a container on top of everything its parent draws
+						DrawPresenceDot(currentUser->id, currentUserAvatarContainerPosition, currentUserAvatarContainerAvailableSpace, *currentUser, theme);
 					};
 
-					m_gui.SetPositionX(settingsContainerAvailableSpace.x - currentUserImageContainer.size.x);
-					m_gui.DrawContainer(currentUserImageContainer);
+					m_gui.AlignCenterY(currentUserAvatarContainer.size.y);
+					m_gui.DrawContainer(currentUserAvatarContainer);
+
+					if (!m_isSettingsDropDownMenuOpen)
+					{
+						return;
+					}
+
+					// SETTINGS DROP DOWN MENU
+					Gui::DropDownMenu::Item profileDropDownMenuItem = {};
+					profileDropDownMenuItem.text = "Profile";
+					profileDropDownMenuItem.textColor = theme.textColor;
+					profileDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
+					profileDropDownMenuItem.OnClick = [this]() {
+						m_logger.Info("Profile clicked!");
+					};
+
+					Gui::DropDownMenu::Item preferencesDropDownMenuItem = {};
+					preferencesDropDownMenuItem.text = "Preferences";
+					preferencesDropDownMenuItem.textColor = theme.textColor;
+					preferencesDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
+					preferencesDropDownMenuItem.OnClick = [this]() {
+						m_logger.Info("Preferences clicked!");
+					};
+
+					Gui::DropDownMenu::Item darkThemeDropDownMenuItem = {};
+					darkThemeDropDownMenuItem.text = "Dark Theme";
+					darkThemeDropDownMenuItem.textColor = theme.textColor;
+					darkThemeDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
+					darkThemeDropDownMenuItem.OnClick = [this]() {
+						m_themeSwitcher.SetTheme(ThemeName::DARK);
+					};
+
+					Gui::DropDownMenu::Item lightThemeDropDownMenuItem = {};
+					lightThemeDropDownMenuItem.text = "Light Theme";
+					lightThemeDropDownMenuItem.textColor = theme.textColor;
+					lightThemeDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
+					lightThemeDropDownMenuItem.OnClick = [this]() {
+						m_themeSwitcher.SetTheme(ThemeName::LIGHT);
+					};
+
+					Gui::DropDownMenu::Item neonThemeDropDownMenuItem = {};
+					neonThemeDropDownMenuItem.text = "Neon Theme";
+					neonThemeDropDownMenuItem.textColor = theme.textColor;
+					neonThemeDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
+					neonThemeDropDownMenuItem.OnClick = [this]() {
+						m_themeSwitcher.SetTheme(ThemeName::NEON);
+					};
+
+					Gui::DropDownMenu::Item logoutDropDownMenuItem = {};
+					logoutDropDownMenuItem.text = "Logout";
+					logoutDropDownMenuItem.textColor = theme.textColor;
+					logoutDropDownMenuItem.bgColorHovered = theme.surfaceColorHovered;
+					logoutDropDownMenuItem.OnClick = [this]() {
+						HandleLogoutButtonClicked();
+					};
+
+					std::vector<Gui::DropDownMenu::Item> dropDownMenuItems = {
+						profileDropDownMenuItem,
+						preferencesDropDownMenuItem,
+						darkThemeDropDownMenuItem,
+						lightThemeDropDownMenuItem,
+						neonThemeDropDownMenuItem,
+						logoutDropDownMenuItem
+					};
+
+					// NOTE: The menu's height is the sum of its item text heights
+					float dropDownMenuItemTextHeight = 0.0f;
+					for (const Gui::DropDownMenu::Item& dropDownMenuItem : dropDownMenuItems)
+					{
+						dropDownMenuItemTextHeight += m_gui.GetTextSize(dropDownMenuItem.text).y;
+					}
+
+					Gui::DropDownMenu settingsDropDownMenu = {};
+					settingsDropDownMenu.border = outlineBorder;
+					settingsDropDownMenu.outerPadding = Vector2(8.0f, 8.0f);
+					settingsDropDownMenu.itemPadding = Vector2(12.0f, 10.0f);
+					// NOTE: The design's 238 wide menu minus the item padding and the outer padding on both sides
+					settingsDropDownMenu.size = Vector2(238.0f - (settingsDropDownMenu.itemPadding.x * 2.0f) - (settingsDropDownMenu.outerPadding.x * 2.0f), dropDownMenuItemTextHeight);
+					/**
+					 * NOTES:
+					 * 	- Counted from the avatar's top left corner
+					 * 	- The menu's right edge lines up with the avatar's right edge
+					 * 	- Its top sits 8 under the navbar which ends half the leftover space below the avatar
+					 */
+					settingsDropDownMenu.originOffset = Vector2(currentUserAvatarContainer.size.x - 238.0f, ((settingsContainerAvailableSpace.y - currentUserAvatarContainer.size.y) * 0.5f) + 8.0f);
+					settingsDropDownMenu.bgColor = theme.windowBackgroundColor;
+					settingsDropDownMenu.cornerRounding = 10.0f;
+					settingsDropDownMenu.itemCornerRounding = 6.0f;
+					settingsDropDownMenu.items = std::move(dropDownMenuItems);
+
+					m_gui.DrawDropDownMenu(settingsDropDownMenu);
 				};
 
 				m_gui.DisplayInline();
-				m_gui.SetPositionX(searchTextInputContainer.size.x);
+				m_gui.SetPositionX(navbarAvailableSpace.x - settingsContainer.size.x);
 				m_gui.DrawContainer(settingsContainer);
 			};
 
 			m_gui.DrawContainer(navbar);
+
+			// NAVBAR CONTAINER BOTTOM DIVIDER
+			Gui::Divider navbarContainerBottomDivider = {};
+			navbarContainerBottomDivider.color = theme.dividerColor;
+
+			// NOTE: x set to 0 so the line also covers the left padding
+			m_gui.SetPosition(Vector2(0.0f, navbarContainerAvailableSpace.y - navbarContainerBottomDivider.height));
+			m_gui.DrawDivider(navbarContainerBottomDivider);
 		};
 
 		m_gui.DrawContainer(navbarContainer);
 
+		// NOTE: DrawContainer() leaves the cursor 4px lower because of ImGui's default item spacing so the sidebar is placed right under the navbar by hand
+		m_gui.SetPositionY(navbarContainer.size.y);
+
 		// CHATS CONTAINER
 		Gui::Container chatsContainer = {};
 		chatsContainer.id = "chatsContainer";
-		chatsContainer.size = Vector2(mainWindowAvailableSpace.x * 0.25f, mainWindowAvailableSpace.y - navbarContainer.size.y);
-		chatsContainer.padding = Vector2(15.0f, 15.0f);
-		chatsContainer.bgColor = Rgba::TRANSPARENT;
-		chatsContainer.DrawContent = [this, &theme, &outlineBorder, &scrollbar](const Gui::Container::State&) {
+		// NOTE: Asked once the cursor is under the navbar so the available space already leaves the navbar out
+		chatsContainer.size = Vector2(375.0f, m_gui.GetAvailableSpace().y);
+		chatsContainer.padding = Vector2(10.0f, 12.0f);
+		chatsContainer.bgColor = theme.surfaceColor;
+		chatsContainer.DrawContent = [this, &theme, &scrollbar, currentUser](const Gui::Container::State&) {
 			const Vector2 chatsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 			// CONVERSATIONS CONTAINER
 			Gui::Container conversationsContainer = {};
 			conversationsContainer.id = "conversationsContainer";
-			conversationsContainer.size = Vector2(chatsContainerAvailableSpace);
-			conversationsContainer.cornerRounding = 10.f;
-			conversationsContainer.bgColor = theme.surfaceColor;
-			conversationsContainer.border = outlineBorder;
+			conversationsContainer.size = chatsContainerAvailableSpace;
+			// NOTE: Gap between the conversation rows
+			conversationsContainer.itemSpacing = Vector2(Gui::UNSET, 2.0f);
+			conversationsContainer.bgColor = Rgba::TRANSPARENT;
 			conversationsContainer.scrollbar = scrollbar;
-			conversationsContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
-				// CONVERSATIONS NODE
-				Gui::Node conversationsNode = {};
-				conversationsNode.name = "Conversations";
-				conversationsNode.textColor = theme.mutedTextColor;
-				conversationsNode.bgColorHovered = theme.surfaceColorHovered;
-				conversationsNode.DrawContent = [this, &theme]() {
-					const Vector2 conversationsNodeAvailableSpace = m_gui.GetAvailableSpace();
+			conversationsContainer.DrawContent = [this, &theme, currentUser](const Gui::Container::State&) {
+				const Vector2 conversationsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
-					for (std::size_t index = 0; index < m_conversations.size(); index++)
+				// DIRECT MESSAGES LABEL CONTAINER
+				Gui::Container directMessagesLabelContainer = {};
+				directMessagesLabelContainer.id = "directMessagesLabelContainer";
+				/**
+				 * NOTES:
+				 * 	- ImGui applies the padding above and below so the height is padding + text + padding
+				 * 	- 9 above and below the text that is as tall as its font size
+				 */
+				directMessagesLabelContainer.size = Vector2(conversationsContainerAvailableSpace.x, 9.0f + SECTION_LABEL_TEXT_STYLE.fontSize + 9.0f);
+				directMessagesLabelContainer.padding = Vector2(12.0f, 9.0f);
+				directMessagesLabelContainer.bgColor = Rgba::TRANSPARENT;
+				directMessagesLabelContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
+					// DIRECT MESSAGES LABEL TEXT
+					Gui::Font directMessagesLabelTextFont = {};
+					directMessagesLabelTextFont.size = SECTION_LABEL_TEXT_STYLE.fontSize;
+					directMessagesLabelTextFont.weight = SECTION_LABEL_TEXT_STYLE.fontWeight;
+
+					Gui::Text directMessagesLabelText = {};
+					directMessagesLabelText.color = theme.mutedTextColor;
+					directMessagesLabelText.font = directMessagesLabelTextFont;
+					directMessagesLabelText.value = "DIRECT MESSAGES";
+
+					m_gui.DrawText(directMessagesLabelText);
+				};
+
+				m_gui.DrawContainer(directMessagesLabelContainer);
+
+				for (const ConversationView& conversation : m_conversations)
+				{
+					const bool isSelected = conversation.id == m_selectedConversationId;
+
+					// CONVERSATION CONTAINER
+					Gui::Container conversationContainer = {};
+
+					conversationContainer.id = "conversationContainer" + conversation.id;
+					conversationContainer.size = Vector2(conversationsContainerAvailableSpace.x, 58.0f);
+					conversationContainer.padding = Vector2(12.0f, 10.0f);
+					conversationContainer.cornerRounding = 8.0f;
+					conversationContainer.bgColor = Rgba::TRANSPARENT;
+
+					if (isSelected)
 					{
-						const ConversationView conversation = m_conversations[index];
-						const bool isSelected = conversation.id == m_selectedConversationId;
+						conversationContainer.bgColor = theme.surfaceColorSelected;
+					}
 
-						// CONVERSATION CONTAINER
-						Gui::Container conversationContainer = {};
+					conversationContainer.bgColorHovered = theme.surfaceColorHovered;
+					conversationContainer.OnClick = [this, &conversation]() {
+						SelectConversation(conversation.id);
+					};
+					conversationContainer.DrawContent = [this, &conversation, isSelected, &theme, currentUser](const Gui::Container::State& state) {
+						const Vector2 conversationContainerAvailableSpace = m_gui.GetAvailableSpace();
+						// NOTE: Read before drawing anything because the close button and the badge are placed from the row's top left corner
+						const Vector2 conversationContainerPosition = m_gui.GetPosition();
 
-						conversationContainer.id = "conversationContainer" + conversation.id;
-						conversationContainer.size = Vector2(conversationsNodeAvailableSpace.x, conversationsNodeAvailableSpace.y * 0.05f);
-						conversationContainer.cornerRounding = 10.f;
-						conversationContainer.bgColor = Rgba::TRANSPARENT;
+						const MessagesReadStateView* messagesReadState = m_messagesReadStates.Find(conversation.id);
+						const bool hasUnreadMessages = messagesReadState != nullptr && messagesReadState->unreadCount > 0;
+
+						const UserView* displayedConversationUser = GetDisplayedConversationUser(conversation, *currentUser);
+
+						// CONVERSATION AVATAR CONTAINER
+						Gui::Container conversationAvatarContainer = {};
+						conversationAvatarContainer.id = "conversationAvatarContainer" + conversation.id;
+						// NOTE: Same height as the row's content so it needs no vertical centering
+						conversationAvatarContainer.size = Vector2(38.0f, 38.0f);
+						conversationAvatarContainer.bgColor = Rgba::TRANSPARENT;
+						// NOTE: ImGui only counts a click on the row when the mouse is not over a container inside it so the avatar selects the conversation too
+						conversationAvatarContainer.OnClick = [this, &conversation]() {
+							SelectConversation(conversation.id);
+						};
+						conversationAvatarContainer.DrawContent = [this, &conversation, &theme, displayedConversationUser, currentUser](const Gui::Container::State&) {
+							const Vector2 conversationAvatarContainerAvailableSpace = m_gui.GetAvailableSpace();
+							// NOTE: Read before drawing anything because the circle and the presence dot need the avatar's top left corner
+							const Vector2 conversationAvatarContainerPosition = m_gui.GetPosition();
+
+							// CONVERSATION AVATAR CIRCLE
+							Gui::Circle conversationAvatarCircle = {};
+							conversationAvatarCircle.position = conversationAvatarContainerPosition;
+							conversationAvatarCircle.diameter = conversationAvatarContainerAvailableSpace.x;
+							conversationAvatarCircle.color = theme.avatarColor;
+
+							m_gui.DrawCircle(conversationAvatarCircle);
+
+							// CONVERSATION AVATAR INITIALS
+							DrawAvatarInitials(*displayedConversationUser, SMALL_AVATAR_INITIALS_TEXT_STYLE, theme);
+
+							if (conversation.users.size() > 2)
+							{
+								return;
+							}
+
+							// CONVERSATION PRESENCE DOT
+							DrawPresenceDot(displayedConversationUser->id, conversationAvatarContainerPosition, conversationAvatarContainerAvailableSpace, *currentUser, theme);
+						};
+
+						m_gui.DrawContainer(conversationAvatarContainer);
+
+						// CONVERSATION TEXT
+						Gui::Text conversationText = {};
+						conversationText.color = theme.mutedTextColor;
 
 						if (isSelected)
 						{
-							conversationContainer.bgColor = theme.surfaceColorSelected;
+							conversationText.color = theme.textColor;
 						}
 
-						conversationContainer.bgColorHovered = theme.surfaceColorHovered;
-						conversationContainer.isAutoResizableY = true;
-						conversationContainer.OnClick = [this, &conversation]() {
-							SelectConversation(conversation.id);
-						};
-						conversationContainer.DrawContent = [this, &conversation, index, isSelected, &theme](const Gui::Container::State& state) {
-							const Vector2 conversationContainerAvailableSpace = m_gui.GetAvailableSpace();
+						// NOTE: Unread messages change the conversation styles
+						if (hasUnreadMessages)
+						{
+							Gui::Font conversationTextFont = {};
+							conversationTextFont.size = UNREAD_CONVERSATION_NAME_TEXT_STYLE.fontSize;
+							conversationTextFont.weight = UNREAD_CONVERSATION_NAME_TEXT_STYLE.fontWeight;
 
-							const MessagesReadStateView* messagesReadState = m_messagesReadStates.Find(conversation.id);
-							const bool hasUnreadMessages = messagesReadState != nullptr && messagesReadState->unreadCount > 0;
+							conversationText.color = theme.textColor;
+							conversationText.font = conversationTextFont;
+						}
 
-							// CONVERSATION IMAGE
-							Gui::Image conversationImage = {};
-							conversationImage.textureId = m_blankImageTexture.GetId();
-							conversationImage.size = Vector2(conversationContainerAvailableSpace.y, conversationContainerAvailableSpace.y);
-							conversationImage.cornerRounding = 10.0f;
+						conversationText.value = GetUserDisplayName(*displayedConversationUser, *currentUser);
 
-							// NOTE: Read before drwaing the image because the presence dot needs its top left corner
-							const Vector2 conversationImageButtonPosition = m_gui.GetPosition();
+						m_gui.DisplayInline(12.0f);
+						m_gui.AlignCenterY(m_gui.GetTextSize(conversationText).y);
+						m_gui.DrawText(conversationText);
 
-							m_gui.DrawImage(conversationImage);
+						if (state.isHovered)
+						{
+							// CLOSE CONVERSATION IMAGE BUTTON CONTAINER
+							Gui::Container closeConversationImageButtonContainer = {};
+							closeConversationImageButtonContainer.id = "closeConversationImageButtonContainer" + conversation.id;
+							// NOTE: The design's 16px close glyph scaled like the rest of the chat
+							closeConversationImageButtonContainer.size = Vector2(20.0f, 20.0f);
+							closeConversationImageButtonContainer.bgColor = Rgba::TRANSPARENT;
+							closeConversationImageButtonContainer.DrawContent = [this, &conversation, &theme](const Gui::Container::State&) {
+								// CLOSE CONVERSATION IMAGE BUTTON
+								Gui::Image closeConversationImageButtonImage = {};
+								closeConversationImageButtonImage.textureId = m_closableImageTexture.GetId();
+								closeConversationImageButtonImage.size = m_gui.GetAvailableSpace();
+								closeConversationImageButtonImage.tintColor = theme.iconColor;
+								closeConversationImageButtonImage.cornerRounding = 0.0f;
 
-							// CONVERSATION TEXT
-							Gui::Text conversationText = {};
-							conversationText.color = theme.mutedTextColor;
-
-							if (isSelected)
-							{
-								conversationText.color = theme.textColor;
-							}
-
-							// Changes styles when there are unread messages
-							if (hasUnreadMessages)
-							{
-								Gui::Font conversationTextFont = {};
-								conversationTextFont.size = UNREAD_CONVERSATION_NAME_TEXT_STYLE.fontSize;
-								conversationTextFont.weight = UNREAD_CONVERSATION_NAME_TEXT_STYLE.fontWeight;
-
-								conversationText.color = theme.textColor;
-								conversationText.font = conversationTextFont;
-							}
-
-							/**
-							 * NOTES:
-							 * 	- Selects first user that is not the current user
-							 * 	- Starts with the current user so a conversation with oneself fallsback to it
-							 */
-							const UserView* displayedConversationUser = m_authApi.GetCurrentUser();
-							for (const ConversationUserView& conversationUser : conversation.users)
-							{
-								if (conversationUser.user.id != displayedConversationUser->id)
-								{
-									displayedConversationUser = &conversationUser.user;
-									break;
-								}
-							}
-
-							conversationText.value = displayedConversationUser->firstName;
-
-							const bool isSelfConversation = displayedConversationUser == m_authApi.GetCurrentUser();
-							if (isSelfConversation)
-							{
-								conversationText.value += " (you)";
-							}
-
-							if (conversation.users.size() <= 2)
-							{
-								// CONVERSATION PRESENCE DOT
-								DrawPresenceDot(displayedConversationUser->id, conversationImageButtonPosition, conversationImage.size, theme);
-							}
-
-							m_gui.SetPositionX(conversationImage.size.x + 10.0f);
-							m_gui.DrawText(conversationText);
-
-							if (state.isHovered)
-							{
-								// CLOSE CONVERSATION IMAGE BUTTON CONTAINER
-								Gui::Container closeConversationImageButtonContainer = {};
-								closeConversationImageButtonContainer.id = "closeConversationImageButtonContainer" + conversation.id;
-								closeConversationImageButtonContainer.size = conversationImage.size;
-								closeConversationImageButtonContainer.padding = Vector2(5.0f, 5.0f);
-								closeConversationImageButtonContainer.bgColor = Rgba::TRANSPARENT;
-								closeConversationImageButtonContainer.DrawContent = [this, &conversation, index, &theme](const Gui::Container::State&) {
-									// CLOSE CONVERSATION IMAGE BUTTON
-									Gui::Image closeConversationImageButtonImage = {};
-									closeConversationImageButtonImage.textureId = m_closableImageTexture.GetId();
-									closeConversationImageButtonImage.size = m_gui.GetAvailableSpace();
-									closeConversationImageButtonImage.tintColor = theme.iconColor;
-									closeConversationImageButtonImage.cornerRounding = 0.0f;
-
-									Gui::ImageButton closeConversationImageButton = {};
-									closeConversationImageButton.id = "closeConversationImageButton" + conversation.id;
-									closeConversationImageButton.image = closeConversationImageButtonImage;
-									closeConversationImageButton.tintColorHovered = theme.iconColorHovered;
-									closeConversationImageButton.OnClick = [this, index]() {
-										const std::string id = m_conversations[index].id;
-										HandleCloseConversationButtonClicked(id);
-									};
-
-									m_gui.DrawImageButton(closeConversationImageButton);
+								Gui::ImageButton closeConversationImageButton = {};
+								closeConversationImageButton.id = "closeConversationImageButton" + conversation.id;
+								closeConversationImageButton.image = closeConversationImageButtonImage;
+								closeConversationImageButton.tintColorHovered = theme.iconColorHovered;
+								closeConversationImageButton.OnClick = [this, &conversation]() {
+									HandleCloseConversationButtonClicked(conversation.id);
 								};
 
-								m_gui.DisplayInline();
-								m_gui.SetPositionX(conversationContainerAvailableSpace.x - closeConversationImageButtonContainer.size.x);
-								m_gui.DrawContainer(closeConversationImageButtonContainer);
-
-								return;
-							}
-
-							if (!hasUnreadMessages)
-							{
-								return;
-							}
-
-							// CONVERSATION UNREAD MESSAGES BADGE
-							Gui::Container conversationUnreadMessagesBadge = {};
-							conversationUnreadMessagesBadge.id = "conversationUnreadMessagesBadge" + conversation.id;
-							conversationUnreadMessagesBadge.size = Vector2(std::floor(conversationContainerAvailableSpace.y * 0.75f), std::floor(conversationContainerAvailableSpace.y * 0.75f));
-							conversationUnreadMessagesBadge.bgColor = theme.unreadColor;
-							conversationUnreadMessagesBadge.cornerRounding = conversationUnreadMessagesBadge.size.y * 0.5f;
-							conversationUnreadMessagesBadge.DrawContent = [this, messagesReadState, &theme](const Gui::Container::State&) {
-								const Vector2 conversationUnreadMessagesBadgeAvailableSpace = m_gui.GetAvailableSpace();
-
-								// CONVERSATION UNREAD MESSAGES BADGE TEXT
-								Gui::Font conversationUnreadMessagesBadgeTextFont = {};
-								conversationUnreadMessagesBadgeTextFont.size = conversationUnreadMessagesBadgeAvailableSpace.y * 0.75f;
-								conversationUnreadMessagesBadgeTextFont.weight = UNREAD_BADGE_TEXT_STYLE.fontWeight;
-
-								Gui::Text conversationUnreadMessagesBadgeText = {};
-								conversationUnreadMessagesBadgeText.color = theme.unreadTextColor;
-								conversationUnreadMessagesBadgeText.font = conversationUnreadMessagesBadgeTextFont;
-								conversationUnreadMessagesBadgeText.value = std::to_string(messagesReadState->unreadCount);
-
-								const Vector2 conversationUnreadMessagesBadgeTextSize = m_gui.GetTextSize(conversationUnreadMessagesBadgeText);
-
-								m_gui.AlignCenter(conversationUnreadMessagesBadgeTextSize);
-								/**
-								 * NOTES:
-								 * 	- ImGui rounds the font's ascent up (ImCeil in imgui_draw.cpp) so text sits up to 1px low
-								 * 	- Lifted to look centered
-								 */
-								m_gui.SetPositionY(m_gui.GetPositionY() - 1.0f);
-								m_gui.DrawText(conversationUnreadMessagesBadgeText);
+								m_gui.DrawImageButton(closeConversationImageButton);
 							};
 
-							m_gui.DisplayInline();
-							m_gui.AlignCenterY(conversationUnreadMessagesBadge.size.y);
-							// NOTE: Leaves half a badge of margin on the right
-							m_gui.SetPositionX(conversationContainerAvailableSpace.x - (conversationUnreadMessagesBadge.size.x * 1.5f));
-							m_gui.DrawContainer(conversationUnreadMessagesBadge);
+							// NOTE: Placed from the row's top instead of DisplayInline() because DisplayInline() would line it up with the lowered name
+							m_gui.SetPosition(Vector2(conversationContainerPosition.x + conversationContainerAvailableSpace.x - closeConversationImageButtonContainer.size.x, conversationContainerPosition.y));
+							m_gui.AlignCenterY(closeConversationImageButtonContainer.size.y);
+							m_gui.DrawContainer(closeConversationImageButtonContainer);
+
+							return;
+						}
+
+						if (!hasUnreadMessages)
+						{
+							return;
+						}
+
+						// CONVERSATION UNREAD MESSAGES BADGE TEXT
+						// NOTE: Built before the badge because the badge's width comes from the text's width
+						Gui::Font conversationUnreadMessagesBadgeTextFont = {};
+						conversationUnreadMessagesBadgeTextFont.size = UNREAD_BADGE_TEXT_STYLE.fontSize;
+						conversationUnreadMessagesBadgeTextFont.weight = UNREAD_BADGE_TEXT_STYLE.fontWeight;
+
+						Gui::Text conversationUnreadMessagesBadgeText = {};
+						conversationUnreadMessagesBadgeText.color = theme.unreadTextColor;
+						conversationUnreadMessagesBadgeText.font = conversationUnreadMessagesBadgeTextFont;
+						conversationUnreadMessagesBadgeText.value = std::to_string(messagesReadState->unreadCount);
+
+						// CONVERSATION UNREAD MESSAGES BADGE
+						Gui::Container conversationUnreadMessagesBadge = {};
+						conversationUnreadMessagesBadge.id = "conversationUnreadMessagesBadge" + conversation.id;
+						/**
+						 * NOTES:
+						 * 	- 9 padding on each side of the text and 2 above and below it like the design
+						 * 	- The text width is rounded up because ImGui cuts a container down to the whole pixels
+						 */
+						conversationUnreadMessagesBadge.size = Vector2(std::ceil(m_gui.GetTextSize(conversationUnreadMessagesBadgeText).x) + 18.0f, UNREAD_BADGE_TEXT_STYLE.fontSize + 4.0f);
+						conversationUnreadMessagesBadge.padding = Vector2(9.0f, 2.0f);
+						conversationUnreadMessagesBadge.bgColor = theme.unreadColor;
+						conversationUnreadMessagesBadge.cornerRounding = conversationUnreadMessagesBadge.size.y * 0.5f;
+						// NOTE: ImGui only counts a click on the row when the mouse is not over a container inside it so the badge selects the conversation too
+						conversationUnreadMessagesBadge.OnClick = [this, &conversation]() {
+							SelectConversation(conversation.id);
+						};
+						conversationUnreadMessagesBadge.DrawContent = [this, &conversationUnreadMessagesBadgeText](const Gui::Container::State&) {
+							/**
+							 * NOTES:
+							 * 	- ImGui rounds the font's ascent up (ImCeil in imgui_draw.cpp) so text sits up to 1px low
+							 * 	- Lifted to look centered
+							 */
+							m_gui.SetPositionY(m_gui.GetPositionY() - 1.0f);
+							m_gui.DrawText(conversationUnreadMessagesBadgeText);
 						};
 
-						m_gui.DrawContainer(conversationContainer);
-					}
-				};
+						// NOTE: Placed from the row's top instead of DisplayInline() because DisplayInline() would line it up with the lowered name
+						m_gui.SetPosition(Vector2(conversationContainerPosition.x + conversationContainerAvailableSpace.x - conversationUnreadMessagesBadge.size.x, conversationContainerPosition.y));
+						m_gui.AlignCenterY(conversationUnreadMessagesBadge.size.y);
+						m_gui.DrawContainer(conversationUnreadMessagesBadge);
+					};
 
-				m_gui.DrawNode(conversationsNode);
+					m_gui.DrawContainer(conversationContainer);
+				}
 			};
 
 			m_gui.DrawContainer(conversationsContainer);
@@ -697,27 +809,149 @@ void ChatLayer::OnRender()
 
 		m_gui.DrawContainer(chatsContainer);
 
+		// CHATS CONTAINER RIGHT DIVIDER
+		Gui::Divider chatsContainerRightDivider = {};
+		chatsContainerRightDivider.color = theme.dividerColor;
+		chatsContainerRightDivider.length = chatsContainer.size.y;
+		chatsContainerRightDivider.orientation = Gui::Divider::Orientation::VERTICAL;
+
+		m_gui.SetPosition(Vector2(chatsContainer.size.x, navbarContainer.size.y));
+		m_gui.DrawDivider(chatsContainerRightDivider);
+
 		// SELECTED CONVERSATION CONTAINER
 		Gui::Container selectedConversationContainer = {};
 		selectedConversationContainer.id = "selectedConversationContainer";
-		selectedConversationContainer.size = Vector2(mainWindowAvailableSpace.x * 0.75f, mainWindowAvailableSpace.y * 0.70f);
-		selectedConversationContainer.padding = Vector2(15.0f, 15.0f);
+		// NOTE: Asked once the cursor is right of the sidebar so the available space already leaves the sidebar out
+		selectedConversationContainer.size = Vector2(m_gui.GetAvailableSpace().x - chatsContainerRightDivider.height, chatsContainer.size.y);
+		selectedConversationContainer.itemSpacing = Vector2(Gui::UNSET, 0.0f);
 		selectedConversationContainer.bgColor = Rgba::TRANSPARENT;
-		selectedConversationContainer.DrawContent = [this, &theme, &outlineBorder, &scrollbar](const Gui::Container::State&) {
+		selectedConversationContainer.DrawContent = [this, &theme, &outlineBorder, &scrollbar, currentUser](const Gui::Container::State&) {
 			const Vector2 selectedConversationContainerAvailableSpace = m_gui.GetAvailableSpace();
 
-			// MESSSAGES CONTAINER
+			// NOTE: Known before the messages are drawn so they leave room for the message text input container under them
+			const float messageTextInputContainerHeight = 86.0f;
+
+			// HEADER CONTAINER
+			Gui::Container headerContainer = {};
+			headerContainer.id = "headerContainer";
+			headerContainer.size = Vector2(selectedConversationContainerAvailableSpace.x, 70.0f);
+			// NOTE: 16 above and below leave exactly the avatar's 38 so the header is centered like a conversation row
+			headerContainer.padding = Vector2(25.0f, 16.0f);
+			headerContainer.bgColor = Rgba::TRANSPARENT;
+			headerContainer.DrawContent = [this, &theme, currentUser](const Gui::Container::State&) {
+				// NOTE: Read before drawing anything because the status is placed from the header's top left corner
+				const Vector2 headerContainerPosition = m_gui.GetPosition();
+
+				const ConversationView* selectedConversation = FindConversation(m_selectedConversationId);
+				if (selectedConversation == nullptr)
+				{
+					return;
+				}
+
+				const UserView* displayedConversationUser = GetDisplayedConversationUser(*selectedConversation, *currentUser);
+
+				// NOTE: Presence is only shown in conversations with one other user like the sidebar rows
+				const bool isPresenceShown = selectedConversation->users.size() <= 2;
+
+				// HEADER AVATAR CONTAINER
+				Gui::Container headerAvatarContainer = {};
+				headerAvatarContainer.id = "headerAvatarContainer";
+				headerAvatarContainer.size = Vector2(38.0f, 38.0f);
+				headerAvatarContainer.bgColor = Rgba::TRANSPARENT;
+				headerAvatarContainer.DrawContent = [this, &theme, displayedConversationUser, isPresenceShown, currentUser](const Gui::Container::State&) {
+					const Vector2 headerAvatarContainerAvailableSpace = m_gui.GetAvailableSpace();
+					// NOTE: Read before drawing anything because the circle and the presence dot need the avatar's top left corner
+					const Vector2 headerAvatarContainerPosition = m_gui.GetPosition();
+
+					// HEADER AVATAR CIRCLE
+					Gui::Circle headerAvatarCircle = {};
+					headerAvatarCircle.position = headerAvatarContainerPosition;
+					headerAvatarCircle.diameter = headerAvatarContainerAvailableSpace.x;
+					headerAvatarCircle.color = theme.avatarColor;
+
+					m_gui.DrawCircle(headerAvatarCircle);
+
+					// HEADER AVATAR INITIALS
+					DrawAvatarInitials(*displayedConversationUser, SMALL_AVATAR_INITIALS_TEXT_STYLE, theme);
+
+					if (!isPresenceShown)
+					{
+						return;
+					}
+
+					// HEADER PRESENCE DOT
+					DrawPresenceDot(displayedConversationUser->id, headerAvatarContainerPosition, headerAvatarContainerAvailableSpace, *currentUser, theme);
+				};
+
+				m_gui.DrawContainer(headerAvatarContainer);
+
+				// HEADER NAME TEXT
+				Gui::Font headerNameTextFont = {};
+				headerNameTextFont.size = HEADER_NAME_TEXT_STYLE.fontSize;
+				headerNameTextFont.weight = HEADER_NAME_TEXT_STYLE.fontWeight;
+
+				Gui::Text headerNameText = {};
+				headerNameText.color = theme.textColor;
+				headerNameText.font = headerNameTextFont;
+				headerNameText.value = GetUserFullName(*displayedConversationUser);
+
+				m_gui.DisplayInline(15.0f);
+				m_gui.AlignCenterY(m_gui.GetTextSize(headerNameText).y);
+				m_gui.DrawText(headerNameText);
+
+				if (!isPresenceShown)
+				{
+					return;
+				}
+
+				// HEADER STATUS TEXT
+				Gui::Font headerStatusTextFont = {};
+				headerStatusTextFont.size = HEADER_STATUS_TEXT_STYLE.fontSize;
+				headerStatusTextFont.weight = HEADER_STATUS_TEXT_STYLE.fontWeight;
+
+				Gui::Text headerStatusText = {};
+				headerStatusText.color = theme.mutedTextColor;
+				headerStatusText.font = headerStatusTextFont;
+				headerStatusText.value = "offline";
+
+				const PresenceViewStatus presenceStatus = FindPresenceStatusByUserId(displayedConversationUser->id, *currentUser);
+				if (presenceStatus == PresenceViewStatus::ONLINE)
+				{
+					headerStatusText.value = "online";
+				}
+
+				m_gui.DisplayInline(15.0f);
+				// NOTE: Back to the header's top before centering because DisplayInline() lines it up with the lowered name
+				m_gui.SetPositionY(headerContainerPosition.y);
+				m_gui.AlignCenterY(m_gui.GetTextSize(headerStatusText).y);
+				m_gui.DrawText(headerStatusText);
+			};
+
+			m_gui.DrawContainer(headerContainer);
+
+			// HEADER CONTAINER BOTTOM DIVIDER
+			Gui::Divider headerContainerBottomDivider = {};
+			headerContainerBottomDivider.color = theme.dividerColor;
+
+			m_gui.DrawDivider(headerContainerBottomDivider);
+
+			// NOTE: DrawDivider() does not move the cursor so the messages are placed right under the line by hand
+			m_gui.SetPositionY(headerContainer.size.y + headerContainerBottomDivider.height);
+
+			// MESSAGES CONTAINER
 			Gui::Container messagesContainer = {};
 			// NOTE: One id per conversation so ImGui keeps each conversation's scroll position
 			messagesContainer.id = "messagesContainer" + m_selectedConversationId;
-			messagesContainer.size = Vector2(selectedConversationContainerAvailableSpace);
-			messagesContainer.cornerRounding = 10.f;
-			messagesContainer.bgColor = theme.surfaceColor;
-			messagesContainer.border = outlineBorder;
+			// NOTE: Asked once the header is drawn so the available space already leaves the header out
+			messagesContainer.size = Vector2(selectedConversationContainerAvailableSpace.x, m_gui.GetAvailableSpace().y - messageTextInputContainerHeight);
+			messagesContainer.padding = Vector2(25.0f, 22.0f);
+			// NOTE: Gap between the messages (the "New messages" divider is one of them)
+			messagesContainer.itemSpacing = Vector2(Gui::UNSET, 20.0f);
+			messagesContainer.bgColor = Rgba::TRANSPARENT;
 			messagesContainer.scrollbar = scrollbar;
 			// NOTE: Correction measured on the previous frame (Gui::UNSET when none)
 			messagesContainer.scrollY = m_messagesScrollAnchor.ConsumeCorrectedScrollY();
-			messagesContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
+			messagesContainer.DrawContent = [this, &theme, currentUser](const Gui::Container::State&) {
 				const Vector2 messagesContainerAvailableSpace = m_gui.GetAvailableSpace();
 
 				// NOTE: Not drawing messages if no conversation is selected
@@ -736,7 +970,7 @@ void ChatLayer::OnRender()
 				 * 	  how far the new page pushed it down which is how much the scroll must move to keep it in place
 				 */
 				const float messagesTopY = m_gui.GetPositionY();
-				const std::string& currentUserId = m_authApi.GetCurrentUser()->id;
+				const std::string& currentUserId = currentUser->id;
 				for (const MessageView& message : messageHistory->messages)
 				{
 					const bool isFirstUnread = m_messagesFirstUnreadMatcher.Match(message, currentUserId);
@@ -745,41 +979,53 @@ void ChatLayer::OnRender()
 						// MESSAGE UNREAD DIVIDER CONTAINER
 						Gui::Container messageUnreadDividerContainer = {};
 						messageUnreadDividerContainer.id = "messageUnreadDividerContainer";
-						messageUnreadDividerContainer.size = Vector2(messagesContainerAvailableSpace.x, 0.0f);
+						// NOTE: Exactly as tall as its text (no padding)
+						messageUnreadDividerContainer.size = Vector2(messagesContainerAvailableSpace.x, UNREAD_DIVIDER_TEXT_STYLE.fontSize);
 						messageUnreadDividerContainer.bgColor = Rgba::TRANSPARENT;
-						messageUnreadDividerContainer.isAutoResizableY = true;
 						messageUnreadDividerContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
 							const Vector2 messageUnreadDividerContainerAvailableSpace = m_gui.GetAvailableSpace();
-							const float messageUnreadDividerContainerTopY = m_gui.GetPositionY();
+							// NOTE: Read before drawing anything because the line and the text are placed from the container's top left corner
+							const Vector2 messageUnreadDividerContainerPosition = m_gui.GetPosition();
 
 							// MESSAGE UNREAD DIVIDER TEXT
+							// NOTE: Built before the line because the line starts after the text
 							Gui::Font messageUnreadDividerTextFont = {};
 							messageUnreadDividerTextFont.size = UNREAD_DIVIDER_TEXT_STYLE.fontSize;
 							messageUnreadDividerTextFont.weight = UNREAD_DIVIDER_TEXT_STYLE.fontWeight;
 
 							Gui::Text messageUnreadDividerText = {};
-							// NOTE: Leading spaces is the gap between the line and the text
-							messageUnreadDividerText.value = "   New";
+							messageUnreadDividerText.value = "New messages";
 							messageUnreadDividerText.color = theme.unreadColor;
 							messageUnreadDividerText.font = messageUnreadDividerTextFont;
 
-							const Vector2 messageUnreadDividerTextSize = m_gui.GetTextSize(messageUnreadDividerText);
-							m_gui.SetPosition(Vector2(messageUnreadDividerContainerAvailableSpace.x - messageUnreadDividerTextSize.x, messageUnreadDividerContainerTopY));
-							m_gui.DrawText(messageUnreadDividerText);
+							// NOTE: Rounded up so the line starts on a whole pixel
+							const float messageUnreadDividerTextWidth = std::ceil(m_gui.GetTextSize(messageUnreadDividerText).x);
+							/**
+							 * NOTES:
+							 * 	- Gap between the text and the line
+							 * 	- It places the line and is left out of its length
+							 */
+							const float messageUnreadDividerSpacing = 12.0f;
+							// NOTE: Space before the text, also left out of the line's length
+							const float messageUnreadDividerTextIndent = 12.0f;
 
 							// MESSAGE UNREAD DIVIDER
 							Gui::Divider messageUnreadDivider = {};
 							messageUnreadDivider.color = theme.unreadColor;
-							messageUnreadDivider.height = 3.0f;
-							messageUnreadDivider.length = messageUnreadDividerContainerAvailableSpace.x - messageUnreadDividerTextSize.x;
+							messageUnreadDivider.length = messageUnreadDividerContainerAvailableSpace.x - messageUnreadDividerTextIndent - messageUnreadDividerTextWidth - messageUnreadDividerSpacing;
 
 							/**
 							 * NOTES:
-							 * 	- Line is vertically centered on the text
-							 * 	- Not using AlignCenterY() because an auto resized container has no height on its first frame
+							 * 	- Drawn before the text because a position past everything drawn with no item after it asserts
+							 * 	  when the container closes (the text is that item)
+							 * 	- Centered on the container which is exactly as tall as the text
 							 */
-							m_gui.SetPositionY(messageUnreadDividerContainerTopY + messageUnreadDividerTextSize.y * 0.5f);
+							m_gui.SetPosition(Vector2(messageUnreadDividerContainerPosition.x + messageUnreadDividerTextIndent + messageUnreadDividerTextWidth + messageUnreadDividerSpacing, messageUnreadDividerContainerPosition.y));
+							m_gui.AlignCenterY(messageUnreadDivider.height);
 							m_gui.DrawDivider(messageUnreadDivider);
+
+							m_gui.SetPosition(Vector2(messageUnreadDividerContainerPosition.x + messageUnreadDividerTextIndent, messageUnreadDividerContainerPosition.y));
+							m_gui.DrawText(messageUnreadDividerText);
 						};
 
 						m_gui.DrawContainer(messageUnreadDividerContainer);
@@ -790,68 +1036,113 @@ void ChatLayer::OnRender()
 					m_messagesScrollAnchor.MeasureItem(message.id, messageOffsetY, m_gui.GetScrollPositionY());
 
 					// MESSAGE CONTAINER
-					// NOTE: Using message id (not index) so prepending a page does not hand each message another message's ImGui state
 					Gui::Container messageContainer = {};
+					// NOTE: Using message id (not index) so prepending a page does not hand each message another message's ImGui state
 					messageContainer.id = "messageContainer" + message.id;
 					messageContainer.size = Vector2(messagesContainerAvailableSpace.x, 0.0f);
-					messageContainer.padding = Vector2(10.0f, 10.0f);
 					messageContainer.bgColor = Rgba::TRANSPARENT;
 					messageContainer.isAutoResizableY = true;
 					messageContainer.DrawContent = [this, &message, &theme](const Gui::Container::State&) {
 						const Vector2 messageContainerAvailableSpace = m_gui.GetAvailableSpace();
+						/**
+						 * NOTES:
+						 * 	- Messages carry no user info so the sender is always a participant of the selected conversation
+						 * 	- No nullptr check because the server only accepts messages from the participants and a conversation
+						 * 	  is never drawn after it is removed
+						 */
+						const UserView* messageSender = FindConversationUser(m_selectedConversationId, message.senderId);
 
-						// MESSAGE SENDER IMAGE
-						// NOTE: Images are drawn directly over elements so anything that needs to go beside will have to be postioned manually
-						Gui::Image messageSenderImage = {};
-						messageSenderImage.textureId = m_blankImageTexture.GetId();
-						messageSenderImage.size = Vector2(messageContainerAvailableSpace.x * 0.05f, messageContainerAvailableSpace.x * 0.05f);
-						messageSenderImage.cornerRounding = 10.0f;
-						m_gui.DrawImage(messageSenderImage);
+						// MESSAGE SENDER AVATAR CONTAINER
+						Gui::Container messageSenderAvatarContainer = {};
+						messageSenderAvatarContainer.id = "messageSenderAvatarContainer";
+						messageSenderAvatarContainer.size = Vector2(38.0f, 38.0f);
+						messageSenderAvatarContainer.bgColor = Rgba::TRANSPARENT;
+						messageSenderAvatarContainer.DrawContent = [this, &theme, messageSender](const Gui::Container::State&) {
+							// MESSAGE SENDER AVATAR CIRCLE
+							Gui::Circle messageSenderAvatarCircle = {};
+							messageSenderAvatarCircle.position = m_gui.GetPosition();
+							messageSenderAvatarCircle.diameter = m_gui.GetAvailableSpace().x;
+							messageSenderAvatarCircle.color = theme.avatarColor;
+
+							m_gui.DrawCircle(messageSenderAvatarCircle);
+
+							// MESSAGE SENDER AVATAR INITIALS
+							DrawAvatarInitials(*messageSender, SMALL_AVATAR_INITIALS_TEXT_STYLE, theme);
+						};
+
+						m_gui.DrawContainer(messageSenderAvatarContainer);
+
+						/**
+						 * NOTES:
+						 * 	- Gap between the avatar and the details
+						 * 	- It places the details and is left out of the width
+						 */
+						const float messageDetailsContainerSpacing = 15.0f;
 
 						// MESSAGE DETAILS CONTAINER
 						Gui::Container messageDetailsContainer = {};
 						messageDetailsContainer.id = "messageDetailsContainer";
-						messageDetailsContainer.size = Vector2(messageContainerAvailableSpace.x - messageSenderImage.size.x, 0.0f);
-						messageDetailsContainer.padding = Vector2(m_gui.GetParentContainerPaddingSize().x * 0.65f, 0.0f);
+						messageDetailsContainer.size = Vector2(messageContainerAvailableSpace.x - messageSenderAvatarContainer.size.x - messageDetailsContainerSpacing, 0.0f);
+						// NOTE: Gap between the name line and the text (without it the messages list's 20 is inherited)
+						messageDetailsContainer.itemSpacing = Vector2(Gui::UNSET, 2.0f);
 						messageDetailsContainer.bgColor = Rgba::TRANSPARENT;
 						messageDetailsContainer.isAutoResizableY = true;
-						messageDetailsContainer.DrawContent = [this, &message, &theme](const Gui::Container::State&) {
-							// MESSAGE SENDER FIRSTNAME TEXT
-							/**
-							 * NOTES:
-							 * 	- Messages carry no user info so the sender is always a participant of the selected conversation
-							 * 	- No nullptr check because the server only accepts messages from participants and a conversation is
-							 * 	  never drawn after it is removed
-							 */
-							const UserView* messageSender = FindConversationUser(m_selectedConversationId, message.senderId);
+						messageDetailsContainer.DrawContent = [this, &message, &theme, messageSender](const Gui::Container::State&) {
+							// MESSAGE SENDER FULL NAME TEXT
+							Gui::Font messageSenderFullNameTextFont = {};
+							messageSenderFullNameTextFont.size = MESSAGE_SENDER_TEXT_STYLE.fontSize;
+							messageSenderFullNameTextFont.weight = MESSAGE_SENDER_TEXT_STYLE.fontWeight;
 
-							Gui::Text messageSenderFirstNameText = {};
-							messageSenderFirstNameText.value = messageSender->firstName;
-							messageSenderFirstNameText.color = theme.textColor;
+							Gui::Text messageSenderFullNameText = {};
+							messageSenderFullNameText.value = GetUserFullName(*messageSender);
+							messageSenderFullNameText.color = theme.textColor;
+							messageSenderFullNameText.font = messageSenderFullNameTextFont;
 
-							m_gui.DrawText(messageSenderFirstNameText);
+							m_gui.DrawText(messageSenderFullNameText);
 
 							// MESSAGE CREATED AT TEXT
-							std::tm* messageCreatedAtDate = std::localtime(&message.createdAt);
-							const std::string& messageCreatedAtStringDate = asctime(messageCreatedAtDate);
+							Gui::Font messageCreatedAtTextFont = {};
+							messageCreatedAtTextFont.size = MESSAGE_TIME_TEXT_STYLE.fontSize;
+							messageCreatedAtTextFont.weight = MESSAGE_TIME_TEXT_STYLE.fontWeight;
 
 							Gui::Text messageCreatedAtText = {};
-							messageCreatedAtText.value = messageCreatedAtStringDate;
 							messageCreatedAtText.color = theme.mutedTextColor;
+							messageCreatedAtText.font = messageCreatedAtTextFont;
 
-							m_gui.DisplayInline();
+							// NOTE: localtime() returns nullptr when the time cannot be converted so the time stays empty
+							std::tm* messageCreatedAtDate = std::localtime(&message.createdAt);
+							if (messageCreatedAtDate != nullptr)
+							{
+								// NOTE: "HH:MM" is 5 characters plus the null terminator
+								char messageCreatedAtTime[6] = {};
+								std::strftime(messageCreatedAtTime, sizeof(messageCreatedAtTime), "%H:%M", messageCreatedAtDate);
+								messageCreatedAtText.value = messageCreatedAtTime;
+							}
+
+							m_gui.DisplayInline(10.0f);
+							// NOTE: Lowered 2px so the 15px time sits on the 18px name's baseline (Lato's baseline is at about 82% of the size)
+							m_gui.SetPositionY(m_gui.GetPositionY() + 2.0f);
 							m_gui.DrawText(messageCreatedAtText);
 
 							// MESSAGE TEXT
+							Gui::Font messageTextFont = {};
+							messageTextFont.size = BODY_TEXT_STYLE.fontSize;
+							messageTextFont.weight = BODY_TEXT_STYLE.fontWeight;
+
 							Gui::Text messageText = {};
 							messageText.value = message.text;
 							messageText.color = theme.textColor;
+							messageText.font = messageTextFont;
 
-							m_gui.DrawTextWrapped(messageText);
+							Gui::TextWrapped messageTextWrapped = {};
+							messageTextWrapped.text = std::move(messageText);
+							messageTextWrapped.lineHeight = 26.0f;
+
+							m_gui.DrawTextWrapped(messageTextWrapped);
 
 						};
 
-						m_gui.SetPositionX(messageSenderImage.size.x + 10.0f);
+						m_gui.DisplayInline(messageDetailsContainerSpacing);
 						m_gui.DrawContainer(messageDetailsContainer);
 
 					};
@@ -859,12 +1150,10 @@ void ChatLayer::OnRender()
 					m_gui.DrawContainer(messageContainer);
 				}
 
-				// Before drawing content, check if we are already at the bottom
 				const bool isAtBottom = m_gui.GetScrollPositionY() >= m_gui.GetMaxScrollPositionY();
-				// Auto-scroll logic: only scroll if the user hasn't moved away from the bottom
+				// NOTE: Scrolls to the end only when the list is at the bottom and no older page is being anchored
 				if (isAtBottom && !m_messagesScrollAnchor.HasAnchor())
 				{
-					// Scrolls to the end
 					m_gui.ScrollToY(1.0f);
 				}
 
@@ -896,84 +1185,95 @@ void ChatLayer::OnRender()
 					MessagesApi::FindMessagesPageParams findMessagesPageParams = {};
 					findMessagesPageParams.conversationId = m_selectedConversationId;
 					findMessagesPageParams.cursor = messageHistory->nextCursor;
-					m_messagesApi.FindPage(findMessagesPageParams);
+					m_messagesApi.FindPage(std::move(findMessagesPageParams));
 				}
 			};
 
 			m_gui.DrawContainer(messagesContainer);
-		};
 
-		m_gui.DisplayInline();
-		m_gui.SetPositionX(mainWindowAvailableSpace.x * 0.25f);
-		m_gui.DrawContainer(selectedConversationContainer);
+			// NOTE: Known before the message text input container is drawn so it leaves room for the send button container on its right (the 112px button and 25px of right margin)
+			const float sendButtonContainerWidth = 112.0f + 25.0f;
 
-		// MESSAGE TEXT INPUT CONTAINER
-		Gui::Container messageTextInputContainer = {};
-		messageTextInputContainer.id = "TextInputContainer";
-		messageTextInputContainer.size = Vector2(mainWindowAvailableSpace.x * 0.60f, mainWindowAvailableSpace.y * 0.15f);
-		messageTextInputContainer.padding = Vector2(15.0f, 15.0f);
-		messageTextInputContainer.bgColor = Rgba::TRANSPARENT;
-		messageTextInputContainer.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
-			const Vector2 messageTextInputContainerAvailableSpace = m_gui.GetAvailableSpace();
+			// MESSAGE TEXT INPUT CONTAINER
+			Gui::Container messageTextInputContainer = {};
+			messageTextInputContainer.id = "messageTextInputContainer";
+			messageTextInputContainer.size = Vector2(selectedConversationContainerAvailableSpace.x - sendButtonContainerWidth, messageTextInputContainerHeight);
+			messageTextInputContainer.padding = Vector2(25.0f, 18.0f);
+			messageTextInputContainer.bgColor = Rgba::TRANSPARENT;
+			messageTextInputContainer.DrawContent = [this, &theme, &outlineBorder, currentUser](const Gui::Container::State&) {
+				const Vector2 messageTextInputContainerAvailableSpace = m_gui.GetAvailableSpace();
 
-			// MESSAGE TEXT INPUT
-			Gui::Placeholder messageTextInputPlaceholder = {};
-			messageTextInputPlaceholder.color = theme.placeholderTextColor;
-			if (!m_gui.AreAnyModalsOpen())
-			{
-				messageTextInputPlaceholder.text = "Enter message here...";
-			}
+				// MESSAGE TEXT INPUT
+				Gui::Placeholder messageTextInputPlaceholder = {};
+				messageTextInputPlaceholder.color = theme.placeholderTextColor;
 
-			Gui::TextInput messageTextInput = {};
-			messageTextInput.id = "messageTextInput";
-			messageTextInput.padding = Vector2(15.0f, 15.0f);
-			messageTextInput.cornerRounding = 10.f;
-			messageTextInput.bgColor = theme.inputBackgroundColor;
-			messageTextInput.textColor = theme.textColor;
-			messageTextInput.border = outlineBorder;
-			messageTextInput.placeholder = messageTextInputPlaceholder;
+				const ConversationView* selectedConversation = FindConversation(m_selectedConversationId);
+				if (selectedConversation != nullptr)
+				{
+					const UserView* displayedConversationUser = GetDisplayedConversationUser(*selectedConversation, *currentUser);
+					messageTextInputPlaceholder.text = "Message " + GetUserFullName(*displayedConversationUser);
+				}
 
-			Gui::TextInputMultiline messageTextInputMultiline = {};
-			messageTextInputMultiline.textInput = messageTextInput;
-			messageTextInputMultiline.size = Vector2(messageTextInputContainerAvailableSpace);
+				Gui::Font messageTextInputFont = {};
+				messageTextInputFont.size = BODY_TEXT_STYLE.fontSize;
+				messageTextInputFont.weight = BODY_TEXT_STYLE.fontWeight;
 
-			m_gui.DrawTextInputMultiline(m_messageText, messageTextInputMultiline);
-		};
+				Gui::TextInput messageTextInput = {};
+				messageTextInput.id = "messageTextInput";
+				messageTextInput.padding = Vector2(15.0f, 14.0f);
+				messageTextInput.cornerRounding = 8.0f;
+				messageTextInput.bgColor = theme.inputBackgroundColor;
+				messageTextInput.textColor = theme.textColor;
+				messageTextInput.border = outlineBorder;
+				messageTextInput.font = messageTextInputFont;
+				messageTextInput.placeholder = std::move(messageTextInputPlaceholder);
 
-		m_gui.SetPositionX(mainWindowAvailableSpace.x * 0.25f);
-		m_gui.SetPositionY(mainWindowAvailableSpace.y * 0.85f);
-		m_gui.DrawContainer(messageTextInputContainer);
+				Gui::TextInputMultiline messageTextInputMultiline = {};
+				messageTextInputMultiline.textInput = std::move(messageTextInput);
+				// NOTE: One line tall (the font size plus its 14px padding above and below)
+				messageTextInputMultiline.size = Vector2(messageTextInputContainerAvailableSpace.x, BODY_TEXT_STYLE.fontSize + 14.0f * 2.0f);
 
-		// SEND BUTTON CONTAINER
-		Gui::Container sendButtonContainer = {};
-		sendButtonContainer.id = "sendButtonContainer";
-		sendButtonContainer.size = Vector2(mainWindowAvailableSpace.x * 0.15f, mainWindowAvailableSpace.y * 0.15f);
-		sendButtonContainer.padding = Vector2(15.0f, 15.0f);
-		sendButtonContainer.bgColor = Rgba::TRANSPARENT;
-		sendButtonContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
-			const Vector2 sendButtonContainerAvailableSpace = m_gui.GetAvailableSpace();
-
-			// SEND BUTTON
-			Gui::Button sendButton = {};
-			sendButton.label = "Send";
-			sendButton.size = Vector2(sendButtonContainerAvailableSpace.x * 0.70f, sendButtonContainerAvailableSpace.y * 0.40f);
-			sendButton.bgColor = theme.primaryButtonColor;
-			sendButton.textColor = theme.primaryButtonTextColor;
-			sendButton.bgColorActive = theme.primaryButtonColorActive;
-			sendButton.bgColorHovered = theme.primaryButtonColorHovered;
-			sendButton.cornerRounding = 10.0f;
-			sendButton.isDisabled = m_messageText.empty() || m_selectedConversationId.empty();
-			sendButton.OnClick = [this]() {
-				HandleSendMessageButtonClicked();
+				m_gui.DrawTextInputMultiline(m_messageText, messageTextInputMultiline);
 			};
 
-			m_gui.AlignCenter(sendButton.size);
-			m_gui.DrawButton(sendButton);
+			m_gui.DrawContainer(messageTextInputContainer);
+
+			// SEND BUTTON CONTAINER
+			Gui::Container sendButtonContainer = {};
+			sendButtonContainer.id = "sendButtonContainer";
+			sendButtonContainer.size = Vector2(sendButtonContainerWidth, messageTextInputContainerHeight);
+			sendButtonContainer.padding = Vector2(0.0f, 18.0f);
+			sendButtonContainer.bgColor = Rgba::TRANSPARENT;
+			sendButtonContainer.DrawContent = [this, &theme](const Gui::Container::State&) {
+				// SEND BUTTON
+				Gui::Font sendButtonFont = {};
+				sendButtonFont.size = BUTTON_TEXT_STYLE.fontSize;
+				sendButtonFont.weight = BUTTON_TEXT_STYLE.fontWeight;
+
+				Gui::Button sendButton = {};
+				sendButton.label = "Send";
+				sendButton.size = Vector2(112.0f, 0.0f);
+				sendButton.padding = Vector2(0.0f, 14.0f);
+				sendButton.bgColor = theme.primaryButtonColor;
+				sendButton.textColor = theme.primaryButtonTextColor;
+				sendButton.bgColorActive = theme.primaryButtonColorActive;
+				sendButton.bgColorHovered = theme.primaryButtonColorHovered;
+				sendButton.font = sendButtonFont;
+				sendButton.cornerRounding = 8.0f;
+				sendButton.isDisabled = m_messageText.empty() || m_selectedConversationId.empty();
+				sendButton.OnClick = [this]() {
+					HandleSendMessageButtonClicked();
+				};
+
+				m_gui.DrawButton(sendButton);
+			};
+
+			m_gui.DisplayInline(0.0f);
+			m_gui.DrawContainer(sendButtonContainer);
 		};
 
-		m_gui.DisplayInline();
-		m_gui.SetPositionX(mainWindowAvailableSpace.x * 0.85f);
-		m_gui.DrawContainer(sendButtonContainer);
+		m_gui.DisplayInline(chatsContainerRightDivider.height);
+		m_gui.DrawContainer(selectedConversationContainer);
 	};
 
 	m_gui.DrawWindow(chatWindow);
@@ -987,7 +1287,7 @@ void ChatLayer::OnUpdate()
 	{
 		UsersApi::SearchUsersParams searchUsersParams = {};
 		searchUsersParams.search = m_searchUsersValue;
-		m_usersApi.Search(searchUsersParams);
+		m_usersApi.Search(std::move(searchUsersParams));
 	}
 }
 
@@ -1164,12 +1464,17 @@ void ChatLayer::HandleLoggedOut(const LoggedOutEvent&)
 	m_navigation.GoToLoginScreen();
 }
 
+void ChatLayer::HandlePresencesFound(const PresencesFoundEvent& presencesFoundEvent)
+{
+	m_otherUsersPresences.Set(presencesFoundEvent.presences);
+}
+
 void ChatLayer::HandleUserOffline(const UserOfflineEvent& userOfflineEvent)
 {
 	PresenceView presence = {};
 	presence.status = PresenceViewStatus::OFFLINE;
 	presence.userId = userOfflineEvent.id;
-	m_otherUsersPresences.Set(presence);
+	m_otherUsersPresences.Set(std::move(presence));
 }
 
 void ChatLayer::HandleUserOnline(const UserOnlineEvent& userOnlineEvent)
@@ -1177,19 +1482,36 @@ void ChatLayer::HandleUserOnline(const UserOnlineEvent& userOnlineEvent)
 	PresenceView presence = {};
 	presence.status = PresenceViewStatus::ONLINE;
 	presence.userId = userOnlineEvent.user.id;
-	m_otherUsersPresences.Set(presence);
+	m_otherUsersPresences.Set(std::move(presence));
 }
 
 void ChatLayer::HandleUsersSearched(const UsersSearchedEvent& usersSearchedEvent)
 {
 	m_searchedUsers = usersSearchedEvent.users;
+
+	// NOTE: No users means no presences to fetch
+	if (usersSearchedEvent.users.empty())
+	{
+		return;
+	}
+
+	// Fetches searched users presences
+	PresencesApi::FindPresencesParams findPresencesParams = {};
+	findPresencesParams.userIds.reserve(usersSearchedEvent.users.size());
+
+	for (const UserView& user : usersSearchedEvent.users)
+	{
+		findPresencesParams.userIds.push_back(user.id);
+	}
+
+	m_presencesApi.Find(std::move(findPresencesParams));
 }
 
 void ChatLayer::HandleCloseConversationButtonClicked(const std::string& conversationId)
 {
 	ConversationsApi::CloseConversationParams closeConversationParams = {};
 	closeConversationParams.id = conversationId;
-	m_conversationsApi.Close(closeConversationParams);
+	m_conversationsApi.Close(std::move(closeConversationParams));
 }
 
 void ChatLayer::HandleLogoutButtonClicked()
@@ -1201,8 +1523,8 @@ void ChatLayer::HandleSendMessageButtonClicked()
 {
 	MessagesApi::CreateMessageParams createMessageParams = {};
 	createMessageParams.conversationId = m_selectedConversationId;
-	createMessageParams.text = m_messageText;
-	m_messagesApi.Create(createMessageParams);
+	createMessageParams.text = std::move(m_messageText);
+	m_messagesApi.Create(std::move(createMessageParams));
 
 	// Resets message text after each send
 	m_messageText = "";
@@ -1211,32 +1533,34 @@ void ChatLayer::HandleSendMessageButtonClicked()
 // NOTE: Only opens conversation with one user for now (2 users total with the current user added by the server)
 void ChatLayer::HandleSearchedUserButtonClicked(const std::string& userId)
 {
-	const std::vector<std::string> userIds = { userId };
-
 	ConversationsApi::OpenConversationParams openConversationParams = {};
-	openConversationParams.userIds = userIds;
-	m_conversationsApi.Open(openConversationParams);
+	openConversationParams.userIds = { userId };
+	m_conversationsApi.Open(std::move(openConversationParams));
 }
 
 void ChatLayer::FindAllPresences(const std::string& conversationId)
 {
 	PresencesApi::FindAllPresencesParams findAllPresencesParams = {};
 	findAllPresencesParams.conversationId = conversationId;
-	m_presencesApi.FindAll(findAllPresencesParams);
+	m_presencesApi.FindAll(std::move(findAllPresencesParams));
 }
 
-const UserView* ChatLayer::FindConversationUser(const std::string& conversationId, const std::string& userId) const
+const ConversationView* ChatLayer::FindConversation(const std::string& conversationId) const
 {
-	const ConversationView* foundConversation = nullptr;
 	for (const ConversationView& conversation : m_conversations)
 	{
 		if (conversation.id == conversationId)
 		{
-			foundConversation = &conversation;
-			break;
+			return &conversation;
 		}
 	}
 
+	return nullptr;
+}
+
+const UserView* ChatLayer::FindConversationUser(const std::string& conversationId, const std::string& userId) const
+{
+	const ConversationView* foundConversation = FindConversation(conversationId);
 	if (foundConversation == nullptr)
 	{
 		return nullptr;
@@ -1257,13 +1581,12 @@ void ChatLayer::FindMessagesReadState(const std::string& conversationId)
 {
 	MessagesApi::FindMessagesReadStateParams findMessagesReadStateParams = {};
 	findMessagesReadStateParams.conversationId = conversationId;
-	m_messagesApi.FindReadState(findMessagesReadStateParams);
+	m_messagesApi.FindReadState(std::move(findMessagesReadStateParams));
 }
 
-PresenceViewStatus ChatLayer::FindPresenceStatusByUserId(const std::string& userId) const
+PresenceViewStatus ChatLayer::FindPresenceStatusByUserId(const std::string& userId, const UserView& currentUser) const
 {
-	const UserView* currentUser = m_authApi.GetCurrentUser();
-	const bool isCurrentUser = currentUser != nullptr && currentUser->id == userId;
+	const bool isCurrentUser = currentUser.id == userId;
 
 	// NOTE: Current user presence lives in auth api and everyone else presence in m_otherUsersPresences
 	const PresenceView* presence = isCurrentUser
@@ -1277,6 +1600,37 @@ PresenceViewStatus ChatLayer::FindPresenceStatusByUserId(const std::string& user
 	}
 
 	return presence->status;
+}
+
+const UserView* ChatLayer::GetDisplayedConversationUser(const ConversationView& conversation, const UserView& currentUser) const
+{
+	for (const ConversationUserView& conversationUser: conversation.users)
+	{
+		if (conversationUser.user.id != currentUser.id)
+		{
+			return &conversationUser.user;
+		}
+	}
+
+	return &currentUser;
+}
+
+std::string ChatLayer::GetUserDisplayName(const UserView& user, const UserView& currentUser) const
+{
+	std::string displayName = GetUserFullName(user);
+
+	const bool isCurrentUser = user.id == currentUser.id;
+	if (isCurrentUser)
+	{
+		displayName += " (you)";
+	}
+
+	return displayName;
+}
+
+std::string ChatLayer::GetUserFullName(const UserView& user) const
+{
+	return user.firstName + " " + user.lastName;
 }
 
 bool ChatLayer::IsConversationDisplayed(const std::string& conversationId) const
@@ -1299,7 +1653,7 @@ void ChatLayer::MarkMessagesRead(const std::string& conversationId)
 	markMessagesReadParams.conversationId = conversationId;
 	// NOTE: History is oldest first so the newest displayed is the last one
 	markMessagesReadParams.messageId = messageHistory->messages.back().id;
-	m_messagesApi.MarkRead(markMessagesReadParams);
+	m_messagesApi.MarkRead(std::move(markMessagesReadParams));
 }
 
 void ChatLayer::Reset()
@@ -1307,7 +1661,7 @@ void ChatLayer::Reset()
 	// Settings
 	m_isSettingsDropDownMenuOpen = false;
 
-	// search
+	// Search
 	m_searchedUsers.clear();
 	m_searchUsersValue.clear();
 	m_searchUsersDebouncer.Reset();
@@ -1327,9 +1681,7 @@ void ChatLayer::Reset()
 	m_selectedConversationId = "";
 
 	// Textures
-	m_blankImageTexture.Destroy();
 	m_closableImageTexture.Destroy();
-	m_whiteLeftArrowImageTexture.Destroy();
 }
 
 void ChatLayer::SelectConversation(const std::string& conversationId)
@@ -1356,7 +1708,7 @@ void ChatLayer::SelectConversation(const std::string& conversationId)
 	// Fetches first messages page
 	MessagesApi::FindMessagesPageParams findMessagesPageParams = {};
 	findMessagesPageParams.conversationId = conversationId;
-	m_messagesApi.FindPage(findMessagesPageParams);
+	m_messagesApi.FindPage(std::move(findMessagesPageParams));
 }
 
 void ChatLayer::UpsertConversation(const ConversationView& upsertedConversation)
@@ -1379,26 +1731,44 @@ void ChatLayer::UpsertConversation(const ConversationView& upsertedConversation)
 	m_conversations.push_back(upsertedConversation);
 }
 
-void ChatLayer::DrawPresenceDot(const std::string& userId, const Vector2& imagePosition, const Vector2& imageSize, const Theme& theme)
+void ChatLayer::DrawAvatarInitials(const UserView& user, const TextStyle& textStyle, const Theme& theme) const
+{
+	Gui::Font avatarInitialsTextFont = {};
+	avatarInitialsTextFont.size = textStyle.fontSize;
+	avatarInitialsTextFont.weight = textStyle.fontWeight;
+
+	Gui::Text avatarInitialsText = {};
+	// NOTE: substr() gives an empty string for an empty name instead of reading past it
+	avatarInitialsText.value = ConvertStringToUpperCase(user.firstName.substr(0, 1) + user.lastName.substr(0, 1));
+	avatarInitialsText.color = theme.textColor;
+	avatarInitialsText.font = avatarInitialsTextFont;
+
+	const Vector2 avatarInitialsTextSize = m_gui.GetTextSize(avatarInitialsText);
+	m_gui.AlignCenter(avatarInitialsTextSize);
+	m_gui.DrawText(avatarInitialsText);
+}
+
+void ChatLayer::DrawPresenceDot(const std::string& userId, const Vector2& avatarPosition, const Vector2& avatarSize, const UserView& currentUser, const Theme& theme) const
 {
 	Gui::Border presenceDotBorder = {};
 	presenceDotBorder.color = theme.surfaceColor;
 	presenceDotBorder.height = RING_BORDER_STYLE.height;
 
 	Gui::Circle presenceDotCircle = {};
-	presenceDotCircle.diameter = std::floor(imageSize.y * 0.3f);
+	// NOTE: Same size on every avatar like the design
+	presenceDotCircle.diameter = 14.0f;
 	presenceDotCircle.border = presenceDotBorder;
 	presenceDotCircle.color = theme.presenceOfflineColor;
 
-	const PresenceViewStatus presenceStatus = FindPresenceStatusByUserId(userId);
+	const PresenceViewStatus presenceStatus = FindPresenceStatusByUserId(userId, currentUser);
 	if (presenceStatus == PresenceViewStatus::ONLINE)
 	{
 		presenceDotCircle.color = theme.presenceOnlineColor;
 	}
 
-	// NOTE: Inside the bottom right corner of the image
+	// NOTE: Inside the bottom right corner of the avatar
 	const Vector2 presenceDotCircleSize = Vector2(presenceDotCircle.diameter, presenceDotCircle.diameter);
-	presenceDotCircle.position = imagePosition + imageSize - presenceDotCircleSize;
+	presenceDotCircle.position = avatarPosition + avatarSize - presenceDotCircleSize;
 
 	m_gui.DrawCircle(presenceDotCircle);
 }

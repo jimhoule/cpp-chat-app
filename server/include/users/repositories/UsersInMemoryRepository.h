@@ -3,6 +3,7 @@
 #include "models/User.h"
 #include "users/repositories/IUsersRepository.h"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <unordered_set>
@@ -20,7 +21,7 @@ public:
 	[[nodiscard]] std::optional<User> FindByEmail(const std::string& email) const override;
 	[[nodiscard]] std::optional<User> FindById(const std::string& id) const override;
 	[[nodiscard]] std::vector<User> FindByIds(const std::unordered_set<std::string>& ids) const override;
-	[[nodiscard]] std::vector<User> Search(const std::string& search) const override;
+	[[nodiscard]] std::vector<User> Search(const std::string& search, std::size_t limit) const override;
 
 private:
 	std::vector<User> m_users = {};

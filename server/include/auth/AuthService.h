@@ -65,15 +65,15 @@ public:
 
 	AuthService(PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService, const Logger& logger);
 
-	[[nodiscard]] AuthResult Authenticate(const AuthenticateDto& authenticateDto);
+	[[nodiscard]] AuthResult Authenticate(AuthenticateDto authenticateDto);
 	/**
 	 * NOTES:
 	 * 	- The current user's presence for the auth responses (like Slack "self")
 	 * 	- Called by the handler after binding is what marks the user online
 	 */
-	[[nodiscard]] AuthPresenceResult FindSelfPresenceByUserId(const FindSelfPresenceByUserIdDto& findSelfPresenceByUserIdDto);
+	[[nodiscard]] AuthPresenceResult FindSelfPresenceByUserId(FindSelfPresenceByUserIdDto findSelfPresenceByUserIdDto);
 	[[nodiscard]] AuthResult Login(const LoginDto& loginDto);
-	[[nodiscard]] AuthResult Logout(const LogoutDto& logoutDto);
+	[[nodiscard]] AuthResult Logout(LogoutDto logoutDto);
 	[[nodiscard]] AuthResult Register(const RegisterDto& registerDto);
 	[[nodiscard]] std::string ConvertAuthResultCodeToString(AuthResultCode authResultCode) const;
 

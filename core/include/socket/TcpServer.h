@@ -18,6 +18,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 // Forward declarations
@@ -71,7 +72,7 @@ public:
 	[[nodiscard]] const std::string* GetConnectionUserId(int clientSocket);
 	[[nodiscard]] bool Init();
 	[[nodiscard]] bool Listen();
-	void OnError(const EventErrorHandler& errorHandler);
+	void OnError(EventErrorHandler errorHandler);
 	void SendAll(const std::string& serializedSocketEvent);
 	void SendAllExcept(int exceptionClientSocket, const std::string& serializedSocketEvent);
 	void SendAllExcept(const std::unordered_set<int>& exceptionClientSockets, const std::string& serializedSocketEvent);
@@ -79,7 +80,7 @@ public:
 	void SendTo(const std::string& userId, const std::string& serializedSocketEvent);
 	void SendTo(const std::vector<int>& clientSockets, const std::string& serializedSocketEvent);
 	void UnbindConnectionUser(int clientSocket);
-	void Use(const EventMiddleware& middleware);
+	void Use(EventMiddleware middleware);
 
 	// NOTE: Owner by reference because it is only the object the method runs on (never null since there is no remove)
 	template<typename TOwner>
@@ -109,7 +110,7 @@ public:
 			(owner.*method)(context);
 		};
 
-		AddRoute(socketEventName, middlewares, handler);
+		AddRoute(socketEventName, middlewares, std::move(handler));
 	}
 
 	// NOTE: Owner by reference because it is only the object the method runs on (never null since there is no remove)
@@ -127,7 +128,7 @@ public:
 			(owner.*method)(context);
 		};
 
-		AddUserBoundListener(listener);
+		AddUserBoundListener(std::move(listener));
 	}
 
 	// NOTE: Owner by reference because it is only the object the method runs on (never null since there is no remove)
@@ -145,7 +146,7 @@ public:
 			(owner.*method)(context);
 		};
 
-		AddUserUnboundListener(listener);
+		AddUserUnboundListener(std::move(listener));
 	}
 
 private:
@@ -205,9 +206,9 @@ private:
 
 	const Logger& m_logger;
 
-	void AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, const EventHandler& handler);
-	void AddUserBoundListener(const UserBoundListener& listener);
-	void AddUserUnboundListener(const UserUnboundListener& listener);
+	void AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, EventHandler handler);
+	void AddUserBoundListener(UserBoundListener listener);
+	void AddUserUnboundListener(UserUnboundListener listener);
 	void CloseClientSocket(int clientSocket);
 	void CloseSilentConnections();
 	[[nodiscard]] std::optional<TcpFrame> DeserializeTcpFrame(int clientSocket, const std::string& serializedTcpFrame);

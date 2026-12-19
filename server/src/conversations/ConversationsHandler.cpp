@@ -2,6 +2,8 @@
 
 #include "exceptions/ExpectedException.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -13,13 +15,13 @@ ConversationsHandler::ConversationsHandler(TcpServer& tcpServer, ConversationsSe
 
 void ConversationsHandler::HandleCloseConversation(const TcpServer::EventContext& context)
 {
-	const CloseConversationSocketEventPayload closeConversationSocketEventPayload = m_closeConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	CloseConversationSocketEventPayload closeConversationSocketEventPayload = m_closeConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	ConversationsService::CloseConversationDto closeConversationDto = {};
 	// NOTE: User id comes from the authenticated context, never from the payload
 	closeConversationDto.userId = *context.userId;
-	closeConversationDto.id = closeConversationSocketEventPayload.id;
-	const ConversationsService::ConversationResult conversationResult = m_conversationsService.Close(closeConversationDto);
+	closeConversationDto.id = std::move(closeConversationSocketEventPayload.id);
+	ConversationsService::ConversationResult conversationResult = m_conversationsService.Close(closeConversationDto);
 	if (conversationResult.code != ConversationsService::ConversationsResultCode::OK)
 	{
 		const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationResult.code);
@@ -30,8 +32,8 @@ void ConversationsHandler::HandleCloseConversation(const TcpServer::EventContext
 		);
 	}
 
-	const ConversationClosedSocketEventPayload conversationClosedSocketEventPayload(conversationResult.data.value());
-	const ConversationClosedSocketEvent conversationClosedSocketEvent(conversationClosedSocketEventPayload);
+	ConversationClosedSocketEventPayload conversationClosedSocketEventPayload(std::move(conversationResult.data.value()));
+	const ConversationClosedSocketEvent conversationClosedSocketEvent(std::move(conversationClosedSocketEventPayload));
 	const std::string serializedConversationClosedSocketEvent = m_conversationClosedSocketEventSerializer.Serialize(conversationClosedSocketEvent);
 
 	m_tcpServer.SendTo(context.clientSocket, serializedConversationClosedSocketEvent);
@@ -42,7 +44,7 @@ void ConversationsHandler::HandleFindAllOpenConversationsByUserId(const TcpServe
 	// NOTE: The user id comes from the authenticated context, never from the payload
 	ConversationsService::FindAllOpenConversationsByUserIdDto findAllOpenConversationsByUserIdDto = {};
 	findAllOpenConversationsByUserIdDto.userId = *context.userId;
-	const ConversationsService::ConversationsResult conversationsResult = m_conversationsService.FindAllOpenByUserId(findAllOpenConversationsByUserIdDto);
+	ConversationsService::ConversationsResult conversationsResult = m_conversationsService.FindAllOpenByUserId(findAllOpenConversationsByUserIdDto);
 	if (conversationsResult.code != ConversationsService::ConversationsResultCode::OK)
 	{
 		const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationsResult.code);
@@ -53,8 +55,8 @@ void ConversationsHandler::HandleFindAllOpenConversationsByUserId(const TcpServe
 		);
 	}
 
-	const AllOpenConversationsFoundByUserIdSocketEventPayload allOpenConversationsFoundByUserIdSocketEventPayload(conversationsResult.data);
-	const AllOpenConversationsFoundByUserIdSocketEvent allOpenConversationsFoundByUserIdSocketEvent(allOpenConversationsFoundByUserIdSocketEventPayload);
+	AllOpenConversationsFoundByUserIdSocketEventPayload allOpenConversationsFoundByUserIdSocketEventPayload(std::move(conversationsResult.data));
+	const AllOpenConversationsFoundByUserIdSocketEvent allOpenConversationsFoundByUserIdSocketEvent(std::move(allOpenConversationsFoundByUserIdSocketEventPayload));
 	const std::string serializedOpenConversationsFoundSocketEvent = m_allOpenConversationsFoundByUserIdSocketEventSerializer.Serialize(allOpenConversationsFoundByUserIdSocketEvent);
 
 	m_tcpServer.SendTo(context.clientSocket, serializedOpenConversationsFoundSocketEvent);
@@ -62,13 +64,13 @@ void ConversationsHandler::HandleFindAllOpenConversationsByUserId(const TcpServe
 
 void ConversationsHandler::HandleFindConversationByUserIds(const TcpServer::EventContext& context)
 {
-	const FindConversationByUserIdsSocketEventPayload findConversationByUserIdsSocketEventPayload = m_findConversationByUserIdsSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	FindConversationByUserIdsSocketEventPayload findConversationByUserIdsSocketEventPayload = m_findConversationByUserIdsSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	ConversationsService::FindConversationByUserIdsDto findConversationByUserIdsDto = {};
 	// NOTE: The initiator comes from the authenticated context, never from the payload
 	findConversationByUserIdsDto.initiatorUserId = *context.userId;
-	findConversationByUserIdsDto.userIds = findConversationByUserIdsSocketEventPayload.userIds;
-	const ConversationsService::ConversationResult conversationResult = m_conversationsService.FindByUserIds(findConversationByUserIdsDto);
+	findConversationByUserIdsDto.userIds = std::move(findConversationByUserIdsSocketEventPayload.userIds);
+	ConversationsService::ConversationResult conversationResult = m_conversationsService.FindByUserIds(findConversationByUserIdsDto);
 	if (conversationResult.code != ConversationsService::ConversationsResultCode::OK)
 	{
 		const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationResult.code);
@@ -80,8 +82,8 @@ void ConversationsHandler::HandleFindConversationByUserIds(const TcpServer::Even
 	}
 
 	// NOTE: An empty conversation is a normal answer so optional stays wrapped
-	const ConversationFoundByUserIdsSocketEventPayload conversationFoundByUserIdsSocketEventPayload(conversationResult.data);
-	const ConversationFoundByUserIdsSocketEvent conversationFoundByUserIdsSocketEvent(conversationFoundByUserIdsSocketEventPayload);
+	ConversationFoundByUserIdsSocketEventPayload conversationFoundByUserIdsSocketEventPayload(std::move(conversationResult.data));
+	const ConversationFoundByUserIdsSocketEvent conversationFoundByUserIdsSocketEvent(std::move(conversationFoundByUserIdsSocketEventPayload));
 	const std::string serializedConversationFoundByUserIdsSocketEvent = m_conversationFoundByUserIdsSocketEventSerializer.Serialize(conversationFoundByUserIdsSocketEvent);
 
 	m_tcpServer.SendTo(context.clientSocket, serializedConversationFoundByUserIdsSocketEvent);
@@ -89,13 +91,13 @@ void ConversationsHandler::HandleFindConversationByUserIds(const TcpServer::Even
 
 void ConversationsHandler::HandleOpenConversation(const TcpServer::EventContext& context)
 {
-	const OpenConversationSocketEventPayload openConversationSocketEventPayload = m_openConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	OpenConversationSocketEventPayload openConversationSocketEventPayload = m_openConversationSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	ConversationsService::OpenConversationDto openConversationDto = {};
 	// NOTE: The initiator comes from the authenticated context, never from the payload
 	openConversationDto.initiatorUserId = *context.userId;
-	openConversationDto.userIds = openConversationSocketEventPayload.userIds;
-	const ConversationsService::ConversationResult conversationResult = m_conversationsService.Open(openConversationDto);
+	openConversationDto.userIds = std::move(openConversationSocketEventPayload.userIds);
+	ConversationsService::ConversationResult conversationResult = m_conversationsService.Open(openConversationDto);
 	if (conversationResult.code != ConversationsService::ConversationsResultCode::OK)
 	{
 		const std::string conversationsResultCodeString = m_conversationsService.ConvertConversationsResultCodeToString(conversationResult.code);
@@ -106,8 +108,8 @@ void ConversationsHandler::HandleOpenConversation(const TcpServer::EventContext&
 		);
 	}
 
-	const ConversationOpenedSocketEventPayload conversationOpenedSocketEventPayload(conversationResult.data.value());
-	const ConversationOpenedSocketEvent conversationOpendSocketEvent(conversationOpenedSocketEventPayload);
+	ConversationOpenedSocketEventPayload conversationOpenedSocketEventPayload(std::move(conversationResult.data.value()));
+	const ConversationOpenedSocketEvent conversationOpendSocketEvent(std::move(conversationOpenedSocketEventPayload));
 	const std::string serializedConversationOpenedSocketEvent = m_conversationOpenedSocketEventSerializer.Serialize(conversationOpendSocketEvent);
 
 	m_tcpServer.SendTo(context.clientSocket, serializedConversationOpenedSocketEvent);

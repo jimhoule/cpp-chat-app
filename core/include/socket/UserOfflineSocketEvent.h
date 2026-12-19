@@ -3,11 +3,12 @@
 #include "SocketEvent.h"
 
 #include <string>
+#include <utility>
 
 struct UserOfflineSocketEventPayload
 {
 	UserOfflineSocketEventPayload() = default;
-	UserOfflineSocketEventPayload(const std::string& id) : id(id)
+	UserOfflineSocketEventPayload(std::string id) : id(std::move(id))
 	{}
 
 	std::string id;
@@ -15,6 +16,6 @@ struct UserOfflineSocketEventPayload
 
 struct UserOfflineSocketEvent : public SocketEvent<UserOfflineSocketEventPayload>
 {
-	UserOfflineSocketEvent(UserOfflineSocketEventPayload payload) :  SocketEvent(SocketEventName::USER_OFFLINE, payload)
+	UserOfflineSocketEvent(UserOfflineSocketEventPayload payload) :  SocketEvent(SocketEventName::USER_OFFLINE, std::move(payload))
 	{}
 };

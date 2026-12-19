@@ -2,11 +2,13 @@
 
 #include "views/ConversationView.h"
 
+#include <utility>
+
 struct ConversationOpenedEvent
 {
 	ConversationOpenedEvent() = default;
-	ConversationOpenedEvent(const ConversationView& conversation)
-		: conversation(conversation)
+	ConversationOpenedEvent(ConversationView conversation)
+		: conversation(std::move(conversation))
 	{}
 
 	ConversationView conversation = {};

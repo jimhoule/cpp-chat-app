@@ -8,11 +8,11 @@
 // **********
 // * PUBLIC *
 // **********
-void MessageHistories::Add(const std::string& conversationId)
+void MessageHistories::Add(std::string conversationId)
 {
 	MessageHistory messageHistory = {};
 	messageHistory.isLoading = true;
-	m_messageHistoriesMap[conversationId] = std::move(messageHistory);
+	m_messageHistoriesMap[std::move(conversationId)] = std::move(messageHistory);
 }
 
 void MessageHistories::AppendLiveMessage(const MessageView& message)

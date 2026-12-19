@@ -3,11 +3,13 @@
 #include "socket/SocketEvent.h"
 #include "views/MessagesReadStateView.h"
 
+#include <utility>
+
 struct MessagesMarkedReadSocketEventPayload
 {
 	MessagesMarkedReadSocketEventPayload() = default;
-	MessagesMarkedReadSocketEventPayload(const MessagesReadStateView& messagesReadState)
-		: messagesReadState(messagesReadState)
+	MessagesMarkedReadSocketEventPayload(MessagesReadStateView messagesReadState)
+		: messagesReadState(std::move(messagesReadState))
 	{}
 
 	MessagesReadStateView messagesReadState;
@@ -15,6 +17,6 @@ struct MessagesMarkedReadSocketEventPayload
 
 struct MessagesMarkedReadSocketEvent : public SocketEvent<MessagesMarkedReadSocketEventPayload>
 {
-	MessagesMarkedReadSocketEvent(MessagesMarkedReadSocketEventPayload payload) :  SocketEvent(SocketEventName::MESSAGES_MARKED_READ, payload)
+	MessagesMarkedReadSocketEvent(MessagesMarkedReadSocketEventPayload payload) :  SocketEvent(SocketEventName::MESSAGES_MARKED_READ, std::move(payload))
 	{}
 };

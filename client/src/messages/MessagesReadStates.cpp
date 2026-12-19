@@ -1,5 +1,7 @@
 #include "messages/MessagesReadStates.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -48,18 +50,20 @@ void MessagesReadStates::Remove(const std::string& conversationId)
 	m_messagesReadStatesMap.erase(conversationId);
 }
 
-void MessagesReadStates::Set(const MessagesReadStateView& messagesReadState)
+void MessagesReadStates::Set(MessagesReadStateView messagesReadState)
 {
-	m_messagesReadStatesMap[messagesReadState.conversationId] = messagesReadState;
+	// NOTE: The key is a copy of the conversation id because the moved read state keeps its own
+	m_messagesReadStatesMap[messagesReadState.conversationId] = std::move(messagesReadState);
 }
 
-void MessagesReadStates::SetAll(const std::vector<MessagesReadStateView>& messagesReadStates)
+void MessagesReadStates::SetAll(std::vector<MessagesReadStateView> messagesReadStates)
 {
 	Clear();
 
-	for (const MessagesReadStateView& messagesReadState : messagesReadStates)
+	for (MessagesReadStateView& messagesReadState : messagesReadStates)
 	{
-		m_messagesReadStatesMap[messagesReadState.conversationId] = messagesReadState;
+		// NOTE: The key is a copy of the conversation id because the moved read state keeps its own
+		m_messagesReadStatesMap[messagesReadState.conversationId] = std::move(messagesReadState);
 	}
 }
 

@@ -4,12 +4,13 @@
 #include "socket/SocketEvent.h"
 
 #include <string>
+#include <utility>
 
 struct CloseConversationSocketEventPayload
 {
 	CloseConversationSocketEventPayload() = default;
-	CloseConversationSocketEventPayload(const std::string& id)
-		: id(id)
+	CloseConversationSocketEventPayload(std::string id)
+		: id(std::move(id))
 	{}
 
 	std::string id;
@@ -17,6 +18,6 @@ struct CloseConversationSocketEventPayload
 
 struct CloseConversationSocketEvent : public SocketEvent<CloseConversationSocketEventPayload>
 {
-	CloseConversationSocketEvent(CloseConversationSocketEventPayload payload) :  SocketEvent(SocketEventName::CLOSE_CONVERSATION, payload)
+	CloseConversationSocketEvent(CloseConversationSocketEventPayload payload) :  SocketEvent(SocketEventName::CLOSE_CONVERSATION, std::move(payload))
 	{}
 };

@@ -2,13 +2,14 @@
 
 #include "views/MessagesReadStateView.h"
 
+#include <utility>
 #include <vector>
 
 struct AllOpenMessagesReadStatesFoundEvent
 {
 	AllOpenMessagesReadStatesFoundEvent() = default;
-	AllOpenMessagesReadStatesFoundEvent(const std::vector<MessagesReadStateView>& messagesReadStates)
-		: messagesReadStates(messagesReadStates)
+	AllOpenMessagesReadStatesFoundEvent(std::vector<MessagesReadStateView> messagesReadStates)
+		: messagesReadStates(std::move(messagesReadStates))
 	{}
 
 	std::vector<MessagesReadStateView> messagesReadStates = {};

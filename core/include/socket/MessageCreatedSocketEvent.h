@@ -4,11 +4,12 @@
 #include "views/MessageView.h"
 
 #include <string>
+#include <utility>
 
 struct MessageCreatedSocketEventPayload
 {
 	MessageCreatedSocketEventPayload() = default;
-	MessageCreatedSocketEventPayload(const MessageView& message) : message(message)
+	MessageCreatedSocketEventPayload(MessageView message) : message(std::move(message))
 	{}
 
 	MessageView message = {};
@@ -16,6 +17,6 @@ struct MessageCreatedSocketEventPayload
 
 struct MessageCreatedSocketEvent : public SocketEvent<MessageCreatedSocketEventPayload>
 {
-	MessageCreatedSocketEvent(MessageCreatedSocketEventPayload payload) :  SocketEvent(SocketEventName::MESSAGE_CREATED, payload)
+	MessageCreatedSocketEvent(MessageCreatedSocketEventPayload payload) :  SocketEvent(SocketEventName::MESSAGE_CREATED, std::move(payload))
 	{}
 };

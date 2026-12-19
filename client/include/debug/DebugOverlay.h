@@ -19,7 +19,7 @@ public:
 
 	DebugOverlay(const Gui& gui, LayerStack& layerStack);
 
-	void AddScreenMessage(const ScreenMessage& screenMessage);
+	void AddScreenMessage(ScreenMessage screenMessage);
 	void Render();
 
 private:

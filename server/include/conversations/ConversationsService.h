@@ -170,11 +170,11 @@ private:
 	// NOTE: Borrowed from the module, which owns it and outlives this service
 	const Logger& m_logger;
 
-	[[nodiscard]] UserViewsMap BuildUserViewsMap(const std::unordered_set<std::string>& userIds) const;
+	[[nodiscard]] UserViewsMap BuildUserViewsMap(std::unordered_set<std::string> userIds) const;
 	[[nodiscard]] std::unordered_set<std::string> CollectUserIds(const std::vector<Conversation>& conversations) const;
-	[[nodiscard]] std::vector<ConversationView> ConvertConversationsToConversationViews(const std::vector<Conversation>& conversations) const;
-	[[nodiscard]] ConversationView ConvertConversationToConversationView(const Conversation& conversation) const;
-	[[nodiscard]] ConversationView ConvertConversationToConversationView(const Conversation& conversation, const UserViewsMap& userViewsMap) const;
+	[[nodiscard]] std::vector<ConversationView> ConvertConversationsToConversationViews(std::vector<Conversation> conversations) const;
+	[[nodiscard]] ConversationView ConvertConversationToConversationView(Conversation conversation) const;
+	[[nodiscard]] ConversationView ConvertConversationToConversationView(Conversation conversation, const UserViewsMap& userViewsMap) const;
 	// NOTE: Adds initiator user id to user ids, sorts and deduplicates, every method taking user ids goes through it
 	[[nodiscard]] std::vector<std::string> NormalizeUserIds(const std::string& initiatorUserId, const std::vector<std::string>& userIds) const;
 };

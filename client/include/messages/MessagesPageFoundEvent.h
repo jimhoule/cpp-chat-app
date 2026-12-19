@@ -3,13 +3,14 @@
 #include "views/MessagesPageView.h"
 
 #include <string>
+#include <utility>
 
 struct MessagesPageFoundEvent
 {
 	MessagesPageFoundEvent() = default;
-	MessagesPageFoundEvent(const MessagesPageView& messagesPage, const std::string& conversationId)
-		: messagesPage(messagesPage)
-		, conversationId(conversationId)
+	MessagesPageFoundEvent(MessagesPageView messagesPage, std::string conversationId)
+		: messagesPage(std::move(messagesPage))
+		, conversationId(std::move(conversationId))
 	{}
 
 	MessagesPageView messagesPage = {};

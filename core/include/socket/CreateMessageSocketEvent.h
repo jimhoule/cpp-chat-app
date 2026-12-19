@@ -3,11 +3,12 @@
 #include "SocketEvent.h"
 
 #include <string>
+#include <utility>
 
 struct CreateMessageSocketEventPayload
 {
 	CreateMessageSocketEventPayload() = default;
-	CreateMessageSocketEventPayload(const std::string& conversationId, const std::string& text) : conversationId(conversationId), text(text)
+	CreateMessageSocketEventPayload(std::string conversationId, std::string text) : conversationId(std::move(conversationId)), text(std::move(text))
 	{}
 
 	std::string conversationId;
@@ -16,6 +17,6 @@ struct CreateMessageSocketEventPayload
 
 struct CreateMessageSocketEvent : public SocketEvent<CreateMessageSocketEventPayload>
 {
-	CreateMessageSocketEvent(CreateMessageSocketEventPayload payload) :  SocketEvent(SocketEventName::CREATE_MESSAGE, payload)
+	CreateMessageSocketEvent(CreateMessageSocketEventPayload payload) :  SocketEvent(SocketEventName::CREATE_MESSAGE, std::move(payload))
 	{}
 };

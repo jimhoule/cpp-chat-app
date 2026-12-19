@@ -1,5 +1,7 @@
 #include "messages/MessagesApi.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -48,68 +50,68 @@ IObservable<MessagesReadStateFoundEvent>& MessagesApi::GetMessagesReadStateFound
 	return m_messagesReadStateFoundSubject;
 }
 
-void MessagesApi::Create(const CreateMessageParams& createMessageParams)
+void MessagesApi::Create(CreateMessageParams createMessageParams)
 {
 	// Serializes create message socket event
-	const CreateMessageSocketEventPayload createMessageSocketEventPayload(
-		createMessageParams.conversationId,
-		createMessageParams.text
+	CreateMessageSocketEventPayload createMessageSocketEventPayload(
+		std::move(createMessageParams.conversationId),
+		std::move(createMessageParams.text)
 	);
-	const CreateMessageSocketEvent createMessageSocketEvent(createMessageSocketEventPayload);
-	const std::string serializedCreateMessageSocketEvent = m_createMessageSocketEventSerializer.Serialize(createMessageSocketEvent);
+	const CreateMessageSocketEvent createMessageSocketEvent(std::move(createMessageSocketEventPayload));
+	std::string serializedCreateMessageSocketEvent = m_createMessageSocketEventSerializer.Serialize(createMessageSocketEvent);
 
 	// Sends create message socket event
-	m_tcpClient.Send(serializedCreateMessageSocketEvent);
+	m_tcpClient.Send(std::move(serializedCreateMessageSocketEvent));
 }
 
 void MessagesApi::FindAllOpenReadStates()
 {
 	// Serializes find all open messages read states by user id socket event
-	const FindAllOpenMessagesReadStatesByUserIdSocketEventPayload findAllOpenMessagesReadStatesByUserIdSocketEventPayload;
-	const FindAllOpenMessagesReadStatesByUserIdSocketEvent findAllOpenMessagesReadStatesByUserIdSocketEvent(findAllOpenMessagesReadStatesByUserIdSocketEventPayload);
-	const std::string serializedFindAllOpenMessagesReadStatesByUserIdSocketEvent = m_findAllOpenMessagesReadStatesByUserIdSocketEventSerializer.Serialize(findAllOpenMessagesReadStatesByUserIdSocketEvent);
+	FindAllOpenMessagesReadStatesByUserIdSocketEventPayload findAllOpenMessagesReadStatesByUserIdSocketEventPayload;
+	const FindAllOpenMessagesReadStatesByUserIdSocketEvent findAllOpenMessagesReadStatesByUserIdSocketEvent(std::move(findAllOpenMessagesReadStatesByUserIdSocketEventPayload));
+	std::string serializedFindAllOpenMessagesReadStatesByUserIdSocketEvent = m_findAllOpenMessagesReadStatesByUserIdSocketEventSerializer.Serialize(findAllOpenMessagesReadStatesByUserIdSocketEvent);
 
 	// Sends find all open messages read states by user id socket event
-	m_tcpClient.Send(serializedFindAllOpenMessagesReadStatesByUserIdSocketEvent);
+	m_tcpClient.Send(std::move(serializedFindAllOpenMessagesReadStatesByUserIdSocketEvent));
 }
 
-void MessagesApi::FindPage(const FindMessagesPageParams& findMessagesPageParams)
+void MessagesApi::FindPage(FindMessagesPageParams findMessagesPageParams)
 {
 	// Serializes find messages page by conversation id socket event
-	const FindMessagesPageByConversationIdSocketEventPayload findMessagesPageByConversationIdSocketEventPayload(
-		findMessagesPageParams.conversationId,
-		findMessagesPageParams.cursor
+	FindMessagesPageByConversationIdSocketEventPayload findMessagesPageByConversationIdSocketEventPayload(
+		std::move(findMessagesPageParams.conversationId),
+		std::move(findMessagesPageParams.cursor)
 	);
-	const FindMessagesPageByConversationIdSocketEvent findMessagesPageByConversationIdSocketEvent(findMessagesPageByConversationIdSocketEventPayload);
-	const std::string serializedFindMessagesPageByConversationIdSocketEvent = m_findMessagesPageByConversationIdSocketEventSerializer.Serialize(findMessagesPageByConversationIdSocketEvent);
+	const FindMessagesPageByConversationIdSocketEvent findMessagesPageByConversationIdSocketEvent(std::move(findMessagesPageByConversationIdSocketEventPayload));
+	std::string serializedFindMessagesPageByConversationIdSocketEvent = m_findMessagesPageByConversationIdSocketEventSerializer.Serialize(findMessagesPageByConversationIdSocketEvent);
 
 	// Sends find messages page by conversation id socket event
-	m_tcpClient.Send(serializedFindMessagesPageByConversationIdSocketEvent);
+	m_tcpClient.Send(std::move(serializedFindMessagesPageByConversationIdSocketEvent));
 }
 
-void MessagesApi::FindReadState(const FindMessagesReadStateParams& findMessagesReadStateParams)
+void MessagesApi::FindReadState(FindMessagesReadStateParams findMessagesReadStateParams)
 {
 	// Serializes find messages read state by conversation id socket event
-	const FindMessagesReadStateByConversationIdSocketEventPayload findMessagesReadStateByConversationIdSocketEventPayload(findMessagesReadStateParams.conversationId);
-	const FindMessagesReadStateByConversationIdSocketEvent findMessagesReadStateByConversationIdSocketEvent(findMessagesReadStateByConversationIdSocketEventPayload);
-	const std::string serializedFindMessagesReadStateByConversationIdSocketEvent = m_findMessagesReadStateByConversationIdSocketEventSerializer.Serialize(findMessagesReadStateByConversationIdSocketEvent);
+	FindMessagesReadStateByConversationIdSocketEventPayload findMessagesReadStateByConversationIdSocketEventPayload(std::move(findMessagesReadStateParams.conversationId));
+	const FindMessagesReadStateByConversationIdSocketEvent findMessagesReadStateByConversationIdSocketEvent(std::move(findMessagesReadStateByConversationIdSocketEventPayload));
+	std::string serializedFindMessagesReadStateByConversationIdSocketEvent = m_findMessagesReadStateByConversationIdSocketEventSerializer.Serialize(findMessagesReadStateByConversationIdSocketEvent);
 
 	// Sends find messages read state by conversation id socket event
-	m_tcpClient.Send(serializedFindMessagesReadStateByConversationIdSocketEvent);
+	m_tcpClient.Send(std::move(serializedFindMessagesReadStateByConversationIdSocketEvent));
 }
 
-void MessagesApi::MarkRead(const MarkMessagesReadParams& markMessagesReadParams)
+void MessagesApi::MarkRead(MarkMessagesReadParams markMessagesReadParams)
 {
 	// Serializes mark messages read socket event
-	const MarkMessagesReadSocketEventPayload markMessagesReadSocketEventPayload(
-		markMessagesReadParams.conversationId,
-		markMessagesReadParams.messageId
+	MarkMessagesReadSocketEventPayload markMessagesReadSocketEventPayload(
+		std::move(markMessagesReadParams.conversationId),
+		std::move(markMessagesReadParams.messageId)
 	);
-	const MarkMessagesReadSocketEvent markMessagesReadSocketEvent(markMessagesReadSocketEventPayload);
-	const std::string serializedMarkMessagesReadSocketEvent = m_markMessagesReadSocketEventSerializer.Serialize(markMessagesReadSocketEvent);
+	const MarkMessagesReadSocketEvent markMessagesReadSocketEvent(std::move(markMessagesReadSocketEventPayload));
+	std::string serializedMarkMessagesReadSocketEvent = m_markMessagesReadSocketEventSerializer.Serialize(markMessagesReadSocketEvent);
 
 	// Sends mark messages read socket event
-	m_tcpClient.Send(serializedMarkMessagesReadSocketEvent);
+	m_tcpClient.Send(std::move(serializedMarkMessagesReadSocketEvent));
 }
 
 // ***********
@@ -117,48 +119,48 @@ void MessagesApi::MarkRead(const MarkMessagesReadParams& markMessagesReadParams)
 // ***********
 void MessagesApi::HandleAllOpenMessagesReadStatesFound(const TcpClient::EventContext& context)
 {
-	const AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload allOpenMessagesReadStatesFoundByUserIdSocketEventPayload = m_allOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload allOpenMessagesReadStatesFoundByUserIdSocketEventPayload = m_allOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Sends event to subcriptions
-	const AllOpenMessagesReadStatesFoundEvent allOpenMessagesReadStatesFoundEvent(allOpenMessagesReadStatesFoundByUserIdSocketEventPayload.messagesReadStates);
+	const AllOpenMessagesReadStatesFoundEvent allOpenMessagesReadStatesFoundEvent(std::move(allOpenMessagesReadStatesFoundByUserIdSocketEventPayload.messagesReadStates));
 	m_allOpenMessagesReadStatesFoundSubject.Notify(allOpenMessagesReadStatesFoundEvent);
 }
 
 void MessagesApi::HandleMessageCreated(const TcpClient::EventContext& context)
 {
-	const MessageCreatedSocketEventPayload messageCreatedSocketEventPayload = m_messageCreatedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	MessageCreatedSocketEventPayload messageCreatedSocketEventPayload = m_messageCreatedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Sends event to subcriptions
-	const MessageCreatedEvent messageCreatedEvent(messageCreatedSocketEventPayload.message);
+	const MessageCreatedEvent messageCreatedEvent(std::move(messageCreatedSocketEventPayload.message));
 	m_messageCreatedSubject.Notify(messageCreatedEvent);
 }
 
 void MessagesApi::HandleMessagesMarkedRead(const TcpClient::EventContext& context)
 {
-	const MessagesMarkedReadSocketEventPayload messagesMarkedReadSocketEventPayload = m_messagesMarkedReadSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	MessagesMarkedReadSocketEventPayload messagesMarkedReadSocketEventPayload = m_messagesMarkedReadSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Sends event to subcriptions
-	const MessagesMarkedReadEvent messagesMarkedReadEvent(messagesMarkedReadSocketEventPayload.messagesReadState);
+	const MessagesMarkedReadEvent messagesMarkedReadEvent(std::move(messagesMarkedReadSocketEventPayload.messagesReadState));
 	m_messagesMarkedReadSubject.Notify(messagesMarkedReadEvent);
 }
 
 void MessagesApi::HandleMessagesPageFound(const TcpClient::EventContext& context)
 {
-	const MessagesPageFoundByConversationIdSocketEventPayload messagesPageFoundByConversationIdSocketEventPayload = m_messagesPageFoundByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	MessagesPageFoundByConversationIdSocketEventPayload messagesPageFoundByConversationIdSocketEventPayload = m_messagesPageFoundByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Sends event to subcriptions
 	const MessagesPageFoundEvent messagesPageFoundEvent(
-		messagesPageFoundByConversationIdSocketEventPayload.messagesPage,
-		messagesPageFoundByConversationIdSocketEventPayload.conversationId
+		std::move(messagesPageFoundByConversationIdSocketEventPayload.messagesPage),
+		std::move(messagesPageFoundByConversationIdSocketEventPayload.conversationId)
 	);
 	m_messagesPageFoundSubject.Notify(messagesPageFoundEvent);
 }
 
 void MessagesApi::HandleMessagesReadStateFound(const TcpClient::EventContext& context)
 {
-	const MessagesReadStateFoundByConversationIdSocketEventPayload messagesReadStateFoundByConversationIdSocketEventPayload = m_messagesReadStateFoundByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	MessagesReadStateFoundByConversationIdSocketEventPayload messagesReadStateFoundByConversationIdSocketEventPayload = m_messagesReadStateFoundByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Sends event to subcriptions
-	const MessagesReadStateFoundEvent messagesReadStateFoundEvent(messagesReadStateFoundByConversationIdSocketEventPayload.messagesReadState);
+	const MessagesReadStateFoundEvent messagesReadStateFoundEvent(std::move(messagesReadStateFoundByConversationIdSocketEventPayload.messagesReadState));
 	m_messagesReadStateFoundSubject.Notify(messagesReadStateFoundEvent);
 }

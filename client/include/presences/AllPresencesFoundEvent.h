@@ -2,13 +2,14 @@
 
 #include "views/PresenceView.h"
 
+#include <utility>
 #include <vector>
 
 struct AllPresencesFoundEvent
 {
 	AllPresencesFoundEvent() = default;
-	AllPresencesFoundEvent(const std::vector<PresenceView>& presences)
-		: presences(presences)
+	AllPresencesFoundEvent(std::vector<PresenceView> presences)
+		: presences(std::move(presences))
 	{}
 
 	std::vector<PresenceView> presences = {};

@@ -2,11 +2,13 @@
 
 #include "views/UserView.h"
 
+#include <utility>
+
 struct AuthenticatedEvent
 {
 	AuthenticatedEvent() = default;
-	AuthenticatedEvent(const UserView& user)
-		: user(user)
+	AuthenticatedEvent(UserView user)
+		: user(std::move(user))
 	{}
 
 	UserView user = {};

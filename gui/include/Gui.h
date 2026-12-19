@@ -9,6 +9,7 @@
 #include <imgui/imgui.h>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 class Gui
@@ -172,13 +173,6 @@ public:
 		std::vector<Item> items;
 	};
 
-	struct Text
-	{
-		std::string value;
-		Rgba color = {};
-		Font font = {};
-	};
-
 	struct Image
 	{
 		unsigned int textureId;
@@ -207,6 +201,8 @@ public:
 		Vector2 size;
 		Vector2 position = Vector2(UNSET, UNSET);
 		Vector2 padding = Vector2(0.0f, 0.0f);
+		// NOTE: An UNSET axis keeps the spacing of the parent
+		Vector2 itemSpacing = Vector2(UNSET, UNSET);
 		Rgba bgColor = {};
 		Rgba backdropColor = {};
 		Scrollbar scrollbar = { {}, {}, UNSET, Scrollbar::Mode::DISABLED };
@@ -227,6 +223,24 @@ public:
 	{
 		Rgba color = {};
 		std::string text;
+	};
+
+	struct Text
+	{
+		std::string value;
+		Rgba color = {};
+		Font font = {};
+	};
+
+	struct TextWrapped
+	{
+		Text text;
+		/**
+		 * NOTES:
+		 * 	- Height of each line with its text centered in it (like CSS line-height)
+		 * 	- UNSET keeps lines as tall as the font size
+		 */
+		float lineHeight = UNSET;
 	};
 
 	struct TextInput
@@ -332,7 +346,7 @@ public:
 	void DrawNode(const Node& node) const;
 	void DrawModal(const Modal& modal) const;
 	void DrawText(const Text& text) const;
-	void DrawTextWrapped(const Text& Text) const;
+	void DrawTextWrapped(const TextWrapped& textWrapped) const;
 	void DrawTextInputMultiline(std::string& value, const TextInputMultiline& textInputMultiline) const;
 	void DrawTextInputSingleline(std::string& value, const TextInputSingleline& textInputSingleline) const;
 	void DrawTreeNode(const TreeNode& rootTreeNode) const;
@@ -356,17 +370,17 @@ public:
 		std::vector<DropDownMenu::Item> dropDownMenuItems = {};
 		for(const T& suggestion: suggestions)
 		{
-			const std::string label = searchInput.ExtractLabel(suggestion);
+			std::string label = searchInput.ExtractLabel(suggestion);
 
 			DropDownMenu::Item dropDownMenuItem = {};
-			dropDownMenuItem.text = label;
+			dropDownMenuItem.text = std::move(label);
 			dropDownMenuItem.textColor = searchInput.textInputSingleline.textInput.textColor;
 			dropDownMenuItem.bgColorHovered = searchInput.suggestionBgColorHovered;
 			dropDownMenuItem.OnClick = [&searchInput, &suggestion]() {
 				searchInput.OnSelect(suggestion);
 			};
 
-			dropDownMenuItems.push_back(dropDownMenuItem);
+			dropDownMenuItems.push_back(std::move(dropDownMenuItem));
 		}
 
 		// Calculates drop down menu size
@@ -387,7 +401,7 @@ public:
 		dropDownMenu.outerPadding = Vector2(15.0f, 15.0f);
 		dropDownMenu.bgColor = searchInput.textInputSingleline.textInput.bgColor;
 		dropDownMenu.itemPadding = Vector2(0.0f, 5.0f);
-		dropDownMenu.items = dropDownMenuItems;
+		dropDownMenu.items = std::move(dropDownMenuItems);
 
 		DrawDropDownMenu(dropDownMenu);
 	}
@@ -402,12 +416,6 @@ public:
 	void DrawRawWindow(const RawWindow& rawWindow) const;
 
 	// Modals helpers
-	/**
-	 * NOTES:
-	 * 	- Asks ImGui
-	 * 	- True for any open popup (our modals are the only ImGui popups and the drop down menu is drawn by hand)
-	 */
-	[[nodiscard]] bool AreAnyModalsOpen() const;
 	// NOTE: OpenModal() must be called from the same window that draws the modal (ImGui builds the popup id from the current window)
 	void OpenModal(const std::string& id) const;
 	// NOTE: CloseModal() must be called from inside the modal's content (ImGui closes the popup being drawn)
@@ -417,6 +425,7 @@ public:
 	void AlignCenter(Vector2 elementSize) const;
 	void AlignCenterX(float elementWidth) const;
 	void AlignCenterY(float elementHeight) const;
+	// NOTE: Uses ImGui::GetContentRegionAvail() so it measures the available space from where the cursor is at the moment it is called
 	void DisplayInline() const;
 	/**
 	 * NOTES:
@@ -462,16 +471,20 @@ private:
 	ImFont* m_boldFont = nullptr;
 
 	void DrawImagePositioned(const ImagePositioned& imagePositioned) const;
-	void DrawPlaceholder(const Placeholder& placeholder) const;
+	// NOTE: Pops what PushItemSpacing() pushed for the same item spacing
+	void PopItemSpacing(const Vector2& itemSpacing) const;
 	// NOTE: Pops what PushScrollbarStyles() pushed for the same scrollbar
 	void PopScrollbarStyles(const Scrollbar& scrollbar) const;
 	// NOTE: Pops what PushTextFont() pushed
 	void PopTextFont() const;
 	void PopTextInputStyles() const;
+	void PushItemSpacing(const Vector2& itemSpacing) const;
 	void PushScrollbarStyles(const Scrollbar& scrollbar) const;
 	// NOTE: Pushes the font with its size and weight (one ImGui font push and the caller always pops it with PopTextFont())
 	void PushTextFont(const Font& font) const;
 	void PushTextInputStyles(const TextInput& textInput) const;
+	// NOTE: Static because ImGui takes a plain function pointer
+	static int ResizeTextInputValue(ImGuiInputTextCallbackData* callbackData);
 	[[nodiscard]] ImGuiWindowFlags ToImGuiWindowFlags(const WindowOptions& windowOptions) const;
 	[[nodiscard]] ImGuiWindowFlags ToImGuiWindowFlags(Scrollbar::Mode scrollbarMode) const;
 	[[nodiscard]] ImU32 ToImU32(const Rgba& color) const;

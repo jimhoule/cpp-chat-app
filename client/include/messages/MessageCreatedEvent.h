@@ -2,11 +2,13 @@
 
 #include "views/MessageView.h"
 
+#include <utility>
+
 struct MessageCreatedEvent
 {
 	MessageCreatedEvent() = default;
-	MessageCreatedEvent(const MessageView& message)
-		: message(message)
+	MessageCreatedEvent(MessageView message)
+		: message(std::move(message))
 	{}
 
 	MessageView message = {};

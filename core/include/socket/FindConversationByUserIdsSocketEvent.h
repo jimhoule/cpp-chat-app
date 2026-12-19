@@ -4,13 +4,14 @@
 #include "socket/SocketEvent.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 struct FindConversationByUserIdsSocketEventPayload
 {
 	FindConversationByUserIdsSocketEventPayload() = default;
-	FindConversationByUserIdsSocketEventPayload(const std::vector<std::string>& userIds)
-		: userIds(userIds)
+	FindConversationByUserIdsSocketEventPayload(std::vector<std::string> userIds)
+		: userIds(std::move(userIds))
 	{}
 
 	std::vector<std::string> userIds;
@@ -18,6 +19,6 @@ struct FindConversationByUserIdsSocketEventPayload
 
 struct FindConversationByUserIdsSocketEvent : public SocketEvent<FindConversationByUserIdsSocketEventPayload>
 {
-	FindConversationByUserIdsSocketEvent(FindConversationByUserIdsSocketEventPayload payload) :  SocketEvent(SocketEventName::FIND_CONVERSATION_BY_USER_IDS, payload)
+	FindConversationByUserIdsSocketEvent(FindConversationByUserIdsSocketEventPayload payload) :  SocketEvent(SocketEventName::FIND_CONVERSATION_BY_USER_IDS, std::move(payload))
 	{}
 };

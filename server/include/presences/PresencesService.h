@@ -22,7 +22,8 @@ public:
 	enum class PresencesResultCode
 	{
 		OK,
-		NOT_CONVERSATION_USER
+		NOT_CONVERSATION_USER,
+		TOO_MANY_USERS
 	};
 
 	using PresenceChangeResult = ServiceResult<PresencesResultCode, IPresencesRepository::PresenceChange>;
@@ -78,7 +79,7 @@ private:
 	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
 	[[maybe_unused]] const Logger& m_logger;
 
-	[[nodiscard]] std::vector<PresenceView> ConvertPresencesToPresenceViews(const std::vector<Presence>& presences) const;
-	[[nodiscard]] PresenceView ConvertPresenceToPresenceView(const Presence& presence) const;
+	[[nodiscard]] std::vector<PresenceView> ConvertPresencesToPresenceViews(std::vector<Presence> presences) const;
+	[[nodiscard]] PresenceView ConvertPresenceToPresenceView(Presence presence) const;
 	[[nodiscard]] PresenceViewStatus ConvertPresenceStatusToPresenceViewStatus(PresenceStatus presenceStatus) const;
 };

@@ -4,6 +4,8 @@
 #include "socket/SocketEvent.h"
 #include "socket/SocketEventName.h"
 
+#include <utility>
+
 struct ErrorSocketEventPayload
 {
 	ErrorSocketEventPayload() = default;
@@ -21,6 +23,6 @@ struct ErrorSocketEventPayload
 struct ErrorSocketEvent : public SocketEvent<ErrorSocketEventPayload>
 {
 	ErrorSocketEvent(ErrorSocketEventPayload payload)
-		: SocketEvent(SocketEventName::ERROR, payload)
+		: SocketEvent(SocketEventName::ERROR, std::move(payload))
 	{}
 };

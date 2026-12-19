@@ -5,14 +5,15 @@
 #include "views/UserView.h"
 
 #include <string>
+#include <utility>
 
 struct LoggedinSocketEventPayload
 {
 	LoggedinSocketEventPayload() = default;
-	LoggedinSocketEventPayload(const std::string& sessionId, const UserView& user, const PresenceView& presence)
-		: sessionId(sessionId)
-		, user(user)
-		, presence(presence)
+	LoggedinSocketEventPayload(std::string sessionId, UserView user, PresenceView presence)
+		: sessionId(std::move(sessionId))
+		, user(std::move(user))
+		, presence(std::move(presence))
 	{}
 
 	std::string sessionId;
@@ -28,6 +29,6 @@ struct LoggedinSocketEventPayload
 struct LoggedinSocketEvent : public SocketEvent<LoggedinSocketEventPayload>
 {
 	LoggedinSocketEvent(LoggedinSocketEventPayload payload)
-		: SocketEvent(SocketEventName::LOGGEDIN, payload)
+		: SocketEvent(SocketEventName::LOGGEDIN, std::move(payload))
 	{}
 };

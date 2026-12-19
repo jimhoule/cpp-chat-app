@@ -6,6 +6,8 @@
 #include "serializers/ErrorSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
 
+#include <utility>
+
 TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, const Logger& logger)
 {
 	return [&tcpServer, &logger](const std::exception& exception, TcpServer::EventErrorContext& context) {
@@ -33,8 +35,8 @@ TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, const Logger& lo
 
 		// Sends error socket event
 		ErrorSocketEventSerializer errorSocketEventSerializer = {};
-		const ErrorSocketEventPayload errorSocketEventPayload(socketErrorCode, context.eventName);
-		const ErrorSocketEvent errorSocketEvent(errorSocketEventPayload);
+		ErrorSocketEventPayload errorSocketEventPayload(socketErrorCode, context.eventName);
+		const ErrorSocketEvent errorSocketEvent(std::move(errorSocketEventPayload));
 		tcpServer.SendTo(context.clientSocket, errorSocketEventSerializer.Serialize(errorSocketEvent));
 	};
 }

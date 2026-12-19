@@ -3,11 +3,12 @@
 #include "SocketEvent.h"
 
 #include <string>
+#include <utility>
 
 struct AuthenticateSocketEventPayload
 {
 	AuthenticateSocketEventPayload() = default;
-	AuthenticateSocketEventPayload(const std::string& sessionId) : sessionId(sessionId)
+	AuthenticateSocketEventPayload(std::string sessionId) : sessionId(std::move(sessionId))
 	{}
 
 	std::string sessionId;
@@ -15,6 +16,6 @@ struct AuthenticateSocketEventPayload
 
 struct AuthenticateSocketEvent : public SocketEvent<AuthenticateSocketEventPayload>
 {
-	AuthenticateSocketEvent(AuthenticateSocketEventPayload payload) :  SocketEvent(SocketEventName::AUTHENTICATE, payload)
+	AuthenticateSocketEvent(AuthenticateSocketEventPayload payload) :  SocketEvent(SocketEventName::AUTHENTICATE, std::move(payload))
 	{}
 };

@@ -3,11 +3,12 @@
 #include "SocketEvent.h"
 
 #include <string>
+#include <utility>
 
 struct LogoutSocketEventPayload
 {
 	LogoutSocketEventPayload() = default;
-	LogoutSocketEventPayload(const std::string& sessionId) : sessionId(sessionId)
+	LogoutSocketEventPayload(std::string sessionId) : sessionId(std::move(sessionId))
 	{}
 
 	std::string sessionId;
@@ -15,6 +16,6 @@ struct LogoutSocketEventPayload
 
 struct LogoutSocketEvent : public SocketEvent<LogoutSocketEventPayload>
 {
-	LogoutSocketEvent(LogoutSocketEventPayload payload) :  SocketEvent(SocketEventName::LOGOUT, payload)
+	LogoutSocketEvent(LogoutSocketEventPayload payload) :  SocketEvent(SocketEventName::LOGOUT, std::move(payload))
 	{}
 };

@@ -7,6 +7,9 @@
 #include "themes/Theme.h"
 #include "themes/ThemeSwitcher.h"
 
+#include <cmath>
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -64,11 +67,11 @@ void LoginLayer::OnRender()
 		 */
 		const float formGap = 18.0f;
 		const float formPadding = 35.0f;
-		const float inputHeight = FORM_BODY_TEXT_STYLE.fontSize + 14.0f * 2.0f;
-		const float buttonHeight = FORM_BUTTON_TEXT_STYLE.fontSize + 14.0f * 2.0f;
-		const float titleContainerHeight = FORM_BRAND_TEXT_STYLE.fontSize + formGap + FORM_BODY_TEXT_STYLE.fontSize;
+		const float inputHeight = BODY_TEXT_STYLE.fontSize + 14.0f * 2.0f;
+		const float buttonHeight = BUTTON_TEXT_STYLE.fontSize + 14.0f * 2.0f;
+		const float titleContainerHeight = FORM_BRAND_TEXT_STYLE.fontSize + formGap + BODY_TEXT_STYLE.fontSize;
 		const float inputsContainerHeight = inputHeight * 2.0f + formGap;
-		const float buttonsContainerHeight = buttonHeight + formGap + FORM_LINK_TEXT_STYLE.fontSize;
+		const float buttonsContainerHeight = buttonHeight + formGap + LINK_TEXT_STYLE.fontSize;
 		const float loginFormContainerHeight = formPadding * 2.0f + titleContainerHeight + formGap + inputsContainerHeight + formGap + buttonsContainerHeight;
 
 		// LOGIN FORM CONTAINER
@@ -105,8 +108,8 @@ void LoginLayer::OnRender()
 
 				// SUBTITLE TEXT
 				Gui::Font subtitleTextFont = {};
-				subtitleTextFont.size = FORM_BODY_TEXT_STYLE.fontSize;
-				subtitleTextFont.weight = FORM_BODY_TEXT_STYLE.fontWeight;
+				subtitleTextFont.size = BODY_TEXT_STYLE.fontSize;
+				subtitleTextFont.weight = BODY_TEXT_STYLE.fontWeight;
 
 				Gui::Text subtitleText = {};
 				subtitleText.value = "Sign in to continue";
@@ -135,21 +138,21 @@ void LoginLayer::OnRender()
 				emailTextInputPlaceholder.text = "Email";
 
 				Gui::Font emailTextInputFont = {};
-				emailTextInputFont.size = FORM_BODY_TEXT_STYLE.fontSize;
-				emailTextInputFont.weight = FORM_BODY_TEXT_STYLE.fontWeight;
+				emailTextInputFont.size = BODY_TEXT_STYLE.fontSize;
+				emailTextInputFont.weight = BODY_TEXT_STYLE.fontWeight;
 
 				Gui::TextInput emailTextInput = {};
 				emailTextInput.id = "EmailTextInput";
 				emailTextInput.padding = Vector2(15.0f, 14.0f);
 				emailTextInput.cornerRounding = 8.0f;
 				emailTextInput.bgColor = theme.inputBackgroundColor;
-				emailTextInput.placeholder = emailTextInputPlaceholder;
+				emailTextInput.placeholder = std::move(emailTextInputPlaceholder);
 				emailTextInput.textColor = theme.textColor;
 				emailTextInput.font = emailTextInputFont;
 				emailTextInput.border = outlineBorder;
 
 				Gui::TextInputSingleline emailTextInputSingleline = {};
-				emailTextInputSingleline.textInput = emailTextInput;
+				emailTextInputSingleline.textInput = std::move(emailTextInput);
 				emailTextInputSingleline.width = inputsContainerAvailableSpace.x;
 
 				m_gui.DrawTextInputSingleline(m_email, emailTextInputSingleline);
@@ -160,21 +163,21 @@ void LoginLayer::OnRender()
 				passwordTextInputPlaceholder.text = "Password";
 
 				Gui::Font passwordTextInputFont = {};
-				passwordTextInputFont.size = FORM_BODY_TEXT_STYLE.fontSize;
-				passwordTextInputFont.weight = FORM_BODY_TEXT_STYLE.fontWeight;
+				passwordTextInputFont.size = BODY_TEXT_STYLE.fontSize;
+				passwordTextInputFont.weight = BODY_TEXT_STYLE.fontWeight;
 
 				Gui::TextInput passwordTextInput = {};
 				passwordTextInput.id = "PasswordTextInput";
 				passwordTextInput.padding = Vector2(15.0f, 14.0f);
 				passwordTextInput.cornerRounding = 8.0f;
 				passwordTextInput.bgColor = theme.inputBackgroundColor;
-				passwordTextInput.placeholder = passwordTextInputPlaceholder;
+				passwordTextInput.placeholder = std::move(passwordTextInputPlaceholder);
 				passwordTextInput.textColor = theme.textColor;
 				passwordTextInput.font = passwordTextInputFont;
 				passwordTextInput.border = outlineBorder;
 
 				Gui::TextInputSingleline passwordTextInputSingleline = {};
-				passwordTextInputSingleline.textInput = passwordTextInput;
+				passwordTextInputSingleline.textInput = std::move(passwordTextInput);
 				passwordTextInputSingleline.width = inputsContainerAvailableSpace.x;
 
 				m_gui.DrawTextInputSingleline(m_password, passwordTextInputSingleline);
@@ -193,8 +196,8 @@ void LoginLayer::OnRender()
 
 				// LOGIN BUTTON
 				Gui::Font loginButtonFont = {};
-				loginButtonFont.size = FORM_BUTTON_TEXT_STYLE.fontSize;
-				loginButtonFont.weight = FORM_BUTTON_TEXT_STYLE.fontWeight;
+				loginButtonFont.size = BUTTON_TEXT_STYLE.fontSize;
+				loginButtonFont.weight = BUTTON_TEXT_STYLE.fontWeight;
 
 				Gui::Button loginButton = {};
 				loginButton.label = "Login";
@@ -213,55 +216,26 @@ void LoginLayer::OnRender()
 
 				m_gui.DrawButton(loginButton);
 
-				// REGISTER BUTTON CONTAINER
-				Gui::Font registerFont = {};
-				registerFont.size = FORM_LINK_TEXT_STYLE.fontSize;
-				registerFont.weight = FORM_LINK_TEXT_STYLE.fontWeight;
+				// REGISTER BUTTON
+				Gui::Font registerButtonFont = {};
+				registerButtonFont.size = LINK_TEXT_STYLE.fontSize;
+				registerButtonFont.weight = LINK_TEXT_STYLE.fontWeight;
 
-				const std::string registerTextValue = "No account? ";
-				const Vector2 registerTextValueSize = m_gui.GetTextSize(registerTextValue, registerFont);
-
-				const std::string registerButtonLabel = "Register";
-				Vector2 registerButtonLabelSize = m_gui.GetTextSize(registerButtonLabel, registerFont);
-
-				/**
-				 * NOTES:
-				 * 	- The container is exactly as wide as the text and the label together
-				 * 	- The trailing space in registerTextValue separates the text from the link
-				 */
-				Gui::Container registerButtonContainer = {};
-				registerButtonContainer.id = "RegisterButtonContainer";
-				registerButtonContainer.size = Vector2(registerTextValueSize.x + registerButtonLabelSize.x, registerTextValueSize.y);
-				registerButtonContainer.bgColor = Rgba::TRANSPARENT;
-				registerButtonContainer.DrawContent = [this, &registerFont, &registerButtonLabel, &registerButtonLabelSize, &registerTextValue, &theme](const Gui::Container::State&) {
-					// REGISTER TEXT
-					Gui::Text registerText = {};
-					registerText.value = registerTextValue;
-					registerText.color = theme.mutedTextColor;
-					registerText.font = registerFont;
-
-					m_gui.DrawText(registerText);
-
-					// REGISTER BUTTON
-					Gui::Button registerButton = {};
-					registerButton.label = registerButtonLabel;
-					registerButton.size = registerButtonLabelSize;
-					registerButton.bgColor = Rgba::TRANSPARENT;
-					registerButton.bgColorActive = Rgba::TRANSPARENT;
-					registerButton.bgColorHovered = Rgba::TRANSPARENT;
-					registerButton.textColor = theme.linkTextColor;
-					registerButton.font = registerFont;
-					registerButton.OnClick = [this]() {
-						HandleRegisterButtonClicked();
-					};
-
-					// NOTE: No extra gap because the container width does not include one
-					m_gui.DisplayInline(0.0f);
-					m_gui.DrawButton(registerButton);
+				Gui::Button registerButton = {};
+				registerButton.label = "No account? Register";
+				// NOTE: As wide as its label in whole pixels and as tall as its font size
+				registerButton.size = Vector2(std::ceil(m_gui.GetTextSize(registerButton.label, registerButtonFont).x), LINK_TEXT_STYLE.fontSize);
+				registerButton.bgColor = Rgba::TRANSPARENT;
+				registerButton.bgColorActive = Rgba::TRANSPARENT;
+				registerButton.bgColorHovered = Rgba::TRANSPARENT;
+				registerButton.textColor = theme.linkTextColor;
+				registerButton.font = registerButtonFont;
+				registerButton.OnClick = [this]() {
+					HandleRegisterButtonClicked();
 				};
 
-				m_gui.AlignCenterX(registerButtonContainer.size.x);
-				m_gui.DrawContainer(registerButtonContainer);
+				m_gui.AlignCenterX(registerButton.size.x);
+				m_gui.DrawButton(registerButton);
 			};
 
 			m_gui.DrawContainer(buttonsContainer);
@@ -282,7 +256,7 @@ void LoginLayer::HandleLoginButtonClicked()
 	AuthApi::LoginParams loginParams = {};
 	loginParams.email = m_email;
 	loginParams.password = m_password;
-	m_authApi.Login(loginParams);
+	m_authApi.Login(std::move(loginParams));
 }
 
 void LoginLayer::HandleRegisterButtonClicked()

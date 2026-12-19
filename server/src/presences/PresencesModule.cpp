@@ -28,6 +28,12 @@ PresencesModule::PresencesModule(TcpServer& tcpServer, ConversationsService& con
 		m_presencesHandler,
 		&PresencesHandler::HandleFindAllOpenPresencesByUserId
 	);
+	tcpServer.On(
+		SocketEventName::FIND_PRESENCES_BY_USER_IDS,
+		{ RequireAuthentication(tcpServer) },
+		m_presencesHandler,
+		&PresencesHandler::HandleFindPresencesByUserIds
+	);
 
 	tcpServer.OnUserBound(m_presencesNotifier, &PresencesNotifier::HandleUserBound);
 	tcpServer.OnUserUnbound(m_presencesNotifier, &PresencesNotifier::HandleUserUnbound);

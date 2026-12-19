@@ -7,7 +7,7 @@
 constexpr TextStyle CreateBodyTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 14.0f;
+	textStyle.fontSize = 18.0f;
 	textStyle.fontWeight = Gui::Font::Weight::REGULAR;
 
 	return textStyle;
@@ -20,7 +20,7 @@ static_assert(BODY_TEXT_STYLE.IsComplete(), "BODY_TEXT_STYLE leaves a value unse
 constexpr TextStyle CreateSplashBrandTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 44.0f;
+	textStyle.fontSize = 55.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -42,50 +42,11 @@ constexpr TextStyle CreateFormBrandTextStyle()
 inline constexpr TextStyle FORM_BRAND_TEXT_STYLE = CreateFormBrandTextStyle();
 static_assert(FORM_BRAND_TEXT_STYLE.IsComplete(), "FORM_BRAND_TEXT_STYLE leaves a value unset");
 
-// Form body (subtitle and inputs)
-constexpr TextStyle CreateFormBodyTextStyle()
-{
-	TextStyle textStyle = {};
-	textStyle.fontSize = 18.0f;
-	textStyle.fontWeight = Gui::Font::Weight::REGULAR;
-
-	return textStyle;
-}
-
-inline constexpr TextStyle FORM_BODY_TEXT_STYLE = CreateFormBodyTextStyle();
-static_assert(FORM_BODY_TEXT_STYLE.IsComplete(), "FORM_BODY_TEXT_STYLE leaves a value unset");
-
-// Form button
-constexpr TextStyle CreateFormButtonTextStyle()
-{
-	TextStyle textStyle = {};
-	textStyle.fontSize = 18.0f;
-	textStyle.fontWeight = Gui::Font::Weight::BOLD;
-
-	return textStyle;
-}
-
-inline constexpr TextStyle FORM_BUTTON_TEXT_STYLE = CreateFormButtonTextStyle();
-static_assert(FORM_BUTTON_TEXT_STYLE.IsComplete(), "FORM_BUTTON_TEXT_STYLE leaves a value unset");
-
-// Form link
-constexpr TextStyle CreateFormLinkTextStyle()
-{
-	TextStyle textStyle = {};
-	textStyle.fontSize = 16.0f;
-	textStyle.fontWeight = Gui::Font::Weight::REGULAR;
-
-	return textStyle;
-}
-
-inline constexpr TextStyle FORM_LINK_TEXT_STYLE = CreateFormLinkTextStyle();
-static_assert(FORM_LINK_TEXT_STYLE.IsComplete(), "FORM_LINK_TEXT_STYLE leaves a value unset");
-
 // Navbar brand
 constexpr TextStyle CreateNavbarBrandTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 22.0f;
+	textStyle.fontSize = 28.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -98,7 +59,7 @@ static_assert(NAVBAR_BRAND_TEXT_STYLE.IsComplete(), "NAVBAR_BRAND_TEXT_STYLE lea
 constexpr TextStyle CreateButtonTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 14.0f;
+	textStyle.fontSize = 18.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -111,7 +72,7 @@ static_assert(BUTTON_TEXT_STYLE.IsComplete(), "BUTTON_TEXT_STYLE leaves a value 
 constexpr TextStyle CreateLinkTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 13.0f;
+	textStyle.fontSize = 16.0f;
 	textStyle.fontWeight = Gui::Font::Weight::REGULAR;
 
 	return textStyle;
@@ -120,11 +81,24 @@ constexpr TextStyle CreateLinkTextStyle()
 inline constexpr TextStyle LINK_TEXT_STYLE = CreateLinkTextStyle();
 static_assert(LINK_TEXT_STYLE.IsComplete(), "LINK_TEXT_STYLE leaves a value unset");
 
+// Search input
+constexpr TextStyle CreateSearchInputTextStyle()
+{
+	TextStyle textStyle = {};
+	textStyle.fontSize = 16.0f;
+	textStyle.fontWeight = Gui::Font::Weight::REGULAR;
+
+	return textStyle;
+}
+
+inline constexpr TextStyle SEARCH_INPUT_TEXT_STYLE = CreateSearchInputTextStyle();
+static_assert(SEARCH_INPUT_TEXT_STYLE.IsComplete(), "SEARCH_INPUT_TEXT_STYLE leaves a value unset");
+
 // Section label
 constexpr TextStyle CreateSectionLabelTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 11.0f;
+	textStyle.fontSize = 14.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -133,11 +107,11 @@ constexpr TextStyle CreateSectionLabelTextStyle()
 inline constexpr TextStyle SECTION_LABEL_TEXT_STYLE = CreateSectionLabelTextStyle();
 static_assert(SECTION_LABEL_TEXT_STYLE.IsComplete(), "SECTION_LABEL_TEXT_STYLE leaves a value unset");
 
-// Avatar initals
+// Avatar initials
 constexpr TextStyle CreateAvatarInitialsTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 13.0f;
+	textStyle.fontSize = 16.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -146,11 +120,11 @@ constexpr TextStyle CreateAvatarInitialsTextStyle()
 inline constexpr TextStyle AVATAR_INITIALS_TEXT_STYLE = CreateAvatarInitialsTextStyle();
 static_assert(AVATAR_INITIALS_TEXT_STYLE.IsComplete(), "AVATAR_INITIALS_TEXT_STYLE leaves a value unset");
 
-// Small avatar initals
+// Small avatar initials
 constexpr TextStyle CreateSmallAvatarInitialsTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 12.0f;
+	textStyle.fontSize = 15.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -176,7 +150,7 @@ static_assert(UNREAD_CONVERSATION_NAME_TEXT_STYLE.IsComplete(), "UNREAD_CONVERSA
 constexpr TextStyle CreateUnreadBadgeTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 11.0f;
+	textStyle.fontSize = 14.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -189,7 +163,7 @@ static_assert(UNREAD_BADGE_TEXT_STYLE.IsComplete(), "UNREAD_BADGE_TEXT_STYLE lea
 constexpr TextStyle CreateUnreadDividerTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 12.0f;
+	textStyle.fontSize = 15.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -202,7 +176,7 @@ static_assert(UNREAD_DIVIDER_TEXT_STYLE.IsComplete(), "UNREAD_DIVIDER_TEXT_STYLE
 constexpr TextStyle CreateHeaderNameTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 14.0f;
+	textStyle.fontSize = 18.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -215,7 +189,7 @@ static_assert(HEADER_NAME_TEXT_STYLE.IsComplete(), "HEADER_NAME_TEXT_STYLE leave
 constexpr TextStyle CreateHeaderStatusTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 13.0f;
+	textStyle.fontSize = 16.0f;
 	textStyle.fontWeight = Gui::Font::Weight::REGULAR;
 
 	return textStyle;
@@ -228,7 +202,7 @@ static_assert(HEADER_STATUS_TEXT_STYLE.IsComplete(), "HEADER_STATUS_TEXT_STYLE l
 constexpr TextStyle CreateMessageSenderTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 14.0f;
+	textStyle.fontSize = 18.0f;
 	textStyle.fontWeight = Gui::Font::Weight::BOLD;
 
 	return textStyle;
@@ -241,7 +215,7 @@ static_assert(MESSAGE_SENDER_TEXT_STYLE.IsComplete(), "MESSAGE_SENDER_TEXT_STYLE
 constexpr TextStyle CreateMessageTimeTextStyle()
 {
 	TextStyle textStyle = {};
-	textStyle.fontSize = 12.0f;
+	textStyle.fontSize = 15.0f;
 	textStyle.fontWeight = Gui::Font::Weight::REGULAR;
 
 	return textStyle;

@@ -3,6 +3,8 @@
 #include "socket/SocketEvent.h"
 #include "views/ConversationView.h"
 
+#include <utility>
+
 /**
  * NOTES:
  * 	- Sent when someone's message reopens a conversation a user had closed
@@ -11,8 +13,8 @@
 struct ConversationReopenedSocketEventPayload
 {
 	ConversationReopenedSocketEventPayload() = default;
-	ConversationReopenedSocketEventPayload(const ConversationView& conversation)
-		: conversation(conversation)
+	ConversationReopenedSocketEventPayload(ConversationView conversation)
+		: conversation(std::move(conversation))
 	{}
 
 	ConversationView conversation;
@@ -20,6 +22,6 @@ struct ConversationReopenedSocketEventPayload
 
 struct ConversationReopenedSocketEvent : public SocketEvent<ConversationReopenedSocketEventPayload>
 {
-	ConversationReopenedSocketEvent(ConversationReopenedSocketEventPayload payload) :  SocketEvent(SocketEventName::CONVERSATION_REOPENED, payload)
+	ConversationReopenedSocketEvent(ConversationReopenedSocketEventPayload payload) :  SocketEvent(SocketEventName::CONVERSATION_REOPENED, std::move(payload))
 	{}
 };

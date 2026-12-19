@@ -26,6 +26,7 @@ constexpr Theme CreateDarkTheme()
 	theme.iconColorHovered = ColorPalette::WHITE;
 	theme.unreadColor = ColorPalette::ROSE_600;
 	theme.unreadTextColor = ColorPalette::WHITE;
+	theme.avatarColor = ColorPalette::INDIGO_700;
 	theme.presenceOnlineColor = ColorPalette::GREEN_500;
 	theme.presenceOfflineColor = ColorPalette::GRAY_500;
 	theme.scrollbarColor = ColorPalette::INK_600;
@@ -61,6 +62,7 @@ constexpr Theme CreateLightTheme()
 	theme.iconColorHovered = ColorPalette::INK_900;
 	theme.unreadColor = ColorPalette::ROSE_600;
 	theme.unreadTextColor = ColorPalette::WHITE;
+	theme.avatarColor = ColorPalette::INDIGO_300;
 	theme.presenceOnlineColor = ColorPalette::GREEN_600;
 	theme.presenceOfflineColor = ColorPalette::STEEL_500;
 	theme.scrollbarColor = ColorPalette::STEEL_300;
@@ -79,7 +81,7 @@ constexpr Theme CreateNeonTheme()
 	theme.windowBackgroundColor = ColorPalette::VOID_950;
 	theme.surfaceColor = ColorPalette::VOID_900;
 	theme.surfaceColorHovered = ColorPalette::VOID_850;
-	theme.surfaceColorSelected = ColorPalette::VOID_900;
+	theme.surfaceColorSelected = ColorPalette::VIOLET_900;
 	theme.inputBackgroundColor = ColorPalette::VOID_925;
 	theme.borderColor = ColorPalette::VOID_700;
 	theme.dividerColor = ColorPalette::VOID_800;
@@ -96,6 +98,7 @@ constexpr Theme CreateNeonTheme()
 	theme.iconColorHovered = ColorPalette::NEON_CYAN;
 	theme.unreadColor = ColorPalette::NEON_YELLOW;
 	theme.unreadTextColor = ColorPalette::VOID_950;
+	theme.avatarColor = ColorPalette::VOID_600;
 	theme.presenceOnlineColor = ColorPalette::NEON_GREEN;
 	theme.presenceOfflineColor = ColorPalette::LAVENDER_600;
 	theme.scrollbarColor = ColorPalette::VOID_600;

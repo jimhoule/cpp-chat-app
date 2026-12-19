@@ -3,12 +3,13 @@
 #include "socket/SocketEvent.h"
 
 #include <string>
+#include <utility>
 
 struct FindAllPresencesByConversationIdSocketEventPayload
 {
 	FindAllPresencesByConversationIdSocketEventPayload() = default;
-	FindAllPresencesByConversationIdSocketEventPayload(const std::string& conversationId)
-		: conversationId(conversationId)
+	FindAllPresencesByConversationIdSocketEventPayload(std::string conversationId)
+		: conversationId(std::move(conversationId))
 	{}
 
 	std::string conversationId;
@@ -17,6 +18,6 @@ struct FindAllPresencesByConversationIdSocketEventPayload
 struct FindAllPresencesByConversationIdSocketEvent : public SocketEvent<FindAllPresencesByConversationIdSocketEventPayload>
 {
 	FindAllPresencesByConversationIdSocketEvent(FindAllPresencesByConversationIdSocketEventPayload payload)
-		:SocketEvent(SocketEventName::FIND_ALL_PRESENCES_BY_CONVERSATION_ID, payload)
+		:SocketEvent(SocketEventName::FIND_ALL_PRESENCES_BY_CONVERSATION_ID, std::move(payload))
 	{}
 };

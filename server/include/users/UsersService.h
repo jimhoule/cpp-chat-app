@@ -60,11 +60,11 @@ public:
 
 	UsersService(std::unique_ptr<IUsersRepository> usersRepository, EncryptionService& encryptionService, UuidService& uuidService, const Logger& logger);
 
-	[[nodiscard]] UserResult Create(const CreateUserDto& createUserDto);
+	[[nodiscard]] UserResult Create(CreateUserDto createUserDto);
 	[[nodiscard]] UserResult FindById(const FindUserByIdDto& findUserByIdDto);
 	[[nodiscard]] UsersResult FindByIds(const FindUsersByIdsDto& findUsersByIdsDto);
 	[[nodiscard]] UsersResult Search(const SearchUsersDto& searchUsersDto);
-	[[nodiscard]] UserResult VerifyCredentials(const VerifyUserCredentialsDto& verifyUserCredentialsDto);
+	[[nodiscard]] UserResult VerifyCredentials(VerifyUserCredentialsDto verifyUserCredentialsDto);
 	[[nodiscard]] std::string ConvertUsersResultCodeToString(UsersResultCode usersResultCode) const;
 
 private:
@@ -80,5 +80,5 @@ private:
 	 */
 	[[maybe_unused]] const Logger& m_logger;
 
-	[[nodiscard]] UserView ConvertUserToUserView(const User& user) const;
+	[[nodiscard]] UserView ConvertUserToUserView(User user) const;
 };

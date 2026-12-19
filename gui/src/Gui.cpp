@@ -184,6 +184,11 @@ void Gui::DrawContainer(const Container& container) const
 		childFlags |= ImGuiChildFlags_AutoResizeX;
 	}
 
+	if (container.border.height > 0.0f)
+	{
+		childFlags |= ImGuiChildFlags_Borders;
+	}
+
 	const ImGuiWindowFlags windowFlags = ToImGuiWindowFlags(container.scrollbar.mode);
 
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, container.border.height);
@@ -203,19 +208,9 @@ void Gui::DrawContainer(const Container& container) const
 		/**
 		 * NOTES:
 		 * 	- Pushed inside the child so it only spaces the items drawn in it
-		 * 	- An UNSET axis keeps the parent's spacing
 		 * 	- Popped before EndChild() because EndChild() places the container itself with its parent's spacing
 		 */
-		const bool hasItemSpacing = container.itemSpacing.x != UNSET || container.itemSpacing.y != UNSET;
-		if (hasItemSpacing)
-		{
-			const ImVec2 parentItemSpacing = ImGui::GetStyle().ItemSpacing;
-			const float itemSpacingX = container.itemSpacing.x != UNSET ? container.itemSpacing.x : parentItemSpacing.x;
-			const float itemSpacingY = container.itemSpacing.y != UNSET ? container.itemSpacing.y : parentItemSpacing.y;
-			const ImVec2 itemSpacing = ImVec2(itemSpacingX, itemSpacingY);
-
-			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, itemSpacing);
-		}
+		PushItemSpacing(container.itemSpacing);
 
 		/**
 		 * NOTES:
@@ -261,10 +256,7 @@ void Gui::DrawContainer(const Container& container) const
 		container.DrawContent(state);
 
 		// NOTE: Popped after DrawContent() so every item in the container gets the spacing
-		if (hasItemSpacing)
-		{
-			ImGui::PopStyleVar(1);
-		}
+		PopItemSpacing(container.itemSpacing);
 	}
 	ImGui::EndChild();
 
@@ -339,15 +331,6 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 	foregroundDrawList->AddRectFilled(
 		outerPaddedMinCorner,
 		outerPaddedMaxCorner,
-		bgColor,
-		dropDownMenu.cornerRounding,
-		ImDrawFlags_RoundCornersAll
-	);
-
-	// Draws drop down menu inner rect (content rect)
-	foregroundDrawList->AddRectFilled(
-		minCorner,
-		maxCorner,
 		bgColor,
 		dropDownMenu.cornerRounding,
 		ImDrawFlags_RoundCornersAll
@@ -531,8 +514,14 @@ void Gui::DrawModal(const Modal& modal) const
 	ImGui::SetNextWindowSize(ToImVec2(modal.size));
 	if (ImGui::BeginPopupModal(modal.id.c_str(), nullptr, windowFlags))
 	{
+		// NOTE: Pushed inside the popup so it only spaces the header and the body
+		PushItemSpacing(modal.itemSpacing);
+
 		DrawContainer(modal.headerContainer);
 		DrawContainer(modal.bodyContainer);
+
+		// NOTE: Popped after drawing header and body so every item in the popup gets the spacing
+		PopItemSpacing(modal.itemSpacing);
 
 		ImGui::EndPopup();
 	}
@@ -588,16 +577,43 @@ void Gui::DrawText(const Text& text) const
 	PopTextFont();
 }
 
-void Gui::DrawTextWrapped(const Text& text) const
+void Gui::DrawTextWrapped(const TextWrapped& textWrapped) const
 {
-	IM_ASSERT(!text.color.IsEmpty() && "Text color is not set");
+	const Text& text = textWrapped.text;
+	IM_ASSERT(!text.color.IsEmpty() && "TextWrapped text color is not set");
 
-	ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(text.color.ToVector4()));
 	PushTextFont(text.font);
 
-	ImGui::TextWrapped("%s", text.value.c_str());
+	ImFont* font = ImGui::GetFont();
+	const float fontSize = ImGui::GetFontSize();
+	const float lineHeight = textWrapped.lineHeight != UNSET ? textWrapped.lineHeight : fontSize;
+	// NOTE: The text is centered in its line like CSS line-height
+	const float lineTextOffsetY = (lineHeight - fontSize) * 0.5f;
+	const float wrapWidth = GetAvailableSpace().x;
+	const ImVec2 position = ImGui::GetCursorScreenPos();
+	const ImU32 color = ToImU32(text.color);
 
-	ImGui::PopStyleColor(1);
+	ImDrawList* windowDrawList = ImGui::GetWindowDrawList();
+
+	const char* lineStart = text.value.c_str();
+	const char* textEnd = lineStart + text.value.size();
+	float linesHeight = 0.0f;
+	while (lineStart < textEnd)
+	{
+		// NOTE: Ends after the last word that fits or at a line break
+		const char* lineEnd = font->CalcWordWrapPosition(fontSize, lineStart, textEnd, wrapWidth);
+
+		const ImVec2 linePosition = ImVec2(position.x, position.y + linesHeight + lineTextOffsetY);
+		windowDrawList->AddText(font, fontSize, linePosition, color, lineStart, lineEnd);
+		linesHeight += lineHeight;
+
+		// NOTE: Skips the spaces and the line break the next line would start with
+		lineStart = ImTextCalcWordWrapNextLineStart(lineEnd, textEnd);
+	}
+
+	// NOTE:  Takes the lines space like ImGui::TextWrapped() did because the draw list does not move the cursor
+	ImGui::Dummy(ImVec2(wrapWidth, linesHeight));
+
 	PopTextFont();
 }
 
@@ -607,16 +623,26 @@ void Gui::DrawTextInputMultiline(std::string& value, const TextInputMultiline& t
 
 	// NOTE: ## prefix tells ImGui to use the string for internal id generation but not to display it as a visible label
 	const std::string id = "##" + textInputMultiline.textInput.id;
-	ImGui::InputTextMultiline(id.c_str(), &value, ToImVec2(textInputMultiline.size));
+	/**
+	 * NOTES:
+	 * 	- ImGui has no std::string version of a multiline input with a placeholder
+	 * 	- ResizeTextInputValue() grows the string while ImGui writes into it
+	 * 	- The buffer size counts the terminating zero
+	 */
+	ImGui::InputTextEx(
+		id.c_str(),
+		textInputMultiline.textInput.placeholder.text.c_str(),
+		value.data(),
+		static_cast<int>(value.capacity()) + 1,
+		ToImVec2(textInputMultiline.size),
+		ImGuiInputTextFlags_Multiline | ImGuiInputTextFlags_CallbackResize,
+		ResizeTextInputValue,
+		&value
+	);
+
 	if (ImGui::IsItemClicked() && !!textInputMultiline.textInput.OnClick)
 	{
 		textInputMultiline.textInput.OnClick();
-	}
-
-	// Draws placeholder on top of Text input multiline
-	if (!textInputMultiline.textInput.placeholder.text.empty() && value.size() == 0)
-	{
-		DrawPlaceholder(textInputMultiline.textInput.placeholder);
 	}
 
 	PopTextInputStyles();
@@ -629,16 +655,11 @@ void Gui::DrawTextInputSingleline(std::string& value, const TextInputSingleline&
 
 	// NOTE: ## prefix tells ImGui to use the string for internal id generation but not to display it as a visible label
 	const std::string id = "##" + textInputSingleline.textInput.id;
-	ImGui::InputText(id.c_str(), &value);
+	ImGui::InputTextWithHint(id.c_str(), textInputSingleline.textInput.placeholder.text.c_str(), &value);
+
 	if (ImGui::IsItemClicked() && !!textInputSingleline.textInput.OnClick)
 	{
 		textInputSingleline.textInput.OnClick();
-	}
-
-	// Draws placeholder on top of Text input singleline
-	if (!textInputSingleline.textInput.placeholder.text.empty() && value.size() == 0)
-	{
-		DrawPlaceholder(textInputSingleline.textInput.placeholder);
 	}
 
 	PopTextInputStyles();
@@ -720,11 +741,6 @@ void Gui::DrawRawWindow(const RawWindow& rawWindow) const
 }
 
 // Modal helpers
-bool Gui::AreAnyModalsOpen() const
-{
-	return ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
-}
-
 void Gui::OpenModal(const std::string& id) const
 {
 	ImGui::OpenPopup(id.c_str());
@@ -947,23 +963,16 @@ void Gui::DrawImagePositioned(const ImagePositioned& imagePositioned) const
 	);
 }
 
-void Gui::DrawPlaceholder(const Placeholder& placeholder) const
+void Gui::PopItemSpacing(const Vector2& itemSpacing) const
 {
-	IM_ASSERT(!placeholder.color.IsEmpty() && "Placeholder color is not set");
+	// NOTE: Same condition as PushItemSpacing()
+	const bool hasItemSpacing = itemSpacing.x != UNSET || itemSpacing.y != UNSET;
+	if (!hasItemSpacing)
+	{
+		return;
+	}
 
-	ImGuiStyle& style = ImGui::GetStyle();
-	const ImVec2 framePadding = style.FramePadding;
-
-	ImDrawList* foregroundDrawList = ImGui::GetForegroundDrawList();
-	const ImVec2 boundingBoxMinCorner = ImGui::GetItemRectMin();
-
-	const ImVec2 placeholderPosition(
-		boundingBoxMinCorner.x + framePadding.x,
-		boundingBoxMinCorner.y + framePadding.y
-	);
-	const ImU32 placeholderColor = ToImU32(placeholder.color);
-
-	foregroundDrawList->AddText(placeholderPosition, placeholderColor, placeholder.text.c_str());
+	ImGui::PopStyleVar(1);
 }
 
 void Gui::PopScrollbarStyles(const Scrollbar& scrollbar) const
@@ -995,8 +1004,25 @@ void Gui::PopTextFont() const
 void Gui::PopTextInputStyles() const
 {
 	ImGui::PopStyleVar(3);
-	ImGui::PopStyleColor(4);
+	ImGui::PopStyleColor(5);
 	PopTextFont();
+}
+
+void Gui::PushItemSpacing(const Vector2& itemSpacing) const
+{
+	// NOTE: Nothing is pushed when both axes are UNSET
+	const bool hasItemSpacing = itemSpacing.x != UNSET || itemSpacing.y != UNSET;
+	if (!hasItemSpacing)
+	{
+		return;
+	}
+
+	// NOTE: An UNSET axis keeps the parent's spacing
+	const ImVec2 parentItemSpacing = ImGui::GetStyle().ItemSpacing;
+	const float itemSpacingX = itemSpacing.x != UNSET ? itemSpacing.x : parentItemSpacing.x;
+	const float itemSpacingY = itemSpacing.y != UNSET ? itemSpacing.y : parentItemSpacing.y;
+
+	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(itemSpacingX, itemSpacingY));
 }
 
 void Gui::PushScrollbarStyles(const Scrollbar& scrollbar) const
@@ -1043,8 +1069,9 @@ void Gui::PushTextInputStyles(const TextInput& textInput) const
 	IM_ASSERT(!textInput.bgColor.IsEmpty() && "TextInput bgColor is not set");
 	IM_ASSERT(!textInput.textColor.IsEmpty() && "TextInput textColor is not set");
 	IM_ASSERT((textInput.border.height == 0.0f || !textInput.border.color.IsEmpty()) && "TextInput border color is not set");
+	IM_ASSERT((textInput.placeholder.text.empty() || !textInput.placeholder.color.IsEmpty()) && "TextInput placeholder color is not set");
 
-	// NOTE: Pushed first so the placeholder drawn before PopTextInputStyles() uses the same font
+	// NOTE: The input and its placeholder use the same font
 	PushTextFont(textInput.font);
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, textInput.border.height);
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ToImVec2(textInput.padding));
@@ -1054,6 +1081,22 @@ void Gui::PushTextInputStyles(const TextInput& textInput) const
 	// NOTE: ImGui draws the caret with its own color (Without it the caret stays white and disappears on a light input)
 	ImGui::PushStyleColor(ImGuiCol_InputTextCursor, ToImVec4(textInput.textColor.ToVector4()));
 	ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(textInput.border.color.ToVector4()));
+	// NOTE: ImGui draws the placeholder with the disabled text color
+	ImGui::PushStyleColor(ImGuiCol_TextDisabled, ToImVec4(textInput.placeholder.color.ToVector4()));
+}
+
+int Gui::ResizeTextInputValue(ImGuiInputTextCallbackData* callbackData)
+{
+	if (callbackData->EventFlag != ImGuiInputTextFlags_CallbackResize)
+	{
+		return 0;
+	}
+
+	std::string* value = static_cast<std::string*>(callbackData->UserData);
+	value->resize(callbackData->BufTextLen);
+	callbackData->Buf = value->data();
+
+	return 0;
 }
 
 ImGuiWindowFlags Gui::ToImGuiWindowFlags(const WindowOptions& windowOptions) const

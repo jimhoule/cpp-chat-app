@@ -1,5 +1,7 @@
 #include "conversations/ConversationsApi.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -44,34 +46,34 @@ IObservable<ConversationReopenedEvent>& ConversationsApi::GetConversationReopene
 void ConversationsApi::FindAllOpen()
 {
 	// Serializes find all open conversations by user id socket event
-	const FindAllOpenConversationsByUserIdSocketEventPayload findAllOpenConversationsByUserIdSocketEventPayload;
-	const FindAllOpenConversationsByUserIdSocketEvent findAllOpenConversationsByUserIdSocketEvent(findAllOpenConversationsByUserIdSocketEventPayload);
-	const std::string serializedFindAllOpenConversationsByUserIdSocketEvent = m_findAllOpenConversationsByUserIdSocketEventSerializer.Serialize(findAllOpenConversationsByUserIdSocketEvent);
+	FindAllOpenConversationsByUserIdSocketEventPayload findAllOpenConversationsByUserIdSocketEventPayload;
+	const FindAllOpenConversationsByUserIdSocketEvent findAllOpenConversationsByUserIdSocketEvent(std::move(findAllOpenConversationsByUserIdSocketEventPayload));
+	std::string serializedFindAllOpenConversationsByUserIdSocketEvent = m_findAllOpenConversationsByUserIdSocketEventSerializer.Serialize(findAllOpenConversationsByUserIdSocketEvent);
 
 	// Sends find all open conversations by user id socket event
-	m_tcpClient.Send(serializedFindAllOpenConversationsByUserIdSocketEvent);
+	m_tcpClient.Send(std::move(serializedFindAllOpenConversationsByUserIdSocketEvent));
 }
 
-void ConversationsApi::Close(const CloseConversationParams& closeConversationParams)
+void ConversationsApi::Close(CloseConversationParams closeConversationParams)
 {
 	// Serializes close conversation socket event
-	const CloseConversationSocketEventPayload closeConversationSocketEventPayload(closeConversationParams.id);
-	const CloseConversationSocketEvent closeConversationSocketEvent(closeConversationSocketEventPayload);
-	const std::string serializedCloseConversationSocketEvent = m_closeConversationSocketEventSerializer.Serialize(closeConversationSocketEvent);
+	CloseConversationSocketEventPayload closeConversationSocketEventPayload(std::move(closeConversationParams.id));
+	const CloseConversationSocketEvent closeConversationSocketEvent(std::move(closeConversationSocketEventPayload));
+	std::string serializedCloseConversationSocketEvent = m_closeConversationSocketEventSerializer.Serialize(closeConversationSocketEvent);
 
 	// Sends close conversation socket event
-	m_tcpClient.Send(serializedCloseConversationSocketEvent);
+	m_tcpClient.Send(std::move(serializedCloseConversationSocketEvent));
 }
 
-void ConversationsApi::Open(const OpenConversationParams& openConversationParams)
+void ConversationsApi::Open(OpenConversationParams openConversationParams)
 {
 	// Serializes open conversation socket event
-	const OpenConversationSocketEventPayload openConversationSocketEventPayload(openConversationParams.userIds);
-	const OpenConversationSocketEvent openConversationSocketEvent(openConversationSocketEventPayload);
-	const std::string serializedOpenConversationSocketEvent = m_openConversationSocketEventSerializer.Serialize(openConversationSocketEvent);
+	OpenConversationSocketEventPayload openConversationSocketEventPayload(std::move(openConversationParams.userIds));
+	const OpenConversationSocketEvent openConversationSocketEvent(std::move(openConversationSocketEventPayload));
+	std::string serializedOpenConversationSocketEvent = m_openConversationSocketEventSerializer.Serialize(openConversationSocketEvent);
 
 	// Sends open conversation socket event
-	m_tcpClient.Send(serializedOpenConversationSocketEvent);
+	m_tcpClient.Send(std::move(serializedOpenConversationSocketEvent));
 }
 
 // ***********
@@ -79,36 +81,36 @@ void ConversationsApi::Open(const OpenConversationParams& openConversationParams
 // ***********
 void ConversationsApi::HandleAllOpenConversationsFound(const TcpClient::EventContext& context)
 {
-	const AllOpenConversationsFoundByUserIdSocketEventPayload allOpenConversationsFoundByUserIdSocketEventPayload = m_allOpenConversationsFoundByUserIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	AllOpenConversationsFoundByUserIdSocketEventPayload allOpenConversationsFoundByUserIdSocketEventPayload = m_allOpenConversationsFoundByUserIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Sends event to subcriptions
-	const AllOpenConversationsFoundEvent allOpenConversationsFoundEvent(allOpenConversationsFoundByUserIdSocketEventPayload.conversations);
+	const AllOpenConversationsFoundEvent allOpenConversationsFoundEvent(std::move(allOpenConversationsFoundByUserIdSocketEventPayload.conversations));
 	m_allOpenConversationsFoundSubject.Notify(allOpenConversationsFoundEvent);
 }
 
 void ConversationsApi::HandleConversationClosed(const TcpClient::EventContext& context)
 {
-	const ConversationClosedSocketEventPayload conversationClosedEventPayload = m_conversationClosedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	ConversationClosedSocketEventPayload conversationClosedEventPayload = m_conversationClosedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Sends event to subcriptions
-	const ConversationClosedEvent conversationClosedEvent(conversationClosedEventPayload.conversation);
+	const ConversationClosedEvent conversationClosedEvent(std::move(conversationClosedEventPayload.conversation));
 	m_conversationClosedSubject.Notify(conversationClosedEvent);
 }
 
 void ConversationsApi::HandleConversationOpened(const TcpClient::EventContext& context)
 {
-	const ConversationOpenedSocketEventPayload conversationOpenedSocketEventPayload = m_conversationOpenedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	ConversationOpenedSocketEventPayload conversationOpenedSocketEventPayload = m_conversationOpenedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Sends event to subcriptions
-	const ConversationOpenedEvent conversationOpenedEvent(conversationOpenedSocketEventPayload.conversation);
+	const ConversationOpenedEvent conversationOpenedEvent(std::move(conversationOpenedSocketEventPayload.conversation));
 	m_conversationOpenedSubject.Notify(conversationOpenedEvent);
 }
 
 void ConversationsApi::HandleConversationReopened(const TcpClient::EventContext& context)
 {
-	const ConversationReopenedSocketEventPayload conversationReopenedSocketEventPayload = m_conversationReopenedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	ConversationReopenedSocketEventPayload conversationReopenedSocketEventPayload = m_conversationReopenedSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Sends event to subcriptions
-	const ConversationReopenedEvent conversationReopenedEvent(conversationReopenedSocketEventPayload.conversation);
+	const ConversationReopenedEvent conversationReopenedEvent(std::move(conversationReopenedSocketEventPayload.conversation));
 	m_conversationReopenedSubject.Notify(conversationReopenedEvent);
 }

@@ -26,7 +26,7 @@ public:
 	};
 
 	// NOTE: Adds empty entry (called right before first page fetch)
-	void Add(const std::string& conversationId);
+	void Add(std::string conversationId);
 	// NOTE: Ignored without an entry because first page will include the message
 	void AppendLiveMessage(const MessageView& message);
 	void Clear();

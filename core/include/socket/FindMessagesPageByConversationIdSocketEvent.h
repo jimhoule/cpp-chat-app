@@ -3,13 +3,14 @@
 #include "socket/SocketEvent.h"
 
 #include <string>
+#include <utility>
 
 struct FindMessagesPageByConversationIdSocketEventPayload
 {
 	FindMessagesPageByConversationIdSocketEventPayload() = default;
-	FindMessagesPageByConversationIdSocketEventPayload(const std::string& conversationId, const std::string& cursor)
-		: conversationId(conversationId)
-		, cursor(cursor)
+	FindMessagesPageByConversationIdSocketEventPayload(std::string conversationId, std::string cursor)
+		: conversationId(std::move(conversationId))
+		, cursor(std::move(cursor))
 	{}
 
 	std::string conversationId;
@@ -19,6 +20,6 @@ struct FindMessagesPageByConversationIdSocketEventPayload
 
 struct FindMessagesPageByConversationIdSocketEvent : public SocketEvent<FindMessagesPageByConversationIdSocketEventPayload>
 {
-	FindMessagesPageByConversationIdSocketEvent(FindMessagesPageByConversationIdSocketEventPayload payload) :  SocketEvent(SocketEventName::FIND_MESSAGES_PAGE_BY_CONVERSATION_ID, payload)
+	FindMessagesPageByConversationIdSocketEvent(FindMessagesPageByConversationIdSocketEventPayload payload) :  SocketEvent(SocketEventName::FIND_MESSAGES_PAGE_BY_CONVERSATION_ID, std::move(payload))
 	{}
 };

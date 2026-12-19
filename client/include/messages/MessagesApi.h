@@ -61,11 +61,11 @@ public:
 	[[nodiscard]] IObservable<MessagesPageFoundEvent>& GetMessagesPageFoundSubject();
 	[[nodiscard]] IObservable<MessagesReadStateFoundEvent>& GetMessagesReadStateFoundSubject();
 
-	void Create(const CreateMessageParams& createMessageParams);
+	void Create(CreateMessageParams createMessageParams);
 	void FindAllOpenReadStates();
-	void FindPage(const FindMessagesPageParams& findMessagesPageParams);
-	void FindReadState(const FindMessagesReadStateParams& findMessagesReadStateParams);
-	void MarkRead(const MarkMessagesReadParams& markMessagesReadParams);
+	void FindPage(FindMessagesPageParams findMessagesPageParams);
+	void FindReadState(FindMessagesReadStateParams findMessagesReadStateParams);
+	void MarkRead(MarkMessagesReadParams markMessagesReadParams);
 
 private:
 	TcpClient& m_tcpClient;

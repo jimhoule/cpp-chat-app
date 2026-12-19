@@ -108,6 +108,12 @@ std::string ConvertSocketEventNameToString(SocketEventName socketEventName)
 		case SocketEventName::ALL_PRESENCES_FOUND_BY_CONVERSATION_ID:
 			return "ALL PRESENCES FOUND BY CONVERSATION ID";
 
+		case SocketEventName::FIND_PRESENCES_BY_USER_IDS:
+			return "FIND PRESENCES BY USER IDS";
+
+		case SocketEventName::PRESENCES_FOUND_BY_USER_IDS:
+			return "PRESENCES FOUND BY USER IDS";
+
 		case SocketEventName::USER_OFFLINE:
 			return "USER OFFLINE";
 

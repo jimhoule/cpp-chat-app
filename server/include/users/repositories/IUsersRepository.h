@@ -2,6 +2,7 @@
 
 #include "models/User.h"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <unordered_set>
@@ -24,5 +25,5 @@ public:
 	[[nodiscard]] virtual std::optional<User> FindByEmail(const std::string& email) const = 0;
 	[[nodiscard]] virtual std::optional<User> FindById(const std::string& id) const = 0;
 	[[nodiscard]] virtual std::vector<User> FindByIds(const std::unordered_set<std::string>& ids) const = 0;
-	[[nodiscard]] virtual std::vector<User> Search(const std::string& search) const = 0;
+	[[nodiscard]] virtual std::vector<User> Search(const std::string& search, std::size_t limit) const = 0;
 };

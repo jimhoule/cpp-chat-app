@@ -1,5 +1,7 @@
 #include "presences/Presences.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -19,21 +21,22 @@ const PresenceView* Presences::Find(const std::string& userId) const
 	return &presencesMapIterator->second;
 }
 
-void Presences::Set(const PresenceView& presence)
+void Presences::Set(PresenceView presence)
 {
-	m_presencesMap[presence.userId] = presence;
+	// NOTE: The key is a copy of the user id because the presence keeps its own
+	m_presencesMap[presence.userId] = std::move(presence);
 }
 
-void Presences::Set(const std::vector<PresenceView>& presences)
+void Presences::Set(std::vector<PresenceView> presences)
 {
-	for (const PresenceView& presence : presences)
+	for (PresenceView& presence : presences)
 	{
-		Set(presence);
+		Set(std::move(presence));
 	}
 }
 
-void Presences::SetAll(const std::vector<PresenceView>& presences)
+void Presences::SetAll(std::vector<PresenceView> presences)
 {
 	Clear();
-	Set(presences);
+	Set(std::move(presences));
 }

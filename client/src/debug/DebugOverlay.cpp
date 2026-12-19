@@ -3,6 +3,7 @@
 #include "layer/LayerStack.h"
 
 #include <cstddef>
+#include <utility>
 
 // **********
 // * PUBLIC *
@@ -13,12 +14,12 @@ DebugOverlay::DebugOverlay(const Gui& gui, LayerStack& layerStack)
 	, m_fps(CalculateFps())
 {}
 
-void DebugOverlay::AddScreenMessage(const ScreenMessage& ScreenMessage)
+void DebugOverlay::AddScreenMessage(ScreenMessage screenMessage)
 {
 	// NOTE: Limits screen messages to 10
 	if (m_screenMessages.size() == 10) m_screenMessages.pop_front();
 
-	m_screenMessages.push_back(ScreenMessage);
+	m_screenMessages.push_back(std::move(screenMessage));
 }
 
 void DebugOverlay::Render()

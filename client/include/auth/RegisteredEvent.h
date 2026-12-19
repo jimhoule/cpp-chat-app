@@ -1,12 +1,13 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 struct RegisteredEvent
 {
 	RegisteredEvent() = default;
-	RegisteredEvent(const std::string& sessionId)
-		: sessionId(sessionId)
+	RegisteredEvent(std::string sessionId)
+		: sessionId(std::move(sessionId))
 	{}
 
 	std::string sessionId = "";

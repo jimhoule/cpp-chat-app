@@ -17,3 +17,18 @@ std::string ConvertStringToLowerCase(const std::string& string)
 
 	return lowerCaseString;
 }
+
+std::string ConvertStringToUpperCase(const std::string& string)
+{
+	std::string upperCaseString = string;
+	std::transform(
+		upperCaseString.begin(),
+		upperCaseString.end(),
+		upperCaseString.begin(),
+		[](unsigned char character) {
+			return std::toupper(character);
+		}
+	);
+
+	return upperCaseString;
+}

@@ -16,13 +16,13 @@ SessionsService::SessionsService(std::unique_ptr<ISessionsRepository> sessionsRe
 	, m_logger(logger)
 {}
 
-SessionsService::SessionResult SessionsService::Create(const CreateSessionDto& createSessionDto)
+SessionsService::SessionResult SessionsService::Create(CreateSessionDto createSessionDto)
 {
 	const std::time_t now = std::time(0);
 
 	Session session = {};
 	session.id = m_uuidService.Generate();
-	session.userId = createSessionDto.userId;
+	session.userId = std::move(createSessionDto.userId);
 	session.createdAt = now;
 	session.expiredAt = GenerateExpirationTime(now);
 

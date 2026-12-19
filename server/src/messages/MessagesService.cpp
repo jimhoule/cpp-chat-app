@@ -22,7 +22,7 @@ MessagesService::MessagesService(std::unique_ptr<IMessagesRepository> messagesRe
 	, m_logger(logger)
 {}
 
-MessagesService::CreateMessageResult MessagesService::Create(const CreateMessageDto& createMessageDto)
+MessagesService::CreateMessageResult MessagesService::Create(CreateMessageDto createMessageDto)
 {
 	CreateMessageResult createMessageResult = {};
 
@@ -50,9 +50,9 @@ MessagesService::CreateMessageResult MessagesService::Create(const CreateMessage
 	// Creates message
 	Message message = {};
 	message.id = m_uuidService.Generate();
-	message.conversationId = createMessageDto.conversationId;
-	message.senderId = createMessageDto.senderId;
-	message.text = createMessageDto.text;
+	message.conversationId = std::move(createMessageDto.conversationId);
+	message.senderId = std::move(createMessageDto.senderId);
+	message.text = std::move(createMessageDto.text);
 	message.createdAt = std::time(0);
 
 	MessageView messageView = ConvertMessageToMessageView(m_messagesRepository->Create(message));
@@ -67,23 +67,23 @@ MessagesService::CreateMessageResult MessagesService::Create(const CreateMessage
 	 */
 	ConversationsService::FindConversationByIdDto findConversationByIdDto = {};
 	findConversationByIdDto.id = messageView.conversationId;
-	const ConversationsService::ConversationResult conversationResult = m_conversationsService.FindById(findConversationByIdDto);
+	ConversationsService::ConversationResult conversationResult = m_conversationsService.FindById(findConversationByIdDto);
 
 	CreateMessageData createMessageData = {};
 	createMessageData.message = std::move(messageView);
 
 	// Collects users who had close the conversation
-	for (const ConversationUserView& conversationUser : conversationResult.data.value().users)
+	for (ConversationUserView& conversationUser : conversationResult.data.value().users)
 	{
 		if (!conversationUser.isOpen)
 		{
-			createMessageData.reopenedUserIds.push_back(conversationUser.user.id);
+			createMessageData.reopenedUserIds.push_back(std::move(conversationUser.user.id));
 		}
 	}
 
 	// Reopens conversation for users who had closed it
 	ConversationsService::OpenConversationForAllUsersDto openConversationForAllUsersDto = {};
-	openConversationForAllUsersDto.id = message.conversationId;
+	openConversationForAllUsersDto.id = std::move(message.conversationId);
 	ConversationsService::ConversationResult openedConversationResult = m_conversationsService.OpenForAllUsers(openConversationForAllUsersDto);
 
 	createMessageData.conversation = std::move(openedConversationResult.data.value());
@@ -142,7 +142,7 @@ MessagesService::MessagesPageResult MessagesService::FindPageByConversationId(co
 	}
 
 	// fetches messages (sorted from oldest to newest) with one extra so we know if there are older ones left
-	const std::vector<Message> messages = m_messagesRepository->FindByConversationIdBefore(
+	std::vector<Message> messages = m_messagesRepository->FindByConversationIdBefore(
 		findMessagesPageByConversationIdDto.conversationId,
 		findMessagesPageByConversationIdDto.cursor,
 		MAX_MESSAGES_PAGE_ITEMS + 1
@@ -151,9 +151,9 @@ MessagesService::MessagesPageResult MessagesService::FindPageByConversationId(co
 	// Converts messages to message views
 	std::vector<MessageView> messageViews = {};
 	messageViews.reserve(messages.size());
-	for (const Message& message : messages)
+	for (Message& message : messages)
 	{
-		MessageView messageView = ConvertMessageToMessageView(message);
+		MessageView messageView = ConvertMessageToMessageView(std::move(message));
 		messageViews.push_back(std::move(messageView));
 	}
 
@@ -174,7 +174,7 @@ MessagesService::MessagesPageResult MessagesService::FindPageByConversationId(co
 	return messagesPageResult;
 }
 
-MessagesService::MessagesReadStateResult MessagesService::FindReadStateByConversationId(const FindMessagesReadStateByConversationIdDto& findMessagesReadStateByConversationIdDto)
+MessagesService::MessagesReadStateResult MessagesService::FindReadStateByConversationId(FindMessagesReadStateByConversationIdDto findMessagesReadStateByConversationIdDto)
 {
 	MessagesReadStateResult messagesReadStateResult = {};
 
@@ -199,7 +199,7 @@ MessagesService::MessagesReadStateResult MessagesService::FindReadStateByConvers
 	);
 
 	MessagesReadStateView messagesReadStateView = {};
-	messagesReadStateView.conversationId = findMessagesReadStateByConversationIdDto.conversationId;
+	messagesReadStateView.conversationId = std::move(findMessagesReadStateByConversationIdDto.conversationId);
 	messagesReadStateView.lastReadMessagePosition = lastReadMessagePosition;
 	messagesReadStateView.latestMessagePosition = messagesCount.latestMessagePosition;
 	messagesReadStateView.unreadCount = messagesCount.count;
@@ -209,7 +209,7 @@ MessagesService::MessagesReadStateResult MessagesService::FindReadStateByConvers
 	return messagesReadStateResult;
 }
 
-MessagesService::MessagesReadStateResult MessagesService::MarkRead(const MarkMessagesReadDto& markMessagesReadDto)
+MessagesService::MessagesReadStateResult MessagesService::MarkRead(MarkMessagesReadDto markMessagesReadDto)
 {
 	MessagesReadStateResult messagesReadStateResult = {};
 
@@ -243,7 +243,7 @@ MessagesService::MessagesReadStateResult MessagesService::MarkRead(const MarkMes
 	);
 
 	MessagesReadStateView messagesReadStateView = {};
-	messagesReadStateView.conversationId = markMessagesReadDto.conversationId;
+	messagesReadStateView.conversationId = std::move(markMessagesReadDto.conversationId);
 	messagesReadStateView.lastReadMessagePosition = lastReadMessagePosition;
 	messagesReadStateView.latestMessagePosition = messagesCount.latestMessagePosition;
 	messagesReadStateView.unreadCount = messagesCount.count;
@@ -281,14 +281,14 @@ std::string MessagesService::ConvertMessagesResultCodeToString(MessagesResultCod
 // ***********
 // * PRIVATE *
 // ***********
-MessageView MessagesService::ConvertMessageToMessageView(const Message& message) const
+MessageView MessagesService::ConvertMessageToMessageView(Message message) const
 {
 	MessageView messageView = {};
-	messageView.id = message.id;
-	messageView.conversationId = message.conversationId;
+	messageView.id = std::move(message.id);
+	messageView.conversationId = std::move(message.conversationId);
 	messageView.position = message.position;
-	messageView.senderId = message.senderId;
-	messageView.text = message.text;
+	messageView.senderId = std::move(message.senderId);
+	messageView.text = std::move(message.text);
 	messageView.createdAt = message.createdAt;
 
 	return messageView;

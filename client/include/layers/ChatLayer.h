@@ -19,6 +19,7 @@
 #include "observer/Observer.h"
 #include "presences/AllPresencesFoundEvent.h"
 #include "presences/AllOpenPresencesFoundEvent.h"
+#include "presences/PresencesFoundEvent.h"
 #include "presences/Presences.h"
 #include "presences/UserOfflineEvent.h"
 #include "presences/UserOnlineEvent.h"
@@ -40,6 +41,7 @@ class Logger;
 class MessagesApi;
 class Navigation;
 class PresencesApi;
+struct TextStyle;
 struct Theme;
 class ThemeSwitcher;
 class UsersApi;
@@ -91,6 +93,7 @@ private:
 	PresencesApi& m_presencesApi;
 	Observer<AllPresencesFoundEvent, ChatLayer> m_allPresencesFoundObserver;
 	Observer<AllOpenPresencesFoundEvent, ChatLayer> m_allOpenPresencesFoundObserver;
+	Observer<PresencesFoundEvent, ChatLayer> m_presencesFoundObserver;
 	Observer<UserOfflineEvent, ChatLayer> m_userOfflineObserver;
 	Observer<UserOnlineEvent, ChatLayer> m_userOnlineObserver;
 
@@ -121,9 +124,7 @@ private:
 	std::string m_selectedConversationId = "";
 
 	// Textures
-	Texture m_blankImageTexture = {};
 	Texture m_closableImageTexture = {};
-	Texture m_whiteLeftArrowImageTexture = {};
 
 	void HandleAllPresencesFound(const AllPresencesFoundEvent& allPresencesFoundEvent);
 	void HandleAllOpenPresencesFound(const AllOpenPresencesFoundEvent& allOpenPresencesFoundEvent);
@@ -137,6 +138,7 @@ private:
 	void HandleMessagesPageFound(const MessagesPageFoundEvent& messagesPageFoundEvent);
 	void HandleMessagesReadStateFound(const MessagesReadStateFoundEvent& messagesReadStateFoundEvent);
 	void HandleLoggedOut(const LoggedOutEvent& loggedOutEvent);
+	void HandlePresencesFound(const PresencesFoundEvent& presencesFoundEvent);
 	void HandleUserOffline(const UserOfflineEvent& userOfflineEvent);
 	void HandleUserOnline(const UserOnlineEvent& userOnlineEvent);
 	void HandleUsersSearched(const UsersSearchedEvent& usersSearchedEvent);
@@ -147,15 +149,23 @@ private:
 	void HandleSearchedUserButtonClicked(const std::string& userId);
 
 	void FindAllPresences(const std::string& conversationId);
+	[[nodiscard]] const ConversationView* FindConversation(const std::string& conversationId) const;
 	[[nodiscard]] const UserView* FindConversationUser(const std::string& conversationId, const std::string& userId) const;
 	void FindMessagesReadState(const std::string& conversationId);
-	[[nodiscard]] PresenceViewStatus FindPresenceStatusByUserId(const std::string& userId) const;
+	[[nodiscard]] PresenceViewStatus FindPresenceStatusByUserId(const std::string& userId, const UserView& currentUser) const;
+	// NOTE: First user that is not the current user (the current user for a conversation with oneself)
+	[[nodiscard]] const UserView* GetDisplayedConversationUser(const ConversationView& conversation, const UserView& currentUser) const;
+	// NOTE: Full name with " (you)" after it for the current user
+	[[nodiscard]] std::string GetUserDisplayName(const UserView& user, const UserView& currentUser) const;
+	[[nodiscard]] std::string GetUserFullName(const UserView& user) const;
 	[[nodiscard]] bool IsConversationDisplayed(const std::string& conversationId) const;
 	void MarkMessagesRead(const std::string& conversationId);
 	void Reset();
 	void SelectConversation(const std::string& conversationId);
 	void UpsertConversation(const ConversationView& upsertedConversation);
 
-	// NOTE: Draws over the bottom right corner of an image (gray if offline or no presence yet)
-	void DrawPresenceDot(const std::string& userId, const Vector2& imagePosition, const Vector2& imageSize, const Theme& theme);
+	// NOTE: Draws the user's initials centered in the current container
+	void DrawAvatarInitials(const UserView& user, const TextStyle& textStyle, const Theme& theme) const;
+	// NOTE: Draws over the bottom right corner of an avatar (gray if offline or no presence yet)
+	void DrawPresenceDot(const std::string& userId, const Vector2& avatarPosition, const Vector2& avatarSize, const UserView& currentUser, const Theme& theme) const;
 };

@@ -1,9 +1,11 @@
 #pragma once
 
 #include "deserializers/FindAllPresencesByConversationIdSocketEventPayloadDeserializer.h"
+#include "deserializers/FindPresencesByUserIdsSocketEventPayloadDeserializer.h"
 #include "presences/PresencesService.h"
 #include "serializers/AllOpenPresencesFoundByUserIdSocketEventSerializer.h"
 #include "serializers/AllPresencesFoundByConversationIdSocketEventSerializer.h"
+#include "serializers/PresencesFoundByUserIdsSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
 #include "socket/TcpServer.h"
 
@@ -17,6 +19,7 @@ public:
 
 	void HandleFindAllOpenPresencesByUserId(const TcpServer::EventContext& context);
 	void HandleFindAllPresencesByConversationId(const TcpServer::EventContext& context);
+	void HandleFindPresencesByUserIds(const TcpServer::EventContext& context);
 
 private:
 	TcpServer& m_tcpServer;
@@ -34,6 +37,9 @@ private:
 
 	AllPresencesFoundByConversationIdSocketEventSerializer m_allPresencesFoundByConversationIdSocketEventSerializer = {};
 	FindAllPresencesByConversationIdSocketEventPayloadDeserializer m_findAllPresencesByConversationIdSocketEventPayloadDeserializer = {};
+
+	PresencesFoundByUserIdsSocketEventSerializer m_presencesFoundByUserIdsSocketEventSerializer = {};
+	FindPresencesByUserIdsSocketEventPayloadDeserializer m_findPresencesByUserIdsSocketEventPayloadDeserializer = {};
 
 	[[nodiscard]] SocketErrorCode ConvertPresencesResultCodeToSocketErrorCode(PresencesService::PresencesResultCode presencesResultCode) const;
 };

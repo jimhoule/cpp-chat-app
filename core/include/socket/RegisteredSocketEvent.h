@@ -5,14 +5,15 @@
 #include "views/UserView.h"
 
 #include <string>
+#include <utility>
 
 struct RegisteredSocketEventPayload
 {
 	RegisteredSocketEventPayload() = default;
-	RegisteredSocketEventPayload(const std::string& sessionId, const UserView& user, const PresenceView& presence)
-		: sessionId(sessionId)
-		, user(user)
-		, presence(presence)
+	RegisteredSocketEventPayload(std::string sessionId, UserView user, PresenceView presence)
+		: sessionId(std::move(sessionId))
+		, user(std::move(user))
+		, presence(std::move(presence))
 	{}
 
 	std::string sessionId;
@@ -28,6 +29,6 @@ struct RegisteredSocketEventPayload
 struct RegisteredSocketEvent : public SocketEvent<RegisteredSocketEventPayload>
 {
 	RegisteredSocketEvent(RegisteredSocketEventPayload payload)
-		: SocketEvent(SocketEventName::REGISTERED, payload)
+		: SocketEvent(SocketEventName::REGISTERED, std::move(payload))
 	{}
 };

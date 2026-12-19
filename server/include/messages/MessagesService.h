@@ -78,7 +78,7 @@ public:
 
 	MessagesService(std::unique_ptr<IMessagesRepository> messagesRepository, ConversationsService& conversationsService, UuidService& uuidService, const Logger& logger);
 
-	[[nodiscard]] CreateMessageResult Create(const CreateMessageDto& createMessageDto);
+	[[nodiscard]] CreateMessageResult Create(CreateMessageDto createMessageDto);
 	[[nodiscard]] MessagesReadStatesResult FindAllOpenReadStatesByUserId(const FindAllOpenMessagesReadStatesByUserIdDto& findAllOpenMessagesReadStatesByUserIdDto);
 	[[nodiscard]] MessagesPageResult FindPageByConversationId(const FindMessagesPageByConversationIdDto& findMessagesPageByConversationIdDto);
 	/**
@@ -87,8 +87,8 @@ public:
 	 * 	- Used when conversation becomes opened or reopened after login since 
 	 * 	  read states are only sent once at login 
 	 */
-	[[nodiscard]] MessagesReadStateResult FindReadStateByConversationId(const FindMessagesReadStateByConversationIdDto& findMessagesReadStateByConversationIdDto);
-	[[nodiscard]] MessagesReadStateResult MarkRead(const MarkMessagesReadDto& markMessagesReadDto);
+	[[nodiscard]] MessagesReadStateResult FindReadStateByConversationId(FindMessagesReadStateByConversationIdDto findMessagesReadStateByConversationIdDto);
+	[[nodiscard]] MessagesReadStateResult MarkRead(MarkMessagesReadDto markMessagesReadDto);
 	[[nodiscard]] std::string ConvertMessagesResultCodeToString(MessagesResultCode messagesResultCode) const;
 
 private:
@@ -100,6 +100,6 @@ private:
 	// NOTE: Borrowed from the module, which owns it and outlives this service
 	const Logger& m_logger;
 
-	[[nodiscard]] MessageView ConvertMessageToMessageView(const Message& message) const;
+	[[nodiscard]] MessageView ConvertMessageToMessageView(Message message) const;
 	[[nodiscard]] bool IsConversationUser(const std::string& conversationId, const std::string& userId) const;
 };

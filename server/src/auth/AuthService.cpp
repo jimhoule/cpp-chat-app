@@ -14,14 +14,14 @@ AuthService::AuthService(PresencesService& presencesService, SessionsService& se
 	, m_logger(logger)
 {}
 
-AuthService::AuthResult AuthService::Authenticate(const AuthenticateDto& authenticateDto)
+AuthService::AuthResult AuthService::Authenticate(AuthenticateDto authenticateDto)
 {
 	AuthResult authResult = {};
 
 	// Fetches session
 	SessionsService::FindSessionByIdDto findSessionByIdDto = {};
-	findSessionByIdDto.id = authenticateDto.sessionId;
-	const SessionsService::SessionResult findSessionByIdResult = m_sessionsService.FindById(findSessionByIdDto);
+	findSessionByIdDto.id = std::move(authenticateDto.sessionId);
+	SessionsService::SessionResult findSessionByIdResult = m_sessionsService.FindById(findSessionByIdDto);
 	if (findSessionByIdResult.code == SessionsService::SessionsResultCode::EXPIRED_SESSION)
 	{
 		authResult.code = AuthResultCode::EXPIRED_SESSION;
@@ -34,11 +34,11 @@ AuthService::AuthResult AuthService::Authenticate(const AuthenticateDto& authent
 		return authResult;
 	}
 
-	const Session& session = findSessionByIdResult.data.value();
+	Session& session = findSessionByIdResult.data.value();
 
 	// Fetches user
 	UsersService::FindUserByIdDto findUserByIdDto = {};
-	findUserByIdDto.id = session.userId;
+	findUserByIdDto.id = std::move(session.userId);
 	UsersService::UserResult userResult = m_usersService.FindById(findUserByIdDto);
 	if (!userResult.data.has_value())
 	{
@@ -56,16 +56,16 @@ AuthService::AuthResult AuthService::Authenticate(const AuthenticateDto& authent
 		m_logger.Warning("Could not refresh session " + session.id);
 	}
 
-	authResult.data.sessionId = session.id;
+	authResult.data.sessionId = std::move(session.id);
 	authResult.data.user = std::move(userResult.data.value());
 
 	return authResult;
 }
 
-AuthService::AuthPresenceResult AuthService::FindSelfPresenceByUserId(const FindSelfPresenceByUserIdDto& findSelfPresenceByUserIdDto)
+AuthService::AuthPresenceResult AuthService::FindSelfPresenceByUserId(FindSelfPresenceByUserIdDto findSelfPresenceByUserIdDto)
 {
 	PresencesService::FindPresenceByUserIdDto findPresenceByUserIdDto = {};
-	findPresenceByUserIdDto.userId = findSelfPresenceByUserIdDto.userId;
+	findPresenceByUserIdDto.userId = std::move(findSelfPresenceByUserIdDto.userId);
 	PresencesService::PresenceResult presenceResult = m_presencesService.FindByUserId(findPresenceByUserIdDto);
 
 	AuthPresenceResult authPresenceResult = {};
@@ -82,7 +82,7 @@ AuthService::AuthResult AuthService::Login(const LoginDto& loginDto)
 	UsersService::VerifyUserCredentialsDto verifyUserCredentialsDto = {};
 	verifyUserCredentialsDto.email = loginDto.email;
 	verifyUserCredentialsDto.password = loginDto.password;
-	UsersService::UserResult userResult = m_usersService.VerifyCredentials(verifyUserCredentialsDto);
+	UsersService::UserResult userResult = m_usersService.VerifyCredentials(std::move(verifyUserCredentialsDto));
 	if (userResult.code == UsersService::UsersResultCode::UNKNOWN_USER)
 	{
 		authResult.code = AuthResultCode::UNKNOWN_USER;
@@ -98,21 +98,21 @@ AuthService::AuthResult AuthService::Login(const LoginDto& loginDto)
 	UserView& user = userResult.data.value();
 
 	// Creates session
-	const Session session = CreateSession(user.id);
+	Session session = CreateSession(user.id);
 
-	authResult.data.sessionId = session.id;
+	authResult.data.sessionId = std::move(session.id);
 	authResult.data.user = std::move(user);
 
 	return authResult;
 }
 
-AuthService::AuthResult AuthService::Logout(const LogoutDto& logoutDto)
+AuthService::AuthResult AuthService::Logout(LogoutDto logoutDto)
 {
 	AuthResult authResult = {};
 
 	// Fetches session
 	SessionsService::FindSessionByIdDto findSessionByIdDto = {};
-	findSessionByIdDto.id = logoutDto.sessionId;
+	findSessionByIdDto.id = std::move(logoutDto.sessionId);
 	SessionsService::SessionResult findSessionByIdResult = m_sessionsService.FindById(findSessionByIdDto);
 	// NOTE: Nothing to delete means the caller already has what it asked for
 	if (!findSessionByIdResult.data.has_value())
@@ -120,7 +120,7 @@ AuthService::AuthResult AuthService::Logout(const LogoutDto& logoutDto)
 		return authResult;
 	}
 
-	const Session& session = findSessionByIdResult.data.value();
+	Session& session = findSessionByIdResult.data.value();
 
 	// Checks if session belongs to authenticated user
 	if (session.userId != logoutDto.userId)
@@ -131,7 +131,7 @@ AuthService::AuthResult AuthService::Logout(const LogoutDto& logoutDto)
 
 	// Deletes session
 	SessionsService::DeleteSessionDto deleteSessionDto = {};
-	deleteSessionDto.id = session.id;
+	deleteSessionDto.id = std::move(session.id);
 	m_sessionsService.Delete(deleteSessionDto);
 
 	return authResult;
@@ -147,7 +147,7 @@ AuthService::AuthResult AuthService::Register(const RegisterDto& registerDto)
 	createUserDto.firstName = registerDto.firstName;
 	createUserDto.lastName = registerDto.lastName;
 	createUserDto.password = registerDto.password;
-	UsersService::UserResult userResult = m_usersService.Create(createUserDto);
+	UsersService::UserResult userResult = m_usersService.Create(std::move(createUserDto));
 	if (userResult.code == UsersService::UsersResultCode::EMAIL_ALREADY_USED)
 	{
 		authResult.code = AuthResultCode::EMAIL_ALREADY_USED;
@@ -157,9 +157,9 @@ AuthService::AuthResult AuthService::Register(const RegisterDto& registerDto)
 	UserView& user = userResult.data.value();
 
 	// Creates session
-	const Session session = CreateSession(user.id);
+	Session session = CreateSession(user.id);
 
-	authResult.data.sessionId =  session.id;
+	authResult.data.sessionId = std::move(session.id);
 	authResult.data.user = std::move(user);
 
 	return authResult;
@@ -209,7 +209,7 @@ Session AuthService::CreateSession(const std::string& userId)
 	 * 	  it (a member or value()) copies so std::move is needed here
 	 * 	- sessionResult is not const so the session can be moved out
 	 */
-	SessionsService::SessionResult sessionResult = m_sessionsService.Create(createSessionDto);
+	SessionsService::SessionResult sessionResult = m_sessionsService.Create(std::move(createSessionDto));
 
 	return std::move(sessionResult.data.value());
 }

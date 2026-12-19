@@ -3,11 +3,13 @@
 #include "socket/SocketEvent.h"
 #include "views/ConversationView.h"
 
+#include <utility>
+
 struct ConversationClosedSocketEventPayload
 {
 	ConversationClosedSocketEventPayload() = default;
-	ConversationClosedSocketEventPayload(const ConversationView& conversation)
-		: conversation(conversation)
+	ConversationClosedSocketEventPayload(ConversationView conversation)
+		: conversation(std::move(conversation))
 	{}
 
 	ConversationView conversation;
@@ -15,6 +17,6 @@ struct ConversationClosedSocketEventPayload
 
 struct ConversationClosedSocketEvent : public SocketEvent<ConversationClosedSocketEventPayload>
 {
-	ConversationClosedSocketEvent(ConversationClosedSocketEventPayload payload) :  SocketEvent(SocketEventName::CONVERSATION_CLOSED, payload)
+	ConversationClosedSocketEvent(ConversationClosedSocketEventPayload payload) :  SocketEvent(SocketEventName::CONVERSATION_CLOSED, std::move(payload))
 	{}
 };

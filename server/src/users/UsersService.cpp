@@ -3,7 +3,10 @@
 #include "encryption/EncryptionService.h"
 #include "uuid/UuidService.h"
 
+#include <cstddef>
 #include <utility>
+
+constexpr std::size_t MAX_SEARCH_USERS = 8;
 
 // **********
 // * PUBLIC *
@@ -15,7 +18,7 @@ UsersService::UsersService(std::unique_ptr<IUsersRepository> usersRepository, En
 	, m_logger(logger)
 {}
 
-UsersService::UserResult UsersService::Create(const CreateUserDto& createUserDto)
+UsersService::UserResult UsersService::Create(CreateUserDto createUserDto)
 {
 	UserResult userResult = {};
 
@@ -28,13 +31,13 @@ UsersService::UserResult UsersService::Create(const CreateUserDto& createUserDto
 	}
 
 	EncryptionService::EncryptStringDto encryptStringDto = {};
-	encryptStringDto.string = createUserDto.password;
+	encryptStringDto.string = std::move(createUserDto.password);
 
 	User user = {};
 	user.id = m_uuidService.Generate();
-	user.email = createUserDto.email;
-	user.firstName = createUserDto.firstName;
-	user.lastName = createUserDto.lastName;
+	user.email = std::move(createUserDto.email);
+	user.firstName = std::move(createUserDto.firstName);
+	user.lastName = std::move(createUserDto.lastName);
 	user.password = m_encryptionService.Encrypt(encryptStringDto);
 
 	UserView userView = ConvertUserToUserView(m_usersRepository->Create(user));
@@ -50,7 +53,7 @@ UsersService::UserResult UsersService::FindById(const FindUserByIdDto& findUserB
 	std::optional<User> user = m_usersRepository->FindById(findUserByIdDto.id);
 	if (user.has_value())
 	{
-		UserView userView = ConvertUserToUserView(user.value());
+		UserView userView = ConvertUserToUserView(std::move(user.value()));
 		userResult.data = std::move(userView);
 	}
 
@@ -59,12 +62,12 @@ UsersService::UserResult UsersService::FindById(const FindUserByIdDto& findUserB
 
 UsersService::UsersResult UsersService::FindByIds(const FindUsersByIdsDto& findUsersByIdsDto)
 {
-	const std::vector<User> users = m_usersRepository->FindByIds(findUsersByIdsDto.ids);
+	std::vector<User> users = m_usersRepository->FindByIds(findUsersByIdsDto.ids);
 
 	std::vector<UserView> userViews = {};
-	for (const User& user : users)
+	for (User& user : users)
 	{
-		UserView userView = ConvertUserToUserView(user);
+		UserView userView = ConvertUserToUserView(std::move(user));
 		userViews.push_back(std::move(userView));
 	}
 
@@ -85,15 +88,15 @@ UsersService::UsersResult UsersService::Search(const SearchUsersDto& searchUsers
 	}
 
 	// Searches users
-	const std::vector<User> users = m_usersRepository->Search(searchUsersDto.search);
+	std::vector<User> users = m_usersRepository->Search(searchUsersDto.search, MAX_SEARCH_USERS);
 
 	// Converts users to user views
 	std::vector<UserView> userViews = {};
 	// NOTE: The final size is known, so the vector allocates once instead of reallocating as it grows
 	userViews.reserve(users.size());
-	for (const User& user : users)
+	for (User& user : users)
 	{
-		UserView userView = ConvertUserToUserView(user);
+		UserView userView = ConvertUserToUserView(std::move(user));
 		userViews.push_back(std::move(userView));
 	}
 
@@ -102,7 +105,7 @@ UsersService::UsersResult UsersService::Search(const SearchUsersDto& searchUsers
 	return usersResult;
 }
 
-UsersService::UserResult UsersService::VerifyCredentials(const VerifyUserCredentialsDto& verifyUserCredentialsDto)
+UsersService::UserResult UsersService::VerifyCredentials(VerifyUserCredentialsDto verifyUserCredentialsDto)
 {
 	UserResult userResult = {};
 
@@ -115,8 +118,8 @@ UsersService::UserResult UsersService::VerifyCredentials(const VerifyUserCredent
 	}
 
 	EncryptionService::VerifyStringDto verifyStringDto = {};
-	verifyStringDto.string = verifyUserCredentialsDto.password;
-	verifyStringDto.hashedString = user.value().password;
+	verifyStringDto.string = std::move(verifyUserCredentialsDto.password);
+	verifyStringDto.hashedString = std::move(user.value().password);
 	bool isVerified = m_encryptionService.Verify(verifyStringDto);
 	if (!isVerified)
 	{
@@ -124,7 +127,7 @@ UsersService::UserResult UsersService::VerifyCredentials(const VerifyUserCredent
 		return userResult;
 	}
 
-	UserView userView = ConvertUserToUserView(user.value());
+	UserView userView = ConvertUserToUserView(std::move(user.value()));
 	userResult.data = std::move(userView);
 
 	return userResult;
@@ -154,13 +157,13 @@ std::string UsersService::ConvertUsersResultCodeToString(UsersResultCode usersRe
 // ***********
 // * PRIVATE *
 // ***********
-UserView UsersService::ConvertUserToUserView(const User& user) const
+UserView UsersService::ConvertUserToUserView(User user) const
 {
 	UserView userView = {};
-	userView.id = user.id;
-	userView.email = user.email;
-	userView.firstName = user.firstName;
-	userView.lastName = user.lastName;
+	userView.id = std::move(user.id);
+	userView.email = std::move(user.email);
+	userView.firstName = std::move(user.firstName);
+	userView.lastName = std::move(user.lastName);
 
 	return userView;
 }

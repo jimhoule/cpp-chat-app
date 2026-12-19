@@ -7,6 +7,7 @@
 #include "socket/TcpClient.h"
 #include "users/UsersSearchedEvent.h"
 
+
 // Forward declarations
 class Logger;
 
@@ -24,7 +25,7 @@ public:
 	// NOTE: Exposes observable view only so callers cannot notify
 	[[nodiscard]] IObservable<UsersSearchedEvent>& GetUsersSearchedSubject();
 
-	void Search(const SearchUsersParams& searchUsersParams);
+	void Search(SearchUsersParams searchUsersParams);
 
 private:
 	TcpClient& m_tcpClient;

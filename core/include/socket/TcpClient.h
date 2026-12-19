@@ -14,6 +14,7 @@
 #include <functional>
 #include <unordered_map>
 #include <string>
+#include <utility>
 #include <vector>
 
 // Forward declarations
@@ -39,7 +40,7 @@ struct EventContext
 	// NOTE: False once the socket is closed (server gone, connection refused, invalid frame)
 	[[nodiscard]] bool IsConnected() const;
 	void Off(SocketEventName socketEventName, EventHandlerOwner owner);
-	void Send(const std::string &serializedSocketEvent);
+	void Send(std::string serializedSocketEvent);
 	void Update();
 
 	// NOTE: Owner by pointer because it is also the key Off() removes by (each Api passes this)
@@ -63,7 +64,7 @@ struct EventContext
 			(owner->*method)(context);
 		};
 
-		AddHandler(socketEventName, owner, handler);
+		AddHandler(socketEventName, owner, std::move(handler));
 	}
 
 private:
@@ -100,7 +101,7 @@ private:
 
 	const Logger& m_logger;
 
-	void AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, const EventHandler& handler);
+	void AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, EventHandler handler);
 	void DispatchTcpFrame(const std::string& serializedTcpFrame);
 	void DispatchSocketEvent(const std::string& serializedSocketEvent);
 	void Read();

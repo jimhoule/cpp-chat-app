@@ -289,9 +289,9 @@ bool TcpServer::Listen()
 	}
 }
 
-void TcpServer::OnError(const EventErrorHandler& errorHandler)
+void TcpServer::OnError(EventErrorHandler errorHandler)
 {
-	m_errorHandler = errorHandler;
+	m_errorHandler = std::move(errorHandler);
 }
 
 void TcpServer::SendAll(const std::string& serializedSocketEvent)
@@ -426,7 +426,7 @@ void TcpServer::UnbindConnectionUser(int clientSocket)
 	}
 }
 
-void TcpServer::Use(const EventMiddleware& middleware)
+void TcpServer::Use(EventMiddleware middleware)
 {
 	if (!m_routesMap.empty())
 	{
@@ -434,13 +434,13 @@ void TcpServer::Use(const EventMiddleware& middleware)
 			return;
 	}
 
-	m_middlewares.push_back(middleware);
+	m_middlewares.push_back(std::move(middleware));
 }
 
 // ***********
 // * PRIVATE *
 // ***********
-void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, const EventHandler& handler)
+void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, EventHandler handler)
 {
 	if (!handler)
 	{
@@ -459,12 +459,12 @@ void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<Even
 	// NOTE: Global middlewares are put first so they run before the ones registered on the route
 	route.middlewares = m_middlewares;
 	route.middlewares.insert(route.middlewares.end(), middlewares.begin(), middlewares.end());
-	route.handler = handler;
+	route.handler = std::move(handler);
 
-	m_routesMap.insert(std::pair(socketEventName, route));
+	m_routesMap.insert(std::pair(socketEventName, std::move(route)));
 }
 
-void TcpServer::AddUserBoundListener(const UserBoundListener& listener)
+void TcpServer::AddUserBoundListener(UserBoundListener listener)
 {
 	if (!listener)
 	{
@@ -472,10 +472,10 @@ void TcpServer::AddUserBoundListener(const UserBoundListener& listener)
 		return;
 	}
 
-	m_userBoundListeners.push_back(listener);
+	m_userBoundListeners.push_back(std::move(listener));
 }
 
-void TcpServer::AddUserUnboundListener(const UserUnboundListener& listener)
+void TcpServer::AddUserUnboundListener(UserUnboundListener listener)
 {
 	if (!listener)
 	{
@@ -483,7 +483,7 @@ void TcpServer::AddUserUnboundListener(const UserUnboundListener& listener)
 		return;
 	}
 
-	m_userUnboundListeners.push_back(listener);
+	m_userUnboundListeners.push_back(std::move(listener));
 }
 
 void TcpServer::CloseClientSocket(int clientSocket)
@@ -599,7 +599,7 @@ void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& seriali
 
 		EventContext context = {};
 		context.clientSocket = clientSocket;
-		context.serializedPayload = socketEvent.value().payload;
+		context.serializedPayload = std::move(socketEvent.value().payload);
 		ExecuteRoute(routesMapIterator->second, context);
 
 		m_logger.Info("Received socket event: " + socketEvent.value().name);

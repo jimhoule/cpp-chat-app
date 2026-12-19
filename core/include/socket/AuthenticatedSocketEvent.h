@@ -4,12 +4,14 @@
 #include "views/PresenceView.h"
 #include "views/UserView.h"
 
+#include <utility>
+
 struct AuthenticatedSocketEventPayload
 {
 	AuthenticatedSocketEventPayload() = default;
-	AuthenticatedSocketEventPayload(const UserView& user, const PresenceView& presence)
-		: user(user)
-		, presence(presence)
+	AuthenticatedSocketEventPayload(UserView user, PresenceView presence)
+		: user(std::move(user))
+		, presence(std::move(presence))
 	{}
 
 	UserView user;
@@ -24,6 +26,6 @@ struct AuthenticatedSocketEventPayload
 struct AuthenticatedSocketEvent : public SocketEvent<AuthenticatedSocketEventPayload>
 {
 	AuthenticatedSocketEvent(AuthenticatedSocketEventPayload payload)
-		: SocketEvent(SocketEventName::AUTHENTICATED, payload)
+		: SocketEvent(SocketEventName::AUTHENTICATED, std::move(payload))
 	{}
 };

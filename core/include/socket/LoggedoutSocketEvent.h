@@ -2,6 +2,8 @@
 
 #include "socket/SocketEvent.h"
 
+#include <utility>
+
 struct LoggedoutSocketEventPayload
 {
 	LoggedoutSocketEventPayload() = default;
@@ -9,6 +11,6 @@ struct LoggedoutSocketEventPayload
 
 struct LoggedoutSocketEvent : public SocketEvent<LoggedoutSocketEventPayload>
 {
-	LoggedoutSocketEvent(LoggedoutSocketEventPayload payload) :  SocketEvent(SocketEventName::LOGGEDOUT, payload)
+	LoggedoutSocketEvent(LoggedoutSocketEventPayload payload) :  SocketEvent(SocketEventName::LOGGEDOUT, std::move(payload))
 	{}
 };

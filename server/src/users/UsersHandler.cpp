@@ -2,6 +2,8 @@
 
 #include "users/UsersService.h"
 
+#include <utility>
+
 // **********
 // * PUBLIC *
 // **********
@@ -14,16 +16,16 @@ UsersHandler::UsersHandler(TcpServer& tcpServer, UsersService& usersService, con
 void UsersHandler::HandleSearchUsers(const TcpServer::EventContext& context)
 {
 	// Gets search users socket event payload
-	const SearchUsersSocketEventPayload searchUsersSocketEventPayload = m_searchUsersSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+	SearchUsersSocketEventPayload searchUsersSocketEventPayload = m_searchUsersSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
 	// Searches users
 	UsersService::SearchUsersDto searchUsersDto = {};
-	searchUsersDto.search = searchUsersSocketEventPayload.search;
-	const UsersService::UsersResult usersResult = m_usersService.Search(searchUsersDto);
+	searchUsersDto.search = std::move(searchUsersSocketEventPayload.search);
+	UsersService::UsersResult usersResult = m_usersService.Search(searchUsersDto);
 
 	// Serializes users searched socket event
-	const UsersSearchedSocketEventPayload usersSearchedSocketEventPayload(usersResult.data);
-	const UsersSearchedSocketEvent usersSearchedSocketEvent(usersSearchedSocketEventPayload);
+	UsersSearchedSocketEventPayload usersSearchedSocketEventPayload(std::move(usersResult.data));
+	const UsersSearchedSocketEvent usersSearchedSocketEvent(std::move(usersSearchedSocketEventPayload));
 	const std::string serializedUsersSearchedSocketEvent = m_usersSearchedSocketEventSerializer.Serialize(usersSearchedSocketEvent);
 
 	// Sends users searched socket event

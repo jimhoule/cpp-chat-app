@@ -2,7 +2,11 @@
 
 #include "conversations/ConversationsService.h"
 
+#include <cstddef>
 #include <utility>
+
+// NOTE: As many as max users in one search (UsersService::Search())
+constexpr std::size_t MAX_PRESENCE_USER_IDS = 8;
 
 // **********
 // * PUBLIC *
@@ -38,9 +42,9 @@ PresencesService::PresencesResult PresencesService::FindAllByConversationId(cons
 	}
 
 	// Finds presences
-	const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
+	std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
 	// Builds presence views
-	std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
+	std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(std::move(presences));
 
 	presencesResult.data = std::move(presenceViews);
 
@@ -59,9 +63,9 @@ PresencesService::PresencesResult PresencesService::FindAllOpenByUserId(const Fi
 	userIds.erase(findAllOpenPresencesByUserIdDto.userId);
 
 	// Finds presences
-	const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
+	std::vector<Presence> presences = m_presencesRepository->FindByUserIds(userIds);
 	// Builds presence views
-	std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
+	std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(std::move(presences));
 
 	PresencesResult presencesResult = {};
 	presencesResult.data = std::move(presenceViews);
@@ -72,9 +76,9 @@ PresencesService::PresencesResult PresencesService::FindAllOpenByUserId(const Fi
 PresencesService::PresenceResult PresencesService::FindByUserId(const FindPresenceByUserIdDto& findPresenceByUserIdDto)
 {
 	// Finds presence
-	const Presence presence = m_presencesRepository->FindByUserId(findPresenceByUserIdDto.userId);
+	Presence presence = m_presencesRepository->FindByUserId(findPresenceByUserIdDto.userId);
 	// Builds presence view
-	PresenceView presenceView = ConvertPresenceToPresenceView(presence);
+	PresenceView presenceView = ConvertPresenceToPresenceView(std::move(presence));
 
 	PresenceResult presenceResult = {};
 	presenceResult.data = std::move(presenceView);
@@ -84,10 +88,18 @@ PresencesService::PresenceResult PresencesService::FindByUserId(const FindPresen
 
 PresencesService::PresencesResult PresencesService::FindByUserIds(const FindPresencesByUserIdsDto& findPresencesByUserIdsDto)
 {
-	const std::vector<Presence> presences = m_presencesRepository->FindByUserIds(findPresencesByUserIdsDto.userIds);
-	std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(presences);
-
 	PresencesResult presencesResult = {};
+
+	// Checks user ids max
+	if (findPresencesByUserIdsDto.userIds.size() > MAX_PRESENCE_USER_IDS)
+	{
+		presencesResult.code = PresencesResultCode::TOO_MANY_USERS;
+		return presencesResult;
+	}
+
+	std::vector<Presence> presences = m_presencesRepository->FindByUserIds(findPresencesByUserIdsDto.userIds);
+	std::vector<PresenceView> presenceViews = ConvertPresencesToPresenceViews(std::move(presences));
+
 	presencesResult.data = std::move(presenceViews);
 
 	return presencesResult;
@@ -123,6 +135,9 @@ std::string PresencesService::ConvertPresencesResultCodeToString(PresencesResult
 		case PresencesResultCode::NOT_CONVERSATION_USER:
 			return "NOT CONVERSATION USER";
 
+		case PresencesResultCode::TOO_MANY_USERS:
+			return "TOO MANY USERS";
+
 		// NOTE: Handles cases where the enum value might be out of range
 		default:
 			return "Unknown presences result code";
@@ -132,25 +147,25 @@ std::string PresencesService::ConvertPresencesResultCodeToString(PresencesResult
 // ***********
 // * PRIVATE *
 // ***********
-std::vector<PresenceView> PresencesService::ConvertPresencesToPresenceViews(const std::vector<Presence>& presences) const
+std::vector<PresenceView> PresencesService::ConvertPresencesToPresenceViews(std::vector<Presence> presences) const
 {
 	std::vector<PresenceView> presenceViews = {};
 	presenceViews.reserve(presences.size());
 
-	for (const Presence& presence : presences)
+	for (Presence& presence : presences)
 	{
-		PresenceView presenceView = ConvertPresenceToPresenceView(presence);
+		PresenceView presenceView = ConvertPresenceToPresenceView(std::move(presence));
 		presenceViews.push_back(std::move(presenceView));
 	}
 
 	return presenceViews;
 }
 
-PresenceView PresencesService::ConvertPresenceToPresenceView(const Presence& presence) const
+PresenceView PresencesService::ConvertPresenceToPresenceView(Presence presence) const
 {
 	PresenceView presenceView = {};
 	presenceView.status = ConvertPresenceStatusToPresenceViewStatus(presence.status);
-	presenceView.userId = presence.userId;
+	presenceView.userId = std::move(presence.userId);
 
 	return presenceView;
 }
