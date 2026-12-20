@@ -62,8 +62,7 @@ void MessagesReadStates::SetAll(std::vector<MessagesReadStateView> messagesReadS
 
 	for (MessagesReadStateView& messagesReadState : messagesReadStates)
 	{
-		// NOTE: The key is a copy of the conversation id because the moved read state keeps its own
-		m_messagesReadStatesMap[messagesReadState.conversationId] = std::move(messagesReadState);
+		Set(std::move(messagesReadState));
 	}
 }
 

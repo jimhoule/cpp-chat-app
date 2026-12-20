@@ -3,7 +3,11 @@
 #include <cmath>
 #include <utility>
 
-// NOTE: Content height is computed with float scroll values so tiny differences do not count as changes
+/**
+ * NOTES:
+ * 	- Content heights are floats so tiny differences can appear
+ * 	- A difference under this tolerance does not count as a change
+ */
 constexpr float CONTENT_HEIGHT_TOLERANCE = 1.0f;
 
 // **********

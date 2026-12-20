@@ -37,6 +37,10 @@ public:
 	ConversationsApi(TcpClient& tcpClient, const Logger& logger);
 	~ConversationsApi();
 
+	// NOTE: Not copyable because the tcp client keeps a pointer to it
+	ConversationsApi(const ConversationsApi&) = delete;
+	ConversationsApi& operator=(const ConversationsApi&) = delete;
+
 	// NOTE: Exposes observable view only so callers cannot notify
 	[[nodiscard]] IObservable<AllOpenConversationsFoundEvent>& GetAllOpenConversationsFoundSubject();
 	[[nodiscard]] IObservable<ConversationClosedEvent>& GetConversationClosedSubject();

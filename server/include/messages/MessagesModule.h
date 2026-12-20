@@ -14,7 +14,7 @@ class MessagesModule
 public:
 	MessagesModule(TcpServer& tcpServer, ConversationsService& conversationsService,  UuidService& uuidService);
 
-	// Deletes move constructor and assign operator
+	// NOTE: Not copyable because its members keep references to each other
 	MessagesModule(const MessagesModule&) = delete;
 	MessagesModule& operator=(const MessagesModule&) = delete;
 

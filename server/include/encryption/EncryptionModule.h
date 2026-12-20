@@ -8,7 +8,7 @@ class EncryptionModule
 public:
 	EncryptionModule();
 
-	// Deletes move constructor and assign operator
+	// NOTE: Not copyable because its members keep references to each other
 	EncryptionModule(const EncryptionModule&) = delete;
 	EncryptionModule& operator=(const EncryptionModule&) = delete;
 

@@ -28,7 +28,7 @@ public:
 
 	Navigation(LayerStack& layerStack, const Logger& logger);
 
-	// Rule of Five: Explicitly delete copy/move to prevent slicing
+	// NOTE: Layers keep a reference to it so it is never copied or moved
 	Navigation(const Navigation&) = delete;
 	Navigation& operator=(const Navigation&) = delete;
 	Navigation(Navigation&&) = delete;

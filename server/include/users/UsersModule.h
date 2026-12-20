@@ -14,6 +14,10 @@ class UsersModule
 public:
 	UsersModule(TcpServer& tcpServer, EncryptionService& encryptionService, UuidService& uuidService);
 
+	// NOTE: Not copyable because its members keep references to each other
+	UsersModule(const UsersModule&) = delete;
+	UsersModule& operator=(const UsersModule&) = delete;
+
 	[[nodiscard]] UsersService& GetService();
 
 private:

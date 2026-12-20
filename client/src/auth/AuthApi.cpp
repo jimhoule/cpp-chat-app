@@ -199,7 +199,7 @@ void AuthApi::HandleLoggedIn(const TcpClient::EventContext& context)
 	m_currentUserPresence = std::move(loggedinSocketEventPayload.presence);
 
 	// Sends logged in event to subsciptions
-	const LoggedInEvent loggedInEvent(std::move(loggedinSocketEventPayload.sessionId));
+	const LoggedInEvent loggedInEvent;
 	m_loggedInSubject.Notify(loggedInEvent);
 }
 
@@ -230,6 +230,6 @@ void AuthApi::HandleRegistered(const TcpClient::EventContext& context)
 	m_currentUserPresence = std::move(registeredSocketEventPayload.presence);
 
 	// Sends registered event to subscriptions
-	const RegisteredEvent registeredEvent(std::move(registeredSocketEventPayload.sessionId));
+	const RegisteredEvent registeredEvent;
 	m_registeredSubject.Notify(registeredEvent);
 }

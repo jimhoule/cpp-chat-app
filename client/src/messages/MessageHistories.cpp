@@ -38,7 +38,7 @@ void MessageHistories::Clear()
 
 const MessageHistories::MessageHistory* MessageHistories::Find(const std::string& conversationId) const
 {
-	MessageHistoriesMap::const_iterator messageHistoriesMapIterator = m_messageHistoriesMap.find(conversationId);
+	const MessageHistoriesMap::const_iterator messageHistoriesMapIterator = m_messageHistoriesMap.find(conversationId);
 	if (messageHistoriesMapIterator == m_messageHistoriesMap.end())
 	{
 		return nullptr;
@@ -75,7 +75,7 @@ void MessageHistories::MergePage(const std::string& conversationId, const Messag
 	}
 
 	// Moves the messages to keep to the front and returns where they end (the vector size does not change yet)
-	std::vector<MessageView>::iterator keptMessagesEndIterator = std::remove_if(
+	const std::vector<MessageView>::iterator keptMessagesEndIterator = std::remove_if(
 		pageMessages.begin(),
 		pageMessages.end(),
 		[&messageIds](const MessageView& message) {

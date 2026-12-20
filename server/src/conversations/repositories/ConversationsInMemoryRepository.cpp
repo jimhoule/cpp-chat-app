@@ -104,7 +104,7 @@ std::optional<Conversation> ConversationsInMemoryRepository::FindByUserIds(const
 		bool hasSameUsers = true;
 		for (const std::string& userId : userIds)
 		{
-			ConversationUser* conversationUser = FindConversationUserPointer(conversation, userId);
+			const ConversationUser* conversationUser = FindConversationUserPointer(conversation, userId);
 			if (conversationUser == nullptr)
 			{
 				hasSameUsers = false;
@@ -149,7 +149,7 @@ bool ConversationsInMemoryRepository::IsConversationUser(const std::string& id, 
 		return false;
 	}
 
-	ConversationUser* conversationUser = FindConversationUserPointer(*conversation, userId);
+	const ConversationUser* conversationUser = FindConversationUserPointer(*conversation, userId);
 
 	return conversationUser != nullptr;
 }

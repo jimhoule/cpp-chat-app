@@ -16,7 +16,7 @@ Gui::InitResult Gui::Init(GLFWwindow* glfwWindow, float fontSize)
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	ImGuiIO& io = ImGui::GetIO();
-	ImFont* regularFont = io.Fonts->AddFontFromFileTTF("../../assets/Lato-Regular.ttf");
+	const ImFont* regularFont = io.Fonts->AddFontFromFileTTF("../../assets/Lato-Regular.ttf");
 	// Stores bold font in member variable to apply dynamically when needed
 	m_boldFont = io.Fonts->AddFontFromFileTTF("../../assets/Lato-Bold.ttf");
 
@@ -105,7 +105,7 @@ void Gui::DrawButton(const Button& button) const
 		ImGui::BeginDisabled();
 	}
 
-	ImGui::Button(button.label.c_str(), ImVec2(button.size.x, button.size.y));
+	ImGui::Button(button.label.c_str(), ToImVec2(button.size));
 	if (ImGui::IsItemClicked())
 	{
 		button.OnClick();
@@ -355,10 +355,7 @@ void Gui::DrawDropDownMenu(const DropDownMenu& dropDownMenu) const
 	 * 	- Draws drop down menu items
 	 * 	- Bounding box stays inside the content rect so the hover rect sits inside the outer padding
 	 */
-	ImVec2 textClickableBoundingBoxMinCorner = ImVec2(
-		minCorner.x,
-		minCorner.y
-	);
+	ImVec2 textClickableBoundingBoxMinCorner = minCorner;
 	for (const DropDownMenu::Item& dropDownMenuItem : dropDownMenu.items)
 	{
 		IM_ASSERT(!dropDownMenuItem.textColor.IsEmpty() && "DropDownMenuItem textColor is not set");
@@ -783,14 +780,14 @@ void Gui::DisplayInline(float spacing) const
 	ImGui::SameLine(0.0f, spacing);
 }
 
-void Gui::ScrollToY(float y) const
+void Gui::ScrollToY(float centerYRatio) const
 {
-	ImGui::SetScrollHereY(y);
+	ImGui::SetScrollHereY(centerYRatio);
 }
 
-void Gui::ScrollToX(float x) const
+void Gui::ScrollToX(float centerXRatio) const
 {
-	ImGui::SetScrollHereX(x);
+	ImGui::SetScrollHereX(centerXRatio);
 }
 
 float Gui::GetScrollPositionY() const

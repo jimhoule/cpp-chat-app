@@ -60,7 +60,7 @@ enum class SocketEventName
  * NOTES:
  * 	- Makes the enum travel as a string instead of its position, so adding a value in the middle cannot silently change the meaning of the ones after it
  * 	- The strings below are the protocol, ConvertSocketEventNameToString is for logs only
- * 	- An unknown name falls back to the first pair instead of throwing, which is what lets Json::GetEnum stay non throwing
+ * 	- An unknown name falls back to the first pair instead of throwing, so Json::GetEnum does not throw for an unknown name
  */
 NLOHMANN_JSON_SERIALIZE_ENUM(SocketEventName, {
 	{ SocketEventName::ERROR, "ERROR" },

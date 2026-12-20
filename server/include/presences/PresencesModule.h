@@ -15,6 +15,10 @@ class PresencesModule
 public:
 	PresencesModule(TcpServer& tcpServer, ConversationsService& conversationsService, UsersService& usersService);
 
+	// NOTE: Not copyable because its members keep references to each other
+	PresencesModule(const PresencesModule&) = delete;
+	PresencesModule& operator=(const PresencesModule&) = delete;
+
 	[[nodiscard]] PresencesService& GetService();
 
 private:
@@ -28,7 +32,7 @@ private:
 	Logger m_presencesHandlerLogger = {};
 	Logger m_presencesNotifierLogger = {};
 
-	// NOTE: Here the service is not a reference because users service is owned by users module (when presences module dies, so does presences service)
+	// NOTE: Here the service is not a reference because presences service is owned by presences module (when presences module dies, so does presences service)
 	PresencesService m_presencesService;
 	PresencesHandler m_presencesHandler;
 	PresencesNotifier m_presencesNotifier;

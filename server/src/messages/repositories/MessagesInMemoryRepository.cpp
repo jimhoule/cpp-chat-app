@@ -157,7 +157,7 @@ std::vector<Message> MessagesInMemoryRepository::FindByConversationIdBefore(cons
 			m_messages.crbegin(),
 			m_messages.crend(),
 			[&beforeMessageId, &conversationId](const Message& message) {
-				bool isCursorMessage = message.id == beforeMessageId && message.conversationId == conversationId;
+				const bool isCursorMessage = message.id == beforeMessageId && message.conversationId == conversationId;
 
 				return isCursorMessage;
 			}
@@ -196,11 +196,11 @@ std::vector<Message> MessagesInMemoryRepository::FindByConversationIdBefore(cons
 std::optional<Message> MessagesInMemoryRepository::FindById(const std::string& id)
 {
 	// NOTE: Loops backward because lookups are almost always for the newest messages
-	std::vector<Message>::const_reverse_iterator messagesReverseIterator = std::find_if(
+	const std::vector<Message>::const_reverse_iterator messagesReverseIterator = std::find_if(
 		m_messages.crbegin(),
 		m_messages.crend(),
 		[&id](const Message& message) {
-			bool isFound = message.id == id;
+			const bool isFound = message.id == id;
 
 			return isFound;
 		}

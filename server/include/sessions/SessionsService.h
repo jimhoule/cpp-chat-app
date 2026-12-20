@@ -39,7 +39,7 @@ public:
 		std::string id;
 	};
 
-	SessionsService(std::unique_ptr<ISessionsRepository> usersRepository, UuidService& uuidService, const Logger& logger);
+	SessionsService(std::unique_ptr<ISessionsRepository> sessionsRepository, UuidService& uuidService, const Logger& logger);
 
 	[[nodiscard]] SessionResult Create(CreateSessionDto createSessionDto);
 	SessionResult Delete(const DeleteSessionDto& deleteSessionDto);

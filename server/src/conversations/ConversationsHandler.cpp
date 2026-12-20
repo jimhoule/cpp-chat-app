@@ -109,8 +109,8 @@ void ConversationsHandler::HandleOpenConversation(const TcpServer::EventContext&
 	}
 
 	ConversationOpenedSocketEventPayload conversationOpenedSocketEventPayload(std::move(conversationResult.data.value()));
-	const ConversationOpenedSocketEvent conversationOpendSocketEvent(std::move(conversationOpenedSocketEventPayload));
-	const std::string serializedConversationOpenedSocketEvent = m_conversationOpenedSocketEventSerializer.Serialize(conversationOpendSocketEvent);
+	const ConversationOpenedSocketEvent conversationOpenedSocketEvent(std::move(conversationOpenedSocketEventPayload));
+	const std::string serializedConversationOpenedSocketEvent = m_conversationOpenedSocketEventSerializer.Serialize(conversationOpenedSocketEvent);
 
 	m_tcpServer.SendTo(context.clientSocket, serializedConversationOpenedSocketEvent);
 }

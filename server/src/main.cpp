@@ -19,11 +19,10 @@ int Run()
 {
 	// Loggers
 	// NOTE: Declared before the server and the error handler that borrow them
-	Logger tcpServerLogger("SERVER", "core/src/socket/TcpServer");
-	Logger handleErrorsLogger("ERRORS", "server/src/middlewares/HandleErrors");
+	const Logger tcpServerLogger("SERVER", "core/src/socket/TcpServer");
+	const Logger handleErrorsLogger("ERRORS", "server/src/middlewares/HandleErrors");
 
 	// Tcp server
-	// const int PORT = std::stoi(std::getenv("PORT"));
 	constexpr unsigned int PORT = 5000;
 	constexpr std::chrono::seconds SILENCE_TIMEOUT = std::chrono::seconds(90);
 	TcpServer tcpServer(PORT, SILENCE_TIMEOUT, tcpServerLogger);
@@ -36,8 +35,8 @@ int Run()
 	UsersModule usersModule(tcpServer, encryptionModule.GetService(), uuidModule.GetService());
 	ConversationsModule conversationsModule(tcpServer, usersModule.GetService(), uuidModule.GetService());
 	PresencesModule presencesModule(tcpServer, conversationsModule.GetService(), usersModule.GetService());
-	AuthModule authModule(tcpServer, presencesModule.GetService(), sessionsModule.GetService(), usersModule.GetService());
-	MessagesModule messagesModule(tcpServer, conversationsModule.GetService(), uuidModule.GetService());
+	const AuthModule authModule(tcpServer, presencesModule.GetService(), sessionsModule.GetService(), usersModule.GetService());
+	const MessagesModule messagesModule(tcpServer, conversationsModule.GetService(), uuidModule.GetService());
 
 	const bool isInitialized = tcpServer.Init();
 	if (!isInitialized)
@@ -65,7 +64,7 @@ int main()
 	}
 	catch(const std::exception& exception)
 	{
-		Logger mainLogger("MAIN", "server/src/main");
+		const Logger mainLogger("MAIN", "server/src/main");
 		mainLogger.Error("Server stopped on an unhandled exception, " + std::string(exception.what()));
 
 		return EXIT_FAILURE;

@@ -52,8 +52,9 @@ void SplashLayer::OnRender()
 {
 	const Theme& theme = m_themeSwitcher.GetCurrentTheme();
 
+	// SPLASH WINDOW
 	Gui::Window splashWindow = {};
-	splashWindow.name = "SplashWindow";
+	splashWindow.name = "splashWindow";
 	splashWindow.size = m_gui.GetViewportSize();
 	splashWindow.bgColor = theme.windowBackgroundColor;
 	splashWindow.DrawContent = [this, &theme]() {
@@ -67,7 +68,7 @@ void SplashLayer::OnRender()
 		titleText.color = theme.brandTextColor;
 		titleText.font = titleTextFont;
 
-		Vector2 titleTextSize = m_gui.GetTextSize(titleText);
+		const Vector2 titleTextSize = m_gui.GetTextSize(titleText);
 		m_gui.AlignCenter(titleTextSize);
 		m_gui.DrawText(titleText);
 	};

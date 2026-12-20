@@ -22,6 +22,10 @@ public:
 	UsersApi(TcpClient& tcpClient, const Logger& logger);
 	~UsersApi();
 
+	// NOTE: Not copyable because the tcp client keeps a pointer to it
+	UsersApi(const UsersApi&) = delete;
+	UsersApi& operator=(const UsersApi&) = delete;
+
 	// NOTE: Exposes observable view only so callers cannot notify
 	[[nodiscard]] IObservable<UsersSearchedEvent>& GetUsersSearchedSubject();
 

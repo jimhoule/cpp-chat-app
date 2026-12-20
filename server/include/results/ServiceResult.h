@@ -4,7 +4,7 @@
  * NOTES:
  * 	- TCode must be an enum class with a OK member
  * 	- `code` reports whether a domain rule refused the operation
- * 	- `payload` reports what was found. On any non-OK code, `payload` is left empty
+ * 	- `data` reports what was found. On any non-OK code, `data` is left empty
  */
 template<typename TCode, typename TData>
 struct ServiceResult

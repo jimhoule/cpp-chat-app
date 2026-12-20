@@ -23,7 +23,7 @@ UsersService::UserResult UsersService::Create(CreateUserDto createUserDto)
 	UserResult userResult = {};
 
 	// Checks if a user with this email already exists
-	std::optional<User> existingUser = m_usersRepository->FindByEmail(createUserDto.email);
+	const std::optional<User> existingUser = m_usersRepository->FindByEmail(createUserDto.email);
 	if (existingUser.has_value())
 	{
 		userResult.code = UsersResultCode::EMAIL_ALREADY_USED;
@@ -120,7 +120,7 @@ UsersService::UserResult UsersService::VerifyCredentials(VerifyUserCredentialsDt
 	EncryptionService::VerifyStringDto verifyStringDto = {};
 	verifyStringDto.string = std::move(verifyUserCredentialsDto.password);
 	verifyStringDto.hashedString = std::move(user.value().password);
-	bool isVerified = m_encryptionService.Verify(verifyStringDto);
+	const bool isVerified = m_encryptionService.Verify(verifyStringDto);
 	if (!isVerified)
 	{
 		userResult.code = UsersResultCode::INVALID_PASSWORD;

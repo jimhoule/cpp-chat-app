@@ -30,7 +30,7 @@ TcpServer::TcpServer(unsigned int port, std::chrono::seconds silenceTimeout, con
 
 void TcpServer::BindConnectionUser(int clientSocket, const std::string& userId)
 {
-	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
+	const ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
 	if (connectionsMapIterator == m_connectionsMap.end())
 	{
 		m_logger.Error("Socket connection not found");
@@ -88,7 +88,7 @@ void TcpServer::Close()
 
 const std::string* TcpServer::GetConnectionUserId(int clientSocket)
 {
-	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
+	const ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
 	if (connectionsMapIterator == m_connectionsMap.end())
 	{
 		m_logger.Error("Socket connection user not found");
@@ -120,8 +120,8 @@ bool TcpServer::Init()
 	m_address.sin_port = htons(m_port);
 
 	// Binds the socket to the specified port
-	int bind_result = bind(m_socket, reinterpret_cast<sockaddr *>(&m_address), sizeof(m_address));
-	if (bind_result < 0)
+	const int bindResult = bind(m_socket, reinterpret_cast<sockaddr *>(&m_address), sizeof(m_address));
+	if (bindResult < 0)
 	{
 		m_logger.Error("Failed to bind socket");
 		Close();
@@ -145,7 +145,7 @@ bool TcpServer::Init()
 bool TcpServer::Listen()
 {
 	// Listens for incoming connections
-	int listenResult = listen(m_socket, MAX_PENDING_CONNECTIONS);
+	const int listenResult = listen(m_socket, MAX_PENDING_CONNECTIONS);
 	if (listenResult < 0)
 	{
 		m_logger.Error("Failed to listen");
@@ -153,7 +153,7 @@ bool TcpServer::Listen()
 	}
 
 	// Creates epoll instance
-	int epoll = epoll_create1(0);
+	const int epoll = epoll_create1(0);
 	if (epoll == -1) {
 		m_logger.Error("Failed to create epoll");
 		return false;
@@ -168,7 +168,7 @@ bool TcpServer::Listen()
 	interestEvent.events = EPOLLIN;
 	interestEvent.data.fd = m_socket;
 
-	int listeningSocketEpollResult = epoll_ctl(epoll, EPOLL_CTL_ADD, m_socket, &interestEvent);
+	const int listeningSocketEpollResult = epoll_ctl(epoll, EPOLL_CTL_ADD, m_socket, &interestEvent);
 	if (listeningSocketEpollResult == -1)
 	{
 		close(epoll);
@@ -180,10 +180,10 @@ bool TcpServer::Listen()
 	m_logger.Info("Server listening on port " + std::to_string(m_port));
 
 	struct epoll_event events[MAX_EPOLL_EVENTS];
-	socklen_t address_length = sizeof(m_address);
+	socklen_t addressLength = sizeof(m_address);
 	while (true)
 	{
-		int readyEventsCount = epoll_wait(epoll, events, MAX_EPOLL_EVENTS, EPOLL_WAIT_TIMEOUT_MILLISECONDS);
+		const int readyEventsCount = epoll_wait(epoll, events, MAX_EPOLL_EVENTS, EPOLL_WAIT_TIMEOUT_MILLISECONDS);
 		if (readyEventsCount == -1)
 		{
 			close(epoll);
@@ -200,7 +200,7 @@ bool TcpServer::Listen()
 			// EXISTING CONNECTION
 			if (readyEvent.data.fd != m_socket)
 			{
-				int clientSocket = readyEvent.data.fd;
+				const int clientSocket = readyEvent.data.fd;
 
 				/**
 				 * NOTES:
@@ -226,7 +226,7 @@ bool TcpServer::Listen()
 			}
 
 			// NEW CONNECTION
-			int clientSocket = accept(m_socket, reinterpret_cast<sockaddr *>(&m_address), &address_length);
+			const int clientSocket = accept(m_socket, reinterpret_cast<sockaddr *>(&m_address), &addressLength);
 			// Handles non-blocking accept errors
 			if (clientSocket == NO_SOCKET && (errno == EAGAIN || errno == EWOULDBLOCK))
 			{
@@ -266,7 +266,7 @@ bool TcpServer::Listen()
 			connection.clientSocket = clientSocket;
 			// NOTE: Start the silence time at accept so a client that never sends anything is closed too
 			connection.lastReceivedAt = std::chrono::steady_clock::now();
-			m_connectionsMap.insert(std::pair(clientSocket, connection));
+			m_connectionsMap.insert(std::pair<int, Connection>(clientSocket, std::move(connection)));
 
 			/**
 			 * NOTES:
@@ -276,7 +276,7 @@ bool TcpServer::Listen()
 			 */
 			interestEvent.events = EPOLLIN | EPOLLOUT | EPOLLET;
 			interestEvent.data.fd = clientSocket;
-			int clientSocketEpollResult = epoll_ctl(epoll, EPOLL_CTL_ADD, clientSocket, &interestEvent);
+			const int clientSocketEpollResult = epoll_ctl(epoll, EPOLL_CTL_ADD, clientSocket, &interestEvent);
 			if (clientSocketEpollResult == -1)
 			{
 				m_logger.Error("Failed to add client socket to epoll");
@@ -336,7 +336,7 @@ void TcpServer::SendAllExcept(const std::unordered_set<int>& exceptionClientSock
 		}
 
 		// If client socket is in the exception set (client socket not to send to)
-		std::unordered_set<int>::const_iterator exceptionClientSocketsIterator = exceptionClientSockets.find(pair.first);
+		const std::unordered_set<int>::const_iterator exceptionClientSocketsIterator = exceptionClientSockets.find(pair.first);
 		if (exceptionClientSocketsIterator != exceptionClientSockets.end())
 		{
 			continue;
@@ -356,7 +356,7 @@ void TcpServer::SendTo(int clientSocket, const std::string& serializedSocketEven
 void TcpServer::SendTo(const std::string& userId, const std::string& serializedSocketEvent)
 {
 	// NOTE: User has no socket (offline) so there is nothing to send
-	UserClientSocketsMap::iterator userClientSocketsMapIterator = m_userClientSocketsMap.find(userId);
+	const UserClientSocketsMap::iterator userClientSocketsMapIterator = m_userClientSocketsMap.find(userId);
 	if (userClientSocketsMapIterator == m_userClientSocketsMap.end())
 	{
 		return;
@@ -367,7 +367,7 @@ void TcpServer::SendTo(const std::string& userId, const std::string& serializedS
 
 void TcpServer::SendTo(const std::vector<int>& clientSockets, const std::string& serializedSocketEvent)
 {
-	for (int clientSocket : clientSockets)
+	for (const int clientSocket : clientSockets)
 	{
 		SendTo(clientSocket, serializedSocketEvent);
 	}
@@ -376,7 +376,7 @@ void TcpServer::SendTo(const std::vector<int>& clientSockets, const std::string&
 void TcpServer::UnbindConnectionUser(int clientSocket)
 {
 	// Finds connection
-	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
+	const ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
 	if (connectionsMapIterator == m_connectionsMap.end())
 	{
 		m_logger.Warning("No socket connections found");
@@ -399,7 +399,7 @@ void TcpServer::UnbindConnectionUser(int clientSocket)
 	connection.userId.reset();
 
 	// Finds user's sockets
-	UserClientSocketsMap::iterator userClientSocketsMapIterator = m_userClientSocketsMap.find(context.userId);
+	const UserClientSocketsMap::iterator userClientSocketsMapIterator = m_userClientSocketsMap.find(context.userId);
 	if (userClientSocketsMapIterator == m_userClientSocketsMap.end())
 	{
 		m_logger.Error("Bound user has no sockets listed, indexes out of sync");
@@ -448,7 +448,7 @@ void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<Even
 		return;
 	}
 
-	EventRoutesMap::iterator routesMapIterator = m_routesMap.find(socketEventName);
+	const EventRoutesMap::iterator routesMapIterator = m_routesMap.find(socketEventName);
 	if (routesMapIterator != m_routesMap.end())
 	{
 		m_logger.Error("A route is already registered for this socket event. It will be ignored");
@@ -461,7 +461,7 @@ void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<Even
 	route.middlewares.insert(route.middlewares.end(), middlewares.begin(), middlewares.end());
 	route.handler = std::move(handler);
 
-	m_routesMap.insert(std::pair(socketEventName, std::move(route)));
+	m_routesMap.insert(std::pair<SocketEventName, EventRoute>(socketEventName, std::move(route)));
 }
 
 void TcpServer::AddUserBoundListener(UserBoundListener listener)
@@ -514,7 +514,7 @@ void TcpServer::CloseSilentConnections()
 		silentClientSockets.push_back(pair.first);
 	}
 
-	for (int silentClientSocket : silentClientSockets)
+	for (const int silentClientSocket : silentClientSockets)
 	{
 		CloseClientSocket(silentClientSocket);
 		m_logger.Info("Closed silent client socket " + std::to_string(silentClientSocket));
@@ -590,7 +590,7 @@ void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& seriali
 	try
 	{
 		// NOTE: find, not operator[], which would insert an empty route for an unknown event name
-		EventRoutesMap::iterator routesMapIterator = m_routesMap.find(socketEvent.value().name);
+		const EventRoutesMap::iterator routesMapIterator = m_routesMap.find(socketEvent.value().name);
 		if (routesMapIterator == m_routesMap.end())
 		{
 			m_logger.Warning("No route registered for socket event from client socket " + std::to_string(clientSocket));
@@ -633,7 +633,7 @@ void TcpServer::ExecuteRoute(const EventRoute& route, EventContext& context) con
 void TcpServer::ReadClientSocket(int clientSocket)
 {
 	// Finds connection
-	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
+	const ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
 	if (connectionsMapIterator == m_connectionsMap.end())
 	{
 		m_logger.Warning("No socket connections found");
@@ -651,7 +651,7 @@ void TcpServer::ReadClientSocket(int clientSocket)
 	std::array<char, READ_CHUNK_SIZE> chunk = {};
 	while (true)
 	{
-		ssize_t readResult = read(clientSocket, chunk.data(), READ_CHUNK_SIZE);
+		const ssize_t readResult = read(clientSocket, chunk.data(), READ_CHUNK_SIZE);
 
 		// Adds chunk to frame
 		if (readResult > 0)
@@ -712,7 +712,7 @@ void TcpServer::ReadClientSocket(int clientSocket)
 
 void TcpServer::SendTcpFrame(int clientSocket, const TcpFrame& tcpFrame)
 {
-	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
+	const ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
 	if (connectionsMapIterator == m_connectionsMap.end())
 	{
 		m_logger.Error("Socket connection not found for client socket " + std::to_string(clientSocket));
@@ -750,7 +750,7 @@ void TcpServer::SendWriteBuffer(Connection& connection)
 void TcpServer::WriteClientSocket(int clientSocket)
 {
 	// Finds connection
-	ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
+	const ConnectionsMap::iterator connectionsMapIterator = m_connectionsMap.find(clientSocket);
 	if (connectionsMapIterator == m_connectionsMap.end())
 	{
 		return;

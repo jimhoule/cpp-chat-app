@@ -34,7 +34,7 @@ void SessionStore::Clear()
 
 std::optional<std::string> SessionStore::Load() const
 {
-	std::ifstream sessionFile(m_filePath);
+	const std::ifstream sessionFile(m_filePath);
 	if (!sessionFile.is_open())
 	{
 		return std::nullopt;

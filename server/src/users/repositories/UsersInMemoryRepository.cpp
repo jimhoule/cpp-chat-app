@@ -47,7 +47,7 @@ std::vector<User> UsersInMemoryRepository::FindByIds(const std::unordered_set<st
 	std::vector<User> users = {};
 	for (const User& user : m_users)
 	{
-		bool isFound = ids.find(user.id) != ids.end();
+		const bool isFound = ids.find(user.id) != ids.end();
 		if (isFound)
 		{
 			users.push_back(user);

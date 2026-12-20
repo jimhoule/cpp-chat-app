@@ -21,7 +21,7 @@ SettingsStore::SettingsStore(const LocalDataDirectory& localDataDirectory, const
 
 std::optional<ThemeName> SettingsStore::LoadTheme() const
 {
-	Json json = ReadFile();
+	const Json json = ReadFile();
 
 	try
 	{
@@ -48,7 +48,7 @@ void SettingsStore::SaveTheme(ThemeName themeName)
 // ***********
 Json SettingsStore::ReadFile() const
 {
-	std::ifstream settingsFile(m_filePath);
+	const std::ifstream settingsFile(m_filePath);
 	if (!settingsFile.is_open())
 	{
 		return {};

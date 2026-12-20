@@ -53,8 +53,9 @@ void LoginLayer::OnRender()
 	outlineBorder.color = theme.borderColor;
 	outlineBorder.height = OUTLINE_BORDER_STYLE.height;
 
+	// LOGIN WINDOW
 	Gui::Window loginWindow = {};
-	loginWindow.name = "LoginWindow";
+	loginWindow.name = "loginWindow";
 	loginWindow.size = m_gui.GetViewportSize();
 	loginWindow.bgColor = theme.windowBackgroundColor;
 	loginWindow.DrawContent = [this, &theme, &outlineBorder]() {

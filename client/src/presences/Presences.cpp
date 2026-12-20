@@ -12,7 +12,7 @@ void Presences::Clear()
 
 const PresenceView* Presences::Find(const std::string& userId) const
 {
-	PresencesMap::const_iterator presencesMapIterator = m_presencesMap.find(userId);
+	const PresencesMap::const_iterator presencesMapIterator = m_presencesMap.find(userId);
 	if (presencesMapIterator == m_presencesMap.cend())
 	{
 		return nullptr;

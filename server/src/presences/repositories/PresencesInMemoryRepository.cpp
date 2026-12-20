@@ -18,7 +18,7 @@ Presence PresencesInMemoryRepository::FindByUserId(const std::string& userId) co
 	presence.userId = userId;
 	presence.status = PresenceStatus::OFFLINE;
 
-	std::unordered_set<std::string>::const_iterator onlineUserIdsIterator = m_onlineUserIds.find(userId);
+	const std::unordered_set<std::string>::const_iterator onlineUserIdsIterator = m_onlineUserIds.find(userId);
 	if (onlineUserIdsIterator != m_onlineUserIds.cend())
 	{
 		presence.status = PresenceStatus::ONLINE;
@@ -43,7 +43,7 @@ std::vector<Presence> PresencesInMemoryRepository::FindByUserIds(const std::unor
 		presence.status = PresenceStatus::OFFLINE;
 		presence.userId = userId;
 
-		std::unordered_set<std::string>::const_iterator onlineUserIdsIterator = m_onlineUserIds.find(userId);
+		const std::unordered_set<std::string>::const_iterator onlineUserIdsIterator = m_onlineUserIds.find(userId);
 		if (onlineUserIdsIterator != m_onlineUserIds.cend())
 		{
 			presence.status = PresenceStatus::ONLINE;
@@ -65,7 +65,7 @@ PresencesInMemoryRepository::PresenceChange PresencesInMemoryRepository::MarkOff
 	 * 	- With multiple instances a user can unbind on instance B while still online through instance A (in this case
 	 * 	  hasChanged is false and instance B removes its presence but skips broadcasting offline presence)
 	 */
-	std::size_t removedOnlineUserIdsCount = m_onlineUserIds.erase(userId);
+	const std::size_t removedOnlineUserIdsCount = m_onlineUserIds.erase(userId);
 
 	PresenceChange presenceChange = {};
 	presenceChange.hasChanged = removedOnlineUserIdsCount > 0;
@@ -83,7 +83,7 @@ PresencesInMemoryRepository::PresenceChange PresencesInMemoryRepository::MarkOnl
 	 * 	- With multiple instances a user can bind on instance B while already online through instance A (in this case hasChanged
 	 * 	  is false and instance B still records its presence but skips broadcasting online presence)
 	 */
-	std::pair<std::unordered_set<std::string>::iterator, bool> result = m_onlineUserIds.insert(userId);
+	const std::pair<std::unordered_set<std::string>::iterator, bool> result = m_onlineUserIds.insert(userId);
 
 	PresenceChange presenceChange = {};
 	presenceChange.hasChanged = result.second;

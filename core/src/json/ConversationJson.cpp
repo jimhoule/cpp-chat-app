@@ -56,7 +56,7 @@ Json ConvertConversationUserViewToJson(const ConversationUserView& conversationU
 
 ConversationUserView ConvertJsonToConversationUserView(const Json& json)
 {
-	Json userViewJson = json.GetObject("user");
+	const Json userViewJson = json.GetObject("user");
 
 	UserView userView = ConvertJsonToUserView(userViewJson);
 

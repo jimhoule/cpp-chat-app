@@ -54,6 +54,10 @@ public:
 	MessagesApi(TcpClient& tcpClient, const Logger& logger);
 	~MessagesApi();
 
+	// NOTE: Not copyable because the tcp client keeps a pointer to it
+	MessagesApi(const MessagesApi&) = delete;
+	MessagesApi& operator=(const MessagesApi&) = delete;
+
 	// NOTE: Exposes observable view only so callers cannot notify
 	[[nodiscard]] IObservable<AllOpenMessagesReadStatesFoundEvent>& GetAllOpenMessagesReadStatesFoundSubject();
 	[[nodiscard]] IObservable<MessageCreatedEvent>& GetMessageCreatedSubject();

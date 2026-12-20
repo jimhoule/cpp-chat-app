@@ -14,7 +14,7 @@ class AuthModule
 public:
 	AuthModule(TcpServer& tcpServer, PresencesService& presencesService, SessionsService& sessionsService, UsersService& usersService);
 
-	// Deletes move constructor and assign operator
+	// NOTE: Not copyable because its members keep references to each other
 	AuthModule(const AuthModule&) = delete;
 	AuthModule& operator=(const AuthModule&) = delete;
 

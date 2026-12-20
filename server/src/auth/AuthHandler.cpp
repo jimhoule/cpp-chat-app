@@ -117,7 +117,7 @@ void AuthHandler::HandleRegister(const TcpServer::EventContext& context)
 	// Gets register socket event payload
 	RegisterSocketEventPayload registerSocketEventPayload = m_registerSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
-	// Generates access token
+	// Registers
 	AuthService::RegisterDto registerDto = {};
 	registerDto.email = std::move(registerSocketEventPayload.email);
 	registerDto.firstName = std::move(registerSocketEventPayload.firstName);

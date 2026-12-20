@@ -39,6 +39,10 @@ public:
 	PresencesApi(TcpClient& tcpClient, const Logger& logger);
 	~PresencesApi();
 
+	// NOTE: Not copyable because the tcp client keeps a pointer to it
+	PresencesApi(const PresencesApi&) = delete;
+	PresencesApi& operator=(const PresencesApi&) = delete;
+
 	// NOTE: Exposes observable view only so callers cannot notify
 	[[nodiscard]] IObservable<AllPresencesFoundEvent>& GetAllPresencesFoundSubject();
 	[[nodiscard]] IObservable<AllOpenPresencesFoundEvent>& GetAllOpenPresencesFoundSubject();

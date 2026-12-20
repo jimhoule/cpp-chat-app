@@ -18,7 +18,7 @@
 LibsodiumEncryptionProvider::LibsodiumEncryptionProvider(const Logger& logger)
 	: m_logger(logger)
 {
-	int sodiumResult = sodium_init();
+	const int sodiumResult = sodium_init();
 	if (sodiumResult < 0)
 	{
 		m_logger.Error("Libsodium initialization failed");
@@ -39,7 +39,7 @@ std::string LibsodiumEncryptionProvider::Encrypt(const std::string& string) cons
 {
 	std::array<char, crypto_pwhash_STRBYTES> hash = {};
 
-	int hashResult = crypto_pwhash_str(hash.data(), string.c_str(), string.size(), crypto_pwhash_OPSLIMIT_INTERACTIVE, crypto_pwhash_MEMLIMIT_INTERACTIVE);
+	const int hashResult = crypto_pwhash_str(hash.data(), string.c_str(), string.size(), crypto_pwhash_OPSLIMIT_INTERACTIVE, crypto_pwhash_MEMLIMIT_INTERACTIVE);
 	if (hashResult != 0)
 	{
 		m_logger.Error("Hashing failed, libsodium could not allocate enough memory");
@@ -61,8 +61,8 @@ std::string LibsodiumEncryptionProvider::Encrypt(const std::string& string) cons
  */
 bool LibsodiumEncryptionProvider::Verify(const std::string& string, const std::string& hashedString) const
 {
-	int verificationResult = crypto_pwhash_str_verify(hashedString.c_str(), string.c_str(), string.size());
-	bool isVerified = verificationResult == 0;
+	const int verificationResult = crypto_pwhash_str_verify(hashedString.c_str(), string.c_str(), string.size());
+	const bool isVerified = verificationResult == 0;
 
 	return isVerified;
 }

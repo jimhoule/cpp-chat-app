@@ -211,7 +211,7 @@ Json::Json(nlohmann::json json)
 const nlohmann::json& Json::GetField(const std::string& key) const
 {
 	// NOTE: find, not operator[], which would insert a null field on a non-const json
-	nlohmann::json::const_iterator jsonIterator = m_json.find(key);
+	const nlohmann::json::const_iterator jsonIterator = m_json.find(key);
 	if (jsonIterator == m_json.end())
 	{
 		throw JsonException("Missing field '" + key + "'");

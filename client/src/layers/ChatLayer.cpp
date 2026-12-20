@@ -15,6 +15,7 @@
 #include "utils/Strings.h"
 
 #include <algorithm>
+#include <cmath>
 #include <ctime>
 #include <utility>
 
@@ -133,7 +134,7 @@ void ChatLayer::OnRender()
 	scrollbar.colorHovered = theme.scrollbarColorHovered;
 	scrollbar.width = 8.0f;
 
-	// WINDOW
+	// CHAT WINDOW
 	Gui::Window chatWindow = {};
 	chatWindow.name = "chatWindow";
 	chatWindow.size = m_gui.GetViewportSize();
@@ -176,7 +177,7 @@ void ChatLayer::OnRender()
 				Gui::Container searchTextInputContainer = {};
 				searchTextInputContainer.id = "searchTextInputContainer";
 				// NOTE: Up to 600 wide and keeps the brand and its 20px gap free on both sides so it stays centered without covering the brand
-				searchTextInputContainer.size = Vector2(std::min(600.0f, navbarAvailableSpace.x - (navbarBrandTextSize.x + 20.0f) * 2.0f), navbarAvailableSpace.y);
+				searchTextInputContainer.size = Vector2(std::min(600.0f, navbarAvailableSpace.x - (std::ceil(navbarBrandTextSize.x) + 20.0f) * 2.0f), navbarAvailableSpace.y);
 				searchTextInputContainer.bgColor = Rgba::TRANSPARENT;
 				searchTextInputContainer.DrawContent = [this, &theme, &outlineBorder, currentUser](const Gui::Container::State&) {
 					const Vector2 searchTextInputContainerAvailableSpace = m_gui.GetAvailableSpace();
@@ -235,7 +236,6 @@ void ChatLayer::OnRender()
 							searchModalCloseImageButtonImage.textureId = m_closableImageTexture.GetId();
 							searchModalCloseImageButtonImage.size = m_gui.GetAvailableSpace();
 							searchModalCloseImageButtonImage.tintColor = theme.iconColor;
-							searchModalCloseImageButtonImage.cornerRounding = 0.0f;
 
 							Gui::ImageButton searchModalCloseImageButton = {};
 							searchModalCloseImageButton.id = "searchModalCloseImageButton";
@@ -532,19 +532,22 @@ void ChatLayer::OnRender()
 						dropDownMenuItemTextHeight += m_gui.GetTextSize(dropDownMenuItem.text).y;
 					}
 
+					// NOTE: The design's menu width
+					const float settingsDropDownMenuWidth = 238.0f;
+
 					Gui::DropDownMenu settingsDropDownMenu = {};
 					settingsDropDownMenu.border = outlineBorder;
 					settingsDropDownMenu.outerPadding = Vector2(8.0f, 8.0f);
 					settingsDropDownMenu.itemPadding = Vector2(12.0f, 10.0f);
-					// NOTE: The design's 238 wide menu minus the item padding and the outer padding on both sides
-					settingsDropDownMenu.size = Vector2(238.0f - (settingsDropDownMenu.itemPadding.x * 2.0f) - (settingsDropDownMenu.outerPadding.x * 2.0f), dropDownMenuItemTextHeight);
+					// NOTE: The menu width minus the item padding and the outer padding on both sides
+					settingsDropDownMenu.size = Vector2(settingsDropDownMenuWidth - (settingsDropDownMenu.itemPadding.x * 2.0f) - (settingsDropDownMenu.outerPadding.x * 2.0f), dropDownMenuItemTextHeight);
 					/**
 					 * NOTES:
 					 * 	- Counted from the avatar's top left corner
 					 * 	- The menu's right edge lines up with the avatar's right edge
 					 * 	- Its top sits 8 under the navbar which ends half the leftover space below the avatar
 					 */
-					settingsDropDownMenu.originOffset = Vector2(currentUserAvatarContainer.size.x - 238.0f, ((settingsContainerAvailableSpace.y - currentUserAvatarContainer.size.y) * 0.5f) + 8.0f);
+					settingsDropDownMenu.originOffset = Vector2(currentUserAvatarContainer.size.x - settingsDropDownMenuWidth, ((settingsContainerAvailableSpace.y - currentUserAvatarContainer.size.y) * 0.5f) + 8.0f);
 					settingsDropDownMenu.bgColor = theme.windowBackgroundColor;
 					settingsDropDownMenu.cornerRounding = 10.0f;
 					settingsDropDownMenu.itemCornerRounding = 6.0f;
@@ -731,7 +734,6 @@ void ChatLayer::OnRender()
 								closeConversationImageButtonImage.textureId = m_closableImageTexture.GetId();
 								closeConversationImageButtonImage.size = m_gui.GetAvailableSpace();
 								closeConversationImageButtonImage.tintColor = theme.iconColor;
-								closeConversationImageButtonImage.cornerRounding = 0.0f;
 
 								Gui::ImageButton closeConversationImageButton = {};
 								closeConversationImageButton.id = "closeConversationImageButton" + conversation.id;
@@ -1110,7 +1112,7 @@ void ChatLayer::OnRender()
 							messageCreatedAtText.font = messageCreatedAtTextFont;
 
 							// NOTE: localtime() returns nullptr when the time cannot be converted so the time stays empty
-							std::tm* messageCreatedAtDate = std::localtime(&message.createdAt);
+							const std::tm* messageCreatedAtDate = std::localtime(&message.createdAt);
 							if (messageCreatedAtDate != nullptr)
 							{
 								// NOTE: "HH:MM" is 5 characters plus the null terminator
@@ -1530,7 +1532,6 @@ void ChatLayer::HandleSendMessageButtonClicked()
 	m_messageText = "";
 }
 
-// NOTE: Only opens conversation with one user for now (2 users total with the current user added by the server)
 void ChatLayer::HandleSearchedUserButtonClicked(const std::string& userId)
 {
 	ConversationsApi::OpenConversationParams openConversationParams = {};

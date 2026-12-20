@@ -8,7 +8,7 @@ class UuidModule
 public:
 	UuidModule();
 
-	// Deletes move constructor and assign operator
+	// NOTE: Not copyable because its members keep references to each other
 	UuidModule(const UuidModule&) = delete;
 	UuidModule& operator=(const UuidModule&) = delete;
 

@@ -41,8 +41,8 @@ void DebugOverlay::Render()
 	debugOverlayRawWindow.cornerRounding = 0.0f;
 	debugOverlayRawWindow.DrawContent = [this]() {
 		// Fps
-		std::chrono::steady_clock::time_point currentUpdateTime = std::chrono::steady_clock::now();
-		std::chrono::duration updateTimeInterval = std::chrono::duration_cast<std::chrono::seconds>(currentUpdateTime - m_previousUpdateTime);
+		const std::chrono::steady_clock::time_point currentUpdateTime = std::chrono::steady_clock::now();
+		const std::chrono::duration updateTimeInterval = std::chrono::duration_cast<std::chrono::seconds>(currentUpdateTime - m_previousUpdateTime);
 		// NOTE: Limits fps text update to 4 times per seconds
 		if (updateTimeInterval.count() >= 0.25f)
 		{
@@ -67,12 +67,12 @@ void DebugOverlay::Render()
 
 		// Layers
 		float layerRawTextPositionY = 60.0f;
-		for (std::size_t Index = 0; Index < m_layerStack.GetLayers().size(); Index++)
+		for (std::size_t index = 0; index < m_layerStack.GetLayers().size(); index++)
 		{
-			Layer* Layer = m_layerStack.GetLayers()[Index];
+			const Layer* layer = m_layerStack.GetLayers()[index];
 
 			Gui::RawText layerRawText = {};
-			layerRawText.value = "Index " + std::to_string(Index) + ": " + Layer->GetId();
+			layerRawText.value = "Index " + std::to_string(index) + ": " + layer->GetId();
 			layerRawText.position = Vector2(0.0f, layerRawTextPositionY);
 			layerRawText.color = Rgba(255, 255, 255, 255);
 

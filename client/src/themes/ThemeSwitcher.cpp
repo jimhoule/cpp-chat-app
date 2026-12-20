@@ -16,7 +16,7 @@ ThemeSwitcher::ThemeSwitcher(SettingsStore& settingsStore, const Logger& logger)
 
 void ThemeSwitcher::AddTheme(ThemeName name, const Theme& theme)
 {
-	m_themesMap.insert(std::pair(name, &theme));
+	m_themesMap.insert(std::pair<ThemeName, const Theme*>(name, &theme));
 }
 
 const Theme& ThemeSwitcher::GetCurrentTheme() const

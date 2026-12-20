@@ -4,6 +4,8 @@
 #include "users/UsersService.h"
 #include "uuid/UuidService.h"
 
+#include <algorithm>
+#include <ctime>
 #include <unordered_set>
 #include <utility>
 
@@ -394,7 +396,7 @@ ConversationView ConversationsService::ConvertConversationToConversationView(Con
 
 	for (const ConversationUser& conversationUser : conversation.users)
 	{
-		UserViewsMap::const_iterator userViewsMapIterator = userViewsMap.find(conversationUser.userId);
+		const UserViewsMap::const_iterator userViewsMapIterator = userViewsMap.find(conversationUser.userId);
 		if (userViewsMapIterator == userViewsMap.end())
 		{
 			m_logger.Warning("User " + conversationUser.userId + " of conversation " + conversation.id + " not found, skipped");

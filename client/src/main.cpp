@@ -2,8 +2,6 @@
 #include "conversations/ConversationsApi.h"
 #include "debug/DebugLogger.h"
 #include "debug/DebugOverlay.h"
-#include "deserializers/LoggedinSocketEventPayloadDeserializer.h"
-#include "deserializers/RegisteredSocketEventPayloadDeserializer.h"
 #include "filesystem/LocalDataDirectory.h"
 #include "layer/LayerStack.h"
 #include "layers/ChatLayer.h"
@@ -87,21 +85,21 @@ int main()
 	DebugOverlay debugOverlay(gui, layerStack);
 
 	// Loggers
-	Logger authApiLogger("AUTH", "client/src/auth/AuthApi");
-	Logger conversationsApiLogger("CONVERSATIONS", "client/src/conversations/ConversationsApi");
-	Logger filesystemLogger("FILESYSTEM", "client/src/filesystem/LocalDataDirectory");
-	Logger messagesApiLogger("MESSAGES", "client/src/messages/MessagesApi");
-	Logger presencesApiLogger("PRESENCES", "client/src/presences/PresencesApi");
-	Logger usersApiLogger("USERS", "client/src/users/UsersApi");
-	Logger navigationLogger("NAVIGATION", "client/src/navigation/Navigation");
-	Logger sessionStoreLogger("SESSION", "client/src/sessions/SessionStore");
-	Logger settingsStoreLogger("SETTINGS", "client/src/settings/SettingsStore");
-	Logger tcpClientLogger("CLIENT", "core/src/socket/TcpClient");
-	Logger themesLogger("THEMES", "client/src/themes/ThemeSwitcher");
-	DebugLogger chatLogger("CHAT", "client/src/layers/ChatLayer", debugOverlay);
-	DebugLogger loginLogger("LOGIN", "client/src/layers/LoginLayer", debugOverlay);
-	DebugLogger registerLogger("REGISTER", "client/src/layers/RegisterLayer", debugOverlay);
-	DebugLogger splashLogger("SPLASH", "client/src/layers/SplashLayer", debugOverlay);
+	const Logger authApiLogger("AUTH", "client/src/auth/AuthApi");
+	const Logger conversationsApiLogger("CONVERSATIONS", "client/src/conversations/ConversationsApi");
+	const Logger filesystemLogger("FILESYSTEM", "client/src/filesystem/LocalDataDirectory");
+	const Logger messagesApiLogger("MESSAGES", "client/src/messages/MessagesApi");
+	const Logger presencesApiLogger("PRESENCES", "client/src/presences/PresencesApi");
+	const Logger usersApiLogger("USERS", "client/src/users/UsersApi");
+	const Logger navigationLogger("NAVIGATION", "client/src/navigation/Navigation");
+	const Logger sessionStoreLogger("SESSION", "client/src/sessions/SessionStore");
+	const Logger settingsStoreLogger("SETTINGS", "client/src/settings/SettingsStore");
+	const Logger tcpClientLogger("CLIENT", "core/src/socket/TcpClient");
+	const Logger themesLogger("THEMES", "client/src/themes/ThemeSwitcher");
+	const DebugLogger chatLogger("CHAT", "client/src/layers/ChatLayer", debugOverlay);
+	const DebugLogger loginLogger("LOGIN", "client/src/layers/LoginLayer", debugOverlay);
+	const DebugLogger registerLogger("REGISTER", "client/src/layers/RegisterLayer", debugOverlay);
+	const DebugLogger splashLogger("SPLASH", "client/src/layers/SplashLayer", debugOverlay);
 
 	// Tcp client
 	constexpr std::chrono::seconds PING_INTERVAL = std::chrono::seconds(30);
@@ -114,7 +112,7 @@ int main()
 	}
 
 	// Filesystem
-	LocalDataDirectory localDataDirectory(filesystemLogger);
+	const LocalDataDirectory localDataDirectory(filesystemLogger);
 
 	// Stores
 	SessionStore sessionStore(localDataDirectory, sessionStoreLogger);

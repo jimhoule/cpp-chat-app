@@ -3,7 +3,7 @@
 #include "color/Rgba.h"
 #include "Vector.h"
 
-// NOTE: Not inluding header files to avoid conflict with GLAD when imported into client.cpp
+// NOTE: Not including GLFW's OpenGL header to avoid a conflict with GLAD in client/src/main.cpp
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <imgui/imgui.h>
@@ -35,8 +35,8 @@ public:
 	 */
 	struct Border
 	{
-		Rgba color;
-		float height;
+		Rgba color = {};
+		float height = 0.0f;
 	};
 
 	struct Font
@@ -83,7 +83,7 @@ public:
 	{
 		std::string label;
 		Border border = {};
-		Vector2 size;
+		Vector2 size = {};
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		Rgba bgColor = {};
 		Rgba bgColorActive = {};
@@ -100,8 +100,8 @@ public:
 	struct Circle
 	{
 		// NOTE: Top left of the circle's square in the same coordinates as GetPosition()
-		Vector2 position;
-		float diameter;
+		Vector2 position = {};
+		float diameter = 0.0f;
 		Border border = {};
 		Rgba color = {};
 	};
@@ -115,7 +115,7 @@ public:
 
 		std::string id;
 		Border border = {};
-		Vector2 size;
+		Vector2 size = {};
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		// NOTE: An UNSET axis keeps the spacing of the parent
 		Vector2 itemSpacing = Vector2(UNSET, UNSET);
@@ -140,7 +140,7 @@ public:
 			VERTICAL
 		};
 
-		Rgba color;
+		Rgba color = {};
 		// NOTE: Thickness of the line (like Border height)
 		float height = 1.0f;
 		// NOTE UNSET spans the window (its width when horizontal and its height when vertical)
@@ -154,8 +154,8 @@ public:
 		{
 			std::string text;
 			Rgba textColor = {};
-			Rgba bgColorHovered;
-			Rgba textColorHovered;
+			Rgba bgColorHovered = {};
+			Rgba textColorHovered = {};
 
 			std::function<void()> OnClick;
 			std::function<void()> OnHover = {};
@@ -163,7 +163,7 @@ public:
 
 		Border border = {};
 		// NOTE: Size of the item texts (item padding is added around each text)
-		Vector2 size;
+		Vector2 size = {};
 		Vector2 outerPadding = Vector2(0.0f, 0.0f);
 		Vector2 originOffset = Vector2(0.0f, 0.0f);
 		Vector2 itemPadding = Vector2(0.0f, 0.0f);
@@ -175,8 +175,8 @@ public:
 
 	struct Image
 	{
-		unsigned int textureId;
-		Vector2 size;
+		unsigned int textureId = 0;
+		Vector2 size = {};
 		Border border = {};
 		Rgba tintColor = Rgba(255, 255, 255, 255);
 		float cornerRounding = 0.0f;
@@ -198,7 +198,7 @@ public:
 		Container headerContainer;
 		Container bodyContainer;
 		Border border = {};
-		Vector2 size;
+		Vector2 size = {};
 		Vector2 position = Vector2(UNSET, UNSET);
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		// NOTE: An UNSET axis keeps the spacing of the parent
@@ -261,13 +261,13 @@ public:
 	struct TextInputMultiline
 	{
 		TextInput textInput;
-		Vector2 size;
+		Vector2 size = {};
 	};
 
 	struct TextInputSingleline
 	{
 		TextInput textInput;
-		float width;
+		float width = 0.0f;
 	};
 
 	template<typename T>
@@ -290,7 +290,7 @@ public:
 	struct Window
 	{
 		std::string name;
-		Vector2 size;
+		Vector2 size = {};
 		Vector2 position = Vector2(0.0f, 0.0f);
 		Vector2 padding = Vector2(0.0f, 0.0f);
 		Rgba bgColor = {};
@@ -309,14 +309,14 @@ public:
 	struct RawText
 	{
 		std::string value;
-		Vector2 position;
+		Vector2 position = {};
 		Rgba color = Rgba(255, 255, 255, 255);
 	};
 
 	struct RawWindow
 	{
-		Vector2 minCorner;
-		Vector2 maxCorner;
+		Vector2 minCorner = {};
+		Vector2 maxCorner = {};
 		Rgba bgColor = Rgba(0, 0, 0, 255);
 		float cornerRounding = 0.0f;
 
@@ -387,7 +387,7 @@ public:
 		Vector2 dropDownMenuSize = Vector2(searchInput.textInputSingleline.width, 0.0f);
 		for (const DropDownMenu::Item& dropDownMenuItem : dropDownMenuItems)
 		{
-			ImVec2 textSize = ImGui::CalcTextSize(dropDownMenuItem.text.c_str());
+			const ImVec2 textSize = ImGui::CalcTextSize(dropDownMenuItem.text.c_str());
 			dropDownMenuSize.y += textSize.y;
 		}
 
@@ -434,8 +434,9 @@ public:
 	 * 	- Use 0.0f when the size was measured without a gap so nothing overflows
 	 */
 	void DisplayInline(float spacing) const;
-	void ScrollToY(float y) const;
-	void ScrollToX(float x) const;
+	// NOTE: The ratio goes from 0 (top or left) to 1 (bottom or right)
+	void ScrollToY(float centerYRatio) const;
+	void ScrollToX(float centerXRatio) const;
 	[[nodiscard]] float GetScrollPositionY() const;
 	[[nodiscard]] float GetScrollPositionX() const;
 	[[nodiscard]] float GetMaxScrollPositionY() const;
@@ -465,7 +466,7 @@ private:
 	struct ImagePositioned
 	{
 		Image image;
-		Vector2 position;
+		Vector2 position = {};
 	};
 
 	ImFont* m_boldFont = nullptr;

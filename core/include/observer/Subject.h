@@ -20,7 +20,7 @@ public:
 		}
 
 		// NOTE: A layer reattached without a matching detach must not be notified twice
-		ObserverIterator observerIterator = std::find(m_observers.begin(), m_observers.end(), observer);
+		const ObserverIterator observerIterator = std::find(m_observers.begin(), m_observers.end(), observer);
 		if (observerIterator != m_observers.end())
 		{
 			return;
@@ -31,7 +31,7 @@ public:
 
 	void Unsubscribe(IObserver<TEvent>* observer) override
 	{
-		ObserverIterator observerIterator = std::find(m_observers.begin(), m_observers.end(), observer);
+		const ObserverIterator observerIterator = std::find(m_observers.begin(), m_observers.end(), observer);
 		if (observerIterator == m_observers.end())
 		{
 			return;

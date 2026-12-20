@@ -14,7 +14,7 @@ elseif(WIN32)
     set(APP_DATA_HOME_VARIABLE "APPDATA")
     set(APP_DATA_DIRECTORY "")
 elseif(UNIX)
-    # NOTE: APPDATA is already the full path so there is no sub directory to append
+    # NOTE: Linux keeps app data in .config under the home directory
     set(APP_DATA_HOME_VARIABLE "HOME")
     set(APP_DATA_DIRECTORY ".config")
 endif()

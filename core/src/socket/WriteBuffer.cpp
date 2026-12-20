@@ -31,8 +31,8 @@ bool WriteBuffer::Send(int socket)
 	while (sentSize < m_bytes.size())
 	{
 		// NOTE: SOCKET_SEND_FLAGS so sending to a client that is gone returns an error instead of killing the server (SIGPIPE)
-		std::size_t size = m_bytes.size() - sentSize;
-		ssize_t sendResult = send(socket, m_bytes.data() + sentSize, size, SOCKET_SEND_FLAGS);
+		const std::size_t size = m_bytes.size() - sentSize;
+		const ssize_t sendResult = send(socket, m_bytes.data() + sentSize, size, SOCKET_SEND_FLAGS);
 
 		// Sends the rest of the bytes that did not go out
 		if (sendResult > 0)

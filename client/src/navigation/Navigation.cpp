@@ -14,7 +14,7 @@ Navigation::Navigation(LayerStack& layerStack, const Logger& logger)
 
 void Navigation::AddScreen(ScreenName name, Screen screen)
 {
-	m_screensMap.insert(std::pair(name, std::move(screen)));
+	m_screensMap.insert(std::pair<ScreenName, Screen>(name, std::move(screen)));
 }
 
 void Navigation::GoBack()
@@ -65,7 +65,7 @@ void Navigation::GoToRegisterScreen()
 	 * 	- Only returns the value, not the key
 	 */
 	Layer* registerScreenLayer = m_screensMap.at(ScreenName::REGISTER).layer.get();
-	Layer* topLayer = m_layerStack.GetTop();
+	const Layer* topLayer = m_layerStack.GetTop();
 
 	m_layerStack.Suspend(topLayer->GetId());
 	m_layerStack.Push(registerScreenLayer);
@@ -86,7 +86,7 @@ void Navigation::Clear()
 	// Unsuspends all suspended layers
 	for (const std::pair<const ScreenName, Screen>& screensMapEntry : m_screensMap)
 	{
-		Layer* layer =  screensMapEntry.second.layer.get();
+		const Layer* layer =  screensMapEntry.second.layer.get();
 		if (layer->IsSuspended())
 		{
 			m_layerStack.Unsuspend(layer->GetId());

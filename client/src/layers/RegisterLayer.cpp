@@ -48,8 +48,9 @@ void RegisterLayer::OnRender()
 	outlineBorder.color = theme.borderColor;
 	outlineBorder.height = OUTLINE_BORDER_STYLE.height;
 
+	// REGISTER WINDOW
 	Gui::Window registerWindow = {};
-	registerWindow.name = "RegisterWindow";
+	registerWindow.name = "registerWindow";
 	registerWindow.size = m_gui.GetViewportSize();
 	registerWindow.bgColor = theme.windowBackgroundColor;
 	registerWindow.DrawContent = [this, &theme, &outlineBorder]() {
@@ -127,7 +128,7 @@ void RegisterLayer::OnRender()
 			inputsContainer.DrawContent = [this, &theme, &outlineBorder](const Gui::Container::State&) {
 				const Vector2 inputsContainerAvailableSpace = m_gui.GetAvailableSpace();
 
-				// FIRSTNAME TEXT INPUT SINGLELINE
+				// FIRST NAME TEXT INPUT SINGLELINE
 				Gui::Placeholder firstNameTextInputPlaceholder = {};
 				firstNameTextInputPlaceholder.color = theme.placeholderTextColor;
 				firstNameTextInputPlaceholder.text = "First name";
@@ -152,7 +153,7 @@ void RegisterLayer::OnRender()
 
 				m_gui.DrawTextInputSingleline(m_firstName, firstNameTextInputSingleline);
 
-				// LASTNAME TEXT INPUT SINGLELINE
+				// LAST NAME TEXT INPUT SINGLELINE
 				Gui::Placeholder lastNameTextInputPlaceholder = {};
 				lastNameTextInputPlaceholder.color = theme.placeholderTextColor;
 				lastNameTextInputPlaceholder.text = "Last name";

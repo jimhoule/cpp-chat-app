@@ -14,7 +14,7 @@ class ConversationsModule
 public:
 	ConversationsModule(TcpServer& tcpServer, UsersService& usersService, UuidService& uuidService);
 
-	// Deletes move constructor and assign operator
+	// NOTE: Not copyable because its members keep references to each other
 	ConversationsModule(const ConversationsModule&) = delete;
 	ConversationsModule& operator=(const ConversationsModule&) = delete;
 
@@ -30,7 +30,7 @@ private:
 	Logger m_conversationsServiceLogger;
 	Logger m_conversationsHandlerLogger;
 
-	// NOTE: m_conversationsService must be declared before m_conversationsService because it is borrowed by it
+	// NOTE: m_conversationsService must be declared before m_conversationsHandler because it is borrowed by it
 	ConversationsService m_conversationsService;
 	ConversationsHandler m_conversationsHandler;
 };

@@ -9,28 +9,28 @@ class Logger
 {
 public:
 	Logger() = default;
-	Logger(const std::string& Name, const std::string& Context);
+	Logger(const std::string& name, const std::string& context);
 
 	// NOTE: ALWAYS provide a public virtual destructor
 	virtual ~Logger() = default;
 
-	virtual void Error(const std::string& Message) const;
-	virtual void Info(const std::string& Message) const;
-	virtual void Warning(const std::string& Message) const;
+	virtual void Error(const std::string& message) const;
+	virtual void Info(const std::string& message) const;
+	virtual void Warning(const std::string& message) const;
 
 private:
-	std::string m_Name = "";
-	std::string m_Context = "";
-	std::map<LogLevel, std::string> m_LogLevelNamesMap = {
+	std::string m_name = "";
+	std::string m_context = "";
+	std::map<LogLevel, std::string> m_logLevelNamesMap = {
 		{ LogLevel::ERROR, "ERROR" },
 		{ LogLevel::INFO, "INFO" },
 		{ LogLevel::WARNING, "WARNING" }
 	};
-	std::map<LogLevel, std::string> m_LogLevelColorsMap = {
+	std::map<LogLevel, std::string> m_logLevelColorsMap = {
 		{ LogLevel::ERROR, "\033[31m" },
 		{ LogLevel::INFO, "\033[35m" },
 		{ LogLevel::WARNING, "\033[33m" }
 	};
 
-	void Log(LogLevel LogLevel, const std::string& Message) const;
+	void Log(LogLevel logLevel, const std::string& message) const;
 };

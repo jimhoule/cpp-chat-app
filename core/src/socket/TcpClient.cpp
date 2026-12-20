@@ -82,7 +82,7 @@ bool TcpClient::Connect(int serverPort, const std::string &serverIpAddress)
 	 * 	- Non-blocking connect will return right away (EINPROGRESS means it is still connecting)
 	 * 	- A refused connect can also show up later in Read() (ECONNREFUSED) which closes the socket
 	 */
-	int connectResult = connect(m_connection.socket, reinterpret_cast<sockaddr *>(&serverAddress), sizeof(serverAddress));
+	const int connectResult = connect(m_connection.socket, reinterpret_cast<sockaddr *>(&serverAddress), sizeof(serverAddress));
 	if (connectResult < 0 && errno != EINPROGRESS)
 	{
 		Close();
@@ -104,7 +104,7 @@ bool TcpClient::IsConnected() const
 
 void TcpClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
 {
-	EventHandlersMap::iterator handlersMapIterator = m_handlersMap.find(socketEventName);
+	const EventHandlersMap::iterator handlersMapIterator = m_handlersMap.find(socketEventName);
 	if (handlersMapIterator == m_handlersMap.end())
 	{
 		m_logger.Warning("No handler registered for socket event " + socketEventName);
@@ -202,7 +202,7 @@ void TcpClient::DispatchSocketEvent(const std::string& serializedSocketEvent)
 	SocketEvent<std::string> socketEvent = m_socketEventDeserializer.Deserialize(serializedSocketEvent);
 
 	// NOTE: find, not operator[], which would insert an empty handler entries vector for an unknown event
-	EventHandlersMap::iterator handlersMapIterator = m_handlersMap.find(socketEvent.name);
+	const EventHandlersMap::iterator handlersMapIterator = m_handlersMap.find(socketEvent.name);
 	if (handlersMapIterator == m_handlersMap.end())
 	{
 		m_logger.Warning("No handler registered for socket event " + socketEvent.name);
@@ -212,7 +212,7 @@ void TcpClient::DispatchSocketEvent(const std::string& serializedSocketEvent)
 	EventContext context = {};
 	context.serializedPayload = std::move(socketEvent.payload);
 
-	EventHandlerEntries& handlerEntries = handlersMapIterator->second;
+	const EventHandlerEntries& handlerEntries = handlersMapIterator->second;
 	for (const EventHandlerEntry& handlerEntry : handlerEntries)
 	{
 		const EventHandler& HandleSocketEvent = handlerEntry.handler;
@@ -236,7 +236,7 @@ void TcpClient::Read()
 	while (true)
 	{
 		// Reads response from server
-		ssize_t readResult = read(m_connection.socket, chunk.data(), READ_CHUNK_SIZE);
+		const ssize_t readResult = read(m_connection.socket, chunk.data(), READ_CHUNK_SIZE);
 
 		// Adds chunk to frame
 		if (readResult > 0)

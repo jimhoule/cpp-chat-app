@@ -7,39 +7,39 @@
 // **********
 // * PUBLIC *
 // **********
-Logger::Logger(const std::string& Name, const std::string& Context) : m_Name(Name), m_Context(Context)
+Logger::Logger(const std::string& name, const std::string& context) : m_name(name), m_context(context)
 {}
 
-void Logger::Error(const std::string& Message) const
+void Logger::Error(const std::string& message) const
 {
-	Log(LogLevel::ERROR, Message);
+	Log(LogLevel::ERROR, message);
 }
 
-void Logger::Info(const std::string& Message) const
+void Logger::Info(const std::string& message) const
 {
-	Log(LogLevel::INFO, Message);
+	Log(LogLevel::INFO, message);
 }
 
-void Logger::Warning(const std::string& Message) const
+void Logger::Warning(const std::string& message) const
 {
-	Log(LogLevel::WARNING, Message);
+	Log(LogLevel::WARNING, message);
 }
 
 // ***********
 // * PRIVATE *
 // ***********
-void Logger::Log(LogLevel LogLevel, const std::string& Message) const
+void Logger::Log(LogLevel logLevel, const std::string& message) const
 {
-	const std::string& GreentColor = "\033[32m";
-	const std::string& WhitetColor = "\033[0m";
+	const std::string greenColor = "\033[32m";
+	const std::string whiteColor = "\033[0m";
 
-	time_t Now = std::time(0);
-	std::tm* NowDate = std::localtime(&Now);
+	const time_t now = std::time(0);
+	const std::tm* nowDate = std::localtime(&now);
 
-	std::cout << m_LogLevelColorsMap.at(LogLevel) << " [" << m_Name << "] "
-		<< WhitetColor << std::put_time(NowDate, "%c") << "    "
-		<< m_LogLevelColorsMap.at(LogLevel) <<  m_LogLevelNamesMap.at(LogLevel)
-		<< GreentColor << " [" << m_Context << "] "
-		<< m_LogLevelColorsMap.at(LogLevel) << Message
-		<< WhitetColor << std::endl;
+	std::cout << m_logLevelColorsMap.at(logLevel) << " [" << m_name << "] "
+		<< whiteColor << std::put_time(nowDate, "%c") << "    "
+		<< m_logLevelColorsMap.at(logLevel) <<  m_logLevelNamesMap.at(logLevel)
+		<< greenColor << " [" << m_context << "] "
+		<< m_logLevelColorsMap.at(logLevel) << message
+		<< whiteColor << std::endl;
 }

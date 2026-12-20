@@ -145,7 +145,7 @@ private:
 	void HandleCloseConversationButtonClicked(const std::string& conversationId);
 	void HandleLogoutButtonClicked();
 	void HandleSendMessageButtonClicked();
-	// NOTE: Only opens conversation with one user for now (2 users total with the current user added by the server)
+	// NOTE: Opens a conversation with the clicked user (the server adds the current user)
 	void HandleSearchedUserButtonClicked(const std::string& userId);
 
 	void FindAllPresences(const std::string& conversationId);

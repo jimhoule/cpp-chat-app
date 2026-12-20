@@ -47,6 +47,10 @@ public:
 	AuthApi(TcpClient& tcpClient, SessionStore& sessionStore, const Logger& logger);
 	~AuthApi();
 
+	// NOTE: Not copyable because the tcp client keeps a pointer to it
+	AuthApi(const AuthApi&) = delete;
+	AuthApi& operator=(const AuthApi&) = delete;
+
 	// NOTE: Exposes observable view only so callers cannot notify
 	[[nodiscard]] IObservable<AuthenticatedEvent>& GetAuthenticatedSubject();
 	[[nodiscard]] IObservable<AuthenticateFailedEvent>& GetAuthenticateFailedSubject();
