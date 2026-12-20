@@ -83,8 +83,12 @@ private:
 	SessionsService& m_sessionsService;
 	UsersService& m_usersService;
 
-	// NOTE: Borrowed from the module, which owns it and outlives this service
-	const Logger& m_logger;
+	/**
+	 * NOTES:
+	 * 	- Borrowed from the module, which owns it and outlives this service
+	 * 	- Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
+	 */
+	[[maybe_unused]] const Logger& m_logger;
 
 	[[nodiscard]] Session CreateSession(const std::string& userId);
 };

@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <ctime>
-#include <unordered_set>
 #include <utility>
 
 // NOTE: A conversation is identified by its exact set of users, so users can never be added to an existing one. Past this size that model breaks down and a named channel is needed

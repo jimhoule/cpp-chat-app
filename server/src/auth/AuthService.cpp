@@ -18,23 +18,23 @@ AuthService::AuthResult AuthService::Authenticate(AuthenticateDto authenticateDt
 {
 	AuthResult authResult = {};
 
-	// Fetches session
-	SessionsService::FindSessionByIdDto findSessionByIdDto = {};
-	findSessionByIdDto.id = std::move(authenticateDto.sessionId);
-	SessionsService::SessionResult findSessionByIdResult = m_sessionsService.FindById(findSessionByIdDto);
-	if (findSessionByIdResult.code == SessionsService::SessionsResultCode::EXPIRED_SESSION)
+	// Refreshes session (fails if the session is unknown or expired)
+	SessionsService::RefreshSessionDto refreshSessionDto = {};
+	refreshSessionDto.id = std::move(authenticateDto.sessionId);
+	SessionsService::SessionResult sessionResult = m_sessionsService.Refresh(refreshSessionDto);
+	if (sessionResult.code == SessionsService::SessionsResultCode::EXPIRED_SESSION)
 	{
 		authResult.code = AuthResultCode::EXPIRED_SESSION;
 		return authResult;
 	}
 
-	if (!findSessionByIdResult.data.has_value())
+	if (sessionResult.code == SessionsService::SessionsResultCode::UNKNOWN_SESSION)
 	{
 		authResult.code = AuthResultCode::UNKNOWN_SESSION;
 		return authResult;
 	}
 
-	Session& session = findSessionByIdResult.data.value();
+	Session& session = sessionResult.data.value();
 
 	// Fetches user
 	UsersService::FindUserByIdDto findUserByIdDto = {};
@@ -44,16 +44,6 @@ AuthService::AuthResult AuthService::Authenticate(AuthenticateDto authenticateDt
 	{
 		authResult.code = AuthResultCode::ORPHANED_SESSION;
 		return authResult;
-	}
-
-	// Updates session expired at
-	// NOTE: A failure must not fail an authentication that already succeeded
-	SessionsService::RefreshSessionDto refreshSessionDto = {};
-	refreshSessionDto.id = session.id;
-	const SessionsService::SessionResult refreshSessionResult = m_sessionsService.Refresh(refreshSessionDto);
-	if (refreshSessionResult.code != SessionsService::SessionsResultCode::OK)
-	{
-		m_logger.Warning("Could not refresh session " + session.id);
 	}
 
 	authResult.data.sessionId = std::move(session.id);
@@ -110,28 +100,14 @@ AuthService::AuthResult AuthService::Logout(LogoutDto logoutDto)
 {
 	AuthResult authResult = {};
 
-	// Fetches session
-	SessionsService::FindSessionByIdDto findSessionByIdDto = {};
-	findSessionByIdDto.id = std::move(logoutDto.sessionId);
-	SessionsService::SessionResult findSessionByIdResult = m_sessionsService.FindById(findSessionByIdDto);
-	// NOTE: Nothing to delete means the caller already has what it asked for
-	if (!findSessionByIdResult.data.has_value())
-	{
-		return authResult;
-	}
-
-	Session& session = findSessionByIdResult.data.value();
-
-	// Checks if session belongs to authenticated user
-	if (session.userId != logoutDto.userId)
-	{
-		authResult.code = AuthResultCode::UNKNOWN_SESSION;
-		return authResult;
-	}
-
-	// Deletes session
+	/**
+	 * NOTES:
+	 * 	- Deletes the session only if it belongs to the authenticated user (expired or not)
+	 * 	- Nothing deleted is not an error because the caller wanted the session gone
+	 */
 	SessionsService::DeleteSessionDto deleteSessionDto = {};
-	deleteSessionDto.id = std::move(session.id);
+	deleteSessionDto.id = std::move(logoutDto.sessionId);
+	deleteSessionDto.userId = std::move(logoutDto.userId);
 	m_sessionsService.Delete(deleteSessionDto);
 
 	return authResult;

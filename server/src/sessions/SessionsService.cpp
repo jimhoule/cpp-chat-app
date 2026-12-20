@@ -36,32 +36,10 @@ SessionsService::SessionResult SessionsService::Delete(const DeleteSessionDto& d
 {
 	SessionResult sessionResult = {};
 
-	std::optional<Session> session = m_sessionsRepository->Delete(deleteSessionDto.id);
+	std::optional<Session> session = m_sessionsRepository->Delete(deleteSessionDto.id, deleteSessionDto.userId);
 	if (!session.has_value())
 	{
 		sessionResult.code = SessionsResultCode::UNKNOWN_SESSION;
-		return sessionResult;
-	}
-
-	sessionResult.data = std::move(session);
-
-	return sessionResult;
-}
-
-SessionsService::SessionResult SessionsService::FindById(const FindSessionByIdDto& findSessionByIdDto)
-{
-	SessionResult sessionResult = {};
-
-	std::optional<Session> session = m_sessionsRepository->FindById(findSessionByIdDto.id);
-	if (!session.has_value())
-	{
-		return sessionResult;
-	}
-
-	const bool isExpired = IsExpired(session.value().expiredAt);
-	if (isExpired)
-	{
-		sessionResult.code = SessionsResultCode::EXPIRED_SESSION;
 		return sessionResult;
 	}
 
@@ -74,27 +52,22 @@ SessionsService::SessionResult SessionsService::Refresh(const RefreshSessionDto&
 {
 	SessionResult sessionResult = {};
 
-	// NOTE: An expired session cannot be refreshed
-	const std::optional<Session> existingSession = m_sessionsRepository->FindById(refreshSessionDto.id);
-	if (!existingSession.has_value())
-	{
-		sessionResult.code = SessionsResultCode::UNKNOWN_SESSION;
-		return sessionResult;
-	}
-
-	const bool isExpired = IsExpired(existingSession.value().expiredAt);
-	if (isExpired)
-	{
-		sessionResult.code = SessionsResultCode::EXPIRED_SESSION;
-		return sessionResult;
-	}
-
 	const std::time_t now = std::time(0);
 	const std::time_t expiredAt = GenerateExpirationTime(now);
-	std::optional<Session> session = m_sessionsRepository->Refresh(refreshSessionDto.id, expiredAt);
+
+	// NOTE: The repository refreshes the session only if it has not expired yet
+	std::optional<Session> session = m_sessionsRepository->Refresh(refreshSessionDto.id, now, expiredAt);
 	if (!session.has_value())
 	{
 		sessionResult.code = SessionsResultCode::UNKNOWN_SESSION;
+		return sessionResult;
+	}
+
+	// NOTE: An expired session comes back unchanged
+	const bool isExpired = IsExpired(now, session.value().expiredAt);
+	if (isExpired)
+	{
+		sessionResult.code = SessionsResultCode::EXPIRED_SESSION;
 		return sessionResult;
 	}
 
@@ -129,9 +102,7 @@ std::time_t SessionsService::GenerateExpirationTime(std::time_t now) const
 	return now + SESSION_TTL_SECONDS;
 }
 
-bool SessionsService::IsExpired(std::time_t expiredAt) const
+bool SessionsService::IsExpired(std::time_t now, std::time_t expiredAt) const
 {
-	const std::time_t now = std::time(0);
-
 	return expiredAt <= now;
 }

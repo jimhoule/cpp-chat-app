@@ -3,6 +3,11 @@
 #include "results/ServiceResult.h"
 #include "sessions/repositories/ISessionsRepository.h"
 
+#include <ctime>
+#include <memory>
+#include <optional>
+#include <string>
+
 // Forward declarations
 class Logger;
 class UuidService;
@@ -27,11 +32,7 @@ public:
 	struct DeleteSessionDto
 	{
 		std::string id;
-	};
-
-	struct FindSessionByIdDto
-	{
-		std::string id;
+		std::string userId;
 	};
 
 	struct RefreshSessionDto
@@ -43,7 +44,6 @@ public:
 
 	[[nodiscard]] SessionResult Create(CreateSessionDto createSessionDto);
 	SessionResult Delete(const DeleteSessionDto& deleteSessionDto);
-	[[nodiscard]] SessionResult FindById(const FindSessionByIdDto& findSessionByIdDto);
 	[[nodiscard]] SessionResult Refresh(const RefreshSessionDto& refreshSessionDto);
 	[[nodiscard]] std::string ConvertSessionsResultCodeToString(SessionsResultCode sessionsResultCode) const;
 
@@ -60,5 +60,5 @@ private:
 	[[maybe_unused]] const Logger& m_logger;
 
 	[[nodiscard]] std::time_t GenerateExpirationTime(std::time_t now) const;
-	[[nodiscard]] bool IsExpired(std::time_t expiredAt) const;
+	[[nodiscard]] bool IsExpired(std::time_t now, std::time_t expiredAt) const;
 };

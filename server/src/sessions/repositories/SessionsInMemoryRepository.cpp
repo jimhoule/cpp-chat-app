@@ -14,11 +14,12 @@ Session SessionsInMemoryRepository::Create(const Session& session)
 	return session;
 }
 
-std::optional<Session> SessionsInMemoryRepository::Delete(const std::string& id)
+std::optional<Session> SessionsInMemoryRepository::Delete(const std::string& id, const std::string& userId)
 {
 	for (std::vector<Session>::iterator sessionsIterator = m_sessions.begin(); sessionsIterator != m_sessions.end(); sessionsIterator++)
 	{
-		if (sessionsIterator->id != id)
+		// NOTE: Only the owner's session is deleted
+		if (sessionsIterator->id != id || sessionsIterator->userId != userId)
 		{
 			continue;
 		}
@@ -33,28 +34,22 @@ std::optional<Session> SessionsInMemoryRepository::Delete(const std::string& id)
 	return std::nullopt;
 }
 
-std::optional<Session> SessionsInMemoryRepository::FindById(const std::string& id) const
-{
-	for (const Session& session : m_sessions)
-	{
-		if (session.id == id)
-		{
-			return session;
-		}
-	}
-
-	return std::nullopt;
-}
-
-std::optional<Session> SessionsInMemoryRepository::Refresh(const std::string& id, std::time_t expiredAt)
+std::optional<Session> SessionsInMemoryRepository::Refresh(const std::string& id, std::time_t now, std::time_t expiredAt)
 {
 	for (Session& session : m_sessions)
 	{
-		if (session.id == id)
+		if (session.id != id)
+		{
+			continue;
+		}
+
+		// NOTE: An expired session stays expired
+		if (session.expiredAt > now)
 		{
 			session.expiredAt = expiredAt;
-			return session;
 		}
+
+		return session;
 	}
 
 	return std::nullopt;

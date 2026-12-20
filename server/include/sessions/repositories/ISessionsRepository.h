@@ -2,6 +2,7 @@
 
 #include "models/Session.h"
 
+#include <ctime>
 #include <optional>
 #include <string>
 
@@ -19,7 +20,12 @@ public:
 	ISessionsRepository& operator=(const ISessionsRepository&) = delete;
 
 	[[nodiscard]] virtual Session Create(const Session& session) = 0;
-	virtual std::optional<Session> Delete(const std::string& id) = 0;
-	[[nodiscard]] virtual std::optional<Session> FindById(const std::string& id) const = 0;
-	[[nodiscard]] virtual std::optional<Session> Refresh(const std::string& id, std::time_t expiredAt) = 0;
+	// NOTE: Deletes the session only if it belongs to userId (nullopt if nothing was deleted)
+	virtual std::optional<Session> Delete(const std::string& id, const std::string& userId) = 0;
+	/**
+	 * NOTES:
+	 * 	- Moves expiredAt only if the session has not expired at now
+	 * 	- An expired session comes back unchanged (nullopt if the session does not exist)
+	 */
+	[[nodiscard]] virtual std::optional<Session> Refresh(const std::string& id, std::time_t now, std::time_t expiredAt) = 0;
 };
