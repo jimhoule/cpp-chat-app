@@ -106,19 +106,7 @@ ConversationsService::ConversationResult ConversationsService::Open(const OpenCo
 		return conversationResult;
 	}
 
-	// Returns conversation if exists so no creation (this is what makes Open() idempotent)
-	const std::optional<Conversation> existingConversation = m_conversationsRepository->FindByUserIds(normalizedUserIds);
-	if (existingConversation.has_value())
-	{
-		std::optional<Conversation> openedConversation = m_conversationsRepository->UpdateIsOpen(existingConversation.value().id, openConversationDto.initiatorUserId, true);
-
-		ConversationView conversationView = ConvertConversationToConversationView(std::move(openedConversation.value()));
-		conversationResult.data = std::move(conversationView);
-
-		return conversationResult;
-	}
-
-	// Creates conversation if does not exist already
+	// Builds the conversation the repository stores if these users have none yet
 	Conversation conversation = {};
 	conversation.id = m_uuidService.Generate();
 	conversation.createdAt = std::time(0);
@@ -133,7 +121,8 @@ ConversationsService::ConversationResult ConversationsService::Open(const OpenCo
 		conversation.users.push_back(std::move(conversationUser));
 	}
 
-	ConversationView conversationView = ConvertConversationToConversationView(m_conversationsRepository->Create(conversation));
+	// NOTE: The repository returns the existing conversation opened for the initiator or stores this one
+	ConversationView conversationView = ConvertConversationToConversationView(m_conversationsRepository->Open(conversation, openConversationDto.initiatorUserId));
 	conversationResult.data = std::move(conversationView);
 
 	return conversationResult;

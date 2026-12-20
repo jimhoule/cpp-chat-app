@@ -22,13 +22,13 @@ public:
 		const std::string& userId,
 		std::uint64_t messagePosition
 	) override;
-	[[nodiscard]] Conversation Create(const Conversation& conversation) override;
 	[[nodiscard]] std::vector<Conversation> FindAllOpenByUserId(const std::string& userId) override;
 	[[nodiscard]] LastReadMessagePositionsMap FindAllOpenLastReadMessagePositionsByUserId(const std::string& userId) override;
 	[[nodiscard]] std::optional<Conversation> FindById(const std::string& id) override;
 	[[nodiscard]] std::optional<Conversation> FindByUserIds(const std::vector<std::string>& userIds) override;
 	[[nodiscard]] std::optional<std::uint64_t> FindLastReadMessagePositionById(const std::string& id, const std::string& userId) override;
 	[[nodiscard]] bool IsConversationUser(const std::string& id, const std::string& userId) override;
+	[[nodiscard]] Conversation Open(const Conversation& conversation, const std::string& userId) override;
 	[[nodiscard]] std::optional<Conversation> UpdateIsOpen(const std::string& id, const std::string& userId, bool isOpen) override;
 
 private:
@@ -40,10 +40,11 @@ private:
 	/**
 	 * NOTES:
 	 * 	- Returns pointers into m_conversations so callers can mutate what is stored, nullptr on a miss
-	 * 	- Only valid until the next Create, which can reallocate m_conversations (right now non of the functions using those ones call Create() so it is fine but it is a rule to remember)
+	 * 	- A pointer is only valid until the next push_back into m_conversations which can reallocate it
 	 */
-	[[nodiscard]] Conversation* FindConversationPointer(const std::string& id);
-	[[nodiscard]] ConversationUser* FindConversationUserPointer(Conversation& conversation, const std::string& userId) const;
+	[[nodiscard]] Conversation* FindConversationPointerById(const std::string& id);
+	[[nodiscard]] Conversation* FindConversationPointerByUserIds(const std::vector<std::string>& userIds);
+	[[nodiscard]] ConversationUser* FindConversationUserPointerByUserId(Conversation& conversation, const std::string& userId) const;
 	/**
 	 * NOTES:
 	 * 	- Shared by methods updating a conversation user (UpdateIsOpen(), AdvanceLastReadMessagePosition())
