@@ -3,7 +3,6 @@
 #include "conversations/ConversationsService.h"
 #include "log/Logger.h"
 #include "uuid/UuidService.h"
-#include "views/ConversationUserView.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -60,33 +59,18 @@ MessagesService::CreateMessageResult MessagesService::Create(CreateMessageDto cr
 	// NOTE: Logs the text length, never the text itself
 	m_logger.Info("Created message " + message.id + " in conversation " + message.conversationId + " from user " + message.senderId + " (" + std::to_string(message.text.size()) + " chars)");
 
-	/**
-	 * NOTES:
-	 * 	- Fetches conversation before reopening so it still tells who had it closed
-	 * 	- Membership (conversation user) check above proved the conversation exists so value is safe
-	 */
-	ConversationsService::FindConversationByIdDto findConversationByIdDto = {};
-	findConversationByIdDto.id = messageView.conversationId;
-	ConversationsService::ConversationResult conversationResult = m_conversationsService.FindById(findConversationByIdDto);
+	// NOTE: Reopens conversation for users who had closed it
+	ConversationsService::OpenConversationForAllUsersDto openConversationForAllUsersDto = {};
+	openConversationForAllUsersDto.id = std::move(message.conversationId);
+	ConversationsService::OpenConversationForAllUsersResult openConversationForAllUsersResult = m_conversationsService.OpenForAllUsers(openConversationForAllUsersDto);
+
+	// NOTE: The membership check above proved the conversation exists
+	ConversationsService::OpenConversationForAllUsersData& openConversationForAllUsersData = openConversationForAllUsersResult.data.value();
 
 	CreateMessageData createMessageData = {};
 	createMessageData.message = std::move(messageView);
-
-	// Collects users who had close the conversation
-	for (ConversationUserView& conversationUser : conversationResult.data.value().users)
-	{
-		if (!conversationUser.isOpen)
-		{
-			createMessageData.reopenedUserIds.push_back(std::move(conversationUser.user.id));
-		}
-	}
-
-	// Reopens conversation for users who had closed it
-	ConversationsService::OpenConversationForAllUsersDto openConversationForAllUsersDto = {};
-	openConversationForAllUsersDto.id = std::move(message.conversationId);
-	ConversationsService::ConversationResult openedConversationResult = m_conversationsService.OpenForAllUsers(openConversationForAllUsersDto);
-
-	createMessageData.conversation = std::move(openedConversationResult.data.value());
+	createMessageData.conversation = std::move(openConversationForAllUsersData.conversation);
+	createMessageData.reopenedUserIds = std::move(openConversationForAllUsersData.reopenedUserIds);
 	createMessageResult.data = std::move(createMessageData);
 
 	return createMessageResult;

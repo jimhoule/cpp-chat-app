@@ -27,6 +27,17 @@ std::optional<Conversation> ConversationsInMemoryRepository::AdvanceLastReadMess
 	);
 }
 
+std::optional<Conversation> ConversationsInMemoryRepository::Close(const std::string& id, const std::string& userId)
+{
+	return UpdateConversationUser(
+		id,
+		userId,
+		[](ConversationUser& conversationUser) {
+			conversationUser.isOpen = false;
+		}
+	);
+}
+
 std::vector<Conversation> ConversationsInMemoryRepository::FindAllOpenByUserId(const std::string& userId)
 {
 	std::vector<Conversation> openConversations = {};
@@ -156,15 +167,31 @@ Conversation ConversationsInMemoryRepository::Open(const Conversation& conversat
 	return *existingConversation;
 }
 
-std::optional<Conversation> ConversationsInMemoryRepository::UpdateIsOpen(const std::string& id, const std::string& userId, bool isOpen)
+std::optional<ConversationsInMemoryRepository::ReopenedConversation> ConversationsInMemoryRepository::OpenForAllUsers(const std::string& id)
 {
-	return UpdateConversationUser(
-		id,
-		userId,
-		[isOpen](ConversationUser& conversationUser) {
-			conversationUser.isOpen = isOpen;
+	Conversation* conversation = FindConversationPointerById(id);
+	if (conversation == nullptr)
+	{
+		return std::nullopt;
+	}
+
+	// Opens conversation for every user who had closed it
+	ReopenedConversation reopenedConversation = {};
+	for (ConversationUser& conversationUser : conversation->users)
+	{
+		if (conversationUser.isOpen)
+		{
+			continue;
 		}
-	);
+
+		conversationUser.isOpen = true;
+		reopenedConversation.reopenedUserIds.push_back(conversationUser.userId);
+	}
+
+	// NOTE: Copies on purpose because callers outside this repository must not hold a pointer into m_conversations
+	reopenedConversation.conversation = *conversation;
+
+	return reopenedConversation;
 }
 
 // ***********

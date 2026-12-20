@@ -32,11 +32,20 @@ public:
 		UNKNOWN_CONVERSATION
 	};
 
+	struct OpenConversationForAllUsersData
+	{
+		// NOTE: Every user is open
+		ConversationView conversation;
+		// NOTE: Users who had closed the conversation (sending a message reopened it for them)
+		std::vector<std::string> reopenedUserIds;
+	};
+
 	using ConversationResult = ServiceResult<ConversationsResultCode, std::optional<ConversationView>>;
 	using ConversationUserIdsResult = ServiceResult<ConversationsResultCode, std::unordered_set<std::string>>;
 	using ConversationsResult = ServiceResult<ConversationsResultCode, std::vector<ConversationView>>;
 	using LastReadMessagePositionResult = ServiceResult<ConversationsResultCode, std::uint64_t>;
 	using LastReadMessagePositionsResult = ServiceResult<ConversationsResultCode, IConversationsRepository::LastReadMessagePositionsMap>;
+	using OpenConversationForAllUsersResult = ServiceResult<ConversationsResultCode, std::optional<OpenConversationForAllUsersData>>;
 
 	struct AdvanceLastReadMessagePositionDto
 	{
@@ -76,11 +85,6 @@ public:
 	struct FindAllOpenLastReadMessagePositionsByUserIdDto
 	{
 		std::string userId;
-	};
-
-	struct FindConversationByIdDto
-	{
-		std::string id;
 	};
 
 	struct FindConversationByUserIdsDto
@@ -125,10 +129,11 @@ public:
 	[[nodiscard]] ConversationResult Open(const OpenConversationDto& openConversationDto);
 	/**
 	 * NOTES:
-	 * 	- Opens the conversation for every user who still has it closed, called when a message is sent
-	 * 	- Returns conversation with every user open whether or not anything changed
+	 * 	- Opens the conversation for every user who still has it closed and called when a message is sent
+	 * 	- Returns conversation with every user open and the users it reopened
+	 * 	- UNKNOWN_CONVERSATION if the conversation does not exist
 	 */
-	[[nodiscard]] ConversationResult OpenForAllUsers(const OpenConversationForAllUsersDto& openConversationForAllUsersDto);
+	[[nodiscard]] OpenConversationForAllUsersResult OpenForAllUsers(const OpenConversationForAllUsersDto& openConversationForAllUsersDto);
 	// NOTE: UNKNOWN_CONVERSATION if the conversation does not exist
 	[[nodiscard]] ConversationUserIdsResult FindAllUserIdsById(const FindAllConversationUserIdsByIdDto& findAllConversationUserIdsByIdDto);
 	[[nodiscard]] ConversationsResult FindAllOpenByUserId(const FindAllOpenConversationsByUserIdDto& findAllOpenConversationsByUserIdDto);
@@ -147,7 +152,6 @@ public:
 	 * 	  see who read what)
 	 */
 	[[nodiscard]] LastReadMessagePositionsResult FindAllOpenLastReadMessagePositionsByUserId(const FindAllOpenLastReadMessagePositionsByUserIdDto& findAllOpenLastReadMessagePositionsByUserIdDto);
-	[[nodiscard]] ConversationResult FindById(const FindConversationByIdDto& findConversationByIdDto);
 	// NOTE: Never creates anything, this is the lookup the client uses while picking the users of a new conversation
 	[[nodiscard]] ConversationResult FindByUserIds(const FindConversationByUserIdsDto& findConversationByUserIdsDto);
 	/**

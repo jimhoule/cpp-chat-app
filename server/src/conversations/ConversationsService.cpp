@@ -61,7 +61,7 @@ ConversationsService::ConversationResult ConversationsService::Close(const Close
 	ConversationResult conversationResult = {};
 
 	// Closes conversation
-	std::optional<Conversation> conversation = m_conversationsRepository->UpdateIsOpen(closeConversationDto.id, closeConversationDto.userId, false);
+	std::optional<Conversation> conversation = m_conversationsRepository->Close(closeConversationDto.id, closeConversationDto.userId);
 	if (!conversation.has_value())
 	{
 		conversationResult.code = ConversationsResultCode::UNKNOWN_CONVERSATION;
@@ -128,40 +128,25 @@ ConversationsService::ConversationResult ConversationsService::Open(const OpenCo
 	return conversationResult;
 }
 
-ConversationsService::ConversationResult ConversationsService::OpenForAllUsers(const OpenConversationForAllUsersDto& openConversationForAllUsersDto)
+ConversationsService::OpenConversationForAllUsersResult ConversationsService::OpenForAllUsers(const OpenConversationForAllUsersDto& openConversationForAllUsersDto)
 {
-	ConversationResult conversationResult = {};
+	OpenConversationForAllUsersResult openConversationForAllUsersResult = {};
 
-	const std::optional<Conversation> conversation = m_conversationsRepository->FindById(openConversationForAllUsersDto.id);
-	if (!conversation.has_value())
+	std::optional<IConversationsRepository::ReopenedConversation> reopenedConversation = m_conversationsRepository->OpenForAllUsers(openConversationForAllUsersDto.id);
+	if (!reopenedConversation.has_value())
 	{
-		conversationResult.code = ConversationsResultCode::UNKNOWN_CONVERSATION;
-		return conversationResult;
+		openConversationForAllUsersResult.code = ConversationsResultCode::UNKNOWN_CONVERSATION;
+		return openConversationForAllUsersResult;
 	}
 
-	/**
-	 * NOTES:
-	 * 	- If every user is already open the loop will never assign an open conversation
-	 * 	- So starting from conversation means it still returns the conversation which in
-	 * 	  that case has already everyone open
-	 */
-	std::optional<Conversation> openedConversation = conversation;
-	for (const ConversationUser& conversationUser : conversation.value().users)
-	{
-		// Skips if already open
-		if (conversationUser.isOpen)
-		{
-			continue;
-		}
+	ConversationView conversationView = ConvertConversationToConversationView(std::move(reopenedConversation.value().conversation));
 
-		// Opens conversation
-		openedConversation = m_conversationsRepository->UpdateIsOpen(conversation.value().id, conversationUser.userId, true);
-	}
+	OpenConversationForAllUsersData openConversationForAllUsersData = {};
+	openConversationForAllUsersData.conversation = std::move(conversationView);
+	openConversationForAllUsersData.reopenedUserIds = std::move(reopenedConversation.value().reopenedUserIds);
+	openConversationForAllUsersResult.data = std::move(openConversationForAllUsersData);
 
-	ConversationView conversationView = ConvertConversationToConversationView(std::move(openedConversation.value()));
-	conversationResult.data = std::move(conversationView);
-
-	return conversationResult;
+	return openConversationForAllUsersResult;
 }
 
 ConversationsService::ConversationUserIdsResult ConversationsService::FindAllUserIdsById(const FindAllConversationUserIdsByIdDto& findAllConversationUserIdsByIdDto)
@@ -220,22 +205,6 @@ ConversationsService::LastReadMessagePositionsResult ConversationsService::FindA
 	lastReadMessagePositionsResult.data = std::move(lastReadMessagePositionsMap);
 
 	return lastReadMessagePositionsResult;
-}
-
-ConversationsService::ConversationResult ConversationsService::FindById(const FindConversationByIdDto& findConversationByIdDto)
-{
-	ConversationResult conversationResult = {};
-
-	std::optional<Conversation> conversation = m_conversationsRepository->FindById(findConversationByIdDto.id);
-	if (!conversation.has_value())
-	{
-		return conversationResult;
-	}
-
-	ConversationView conversationView = ConvertConversationToConversationView(std::move(conversation.value()));
-	conversationResult.data = std::move(conversationView);
-
-	return conversationResult;
 }
 
 ConversationsService::ConversationResult ConversationsService::FindByUserIds(const FindConversationByUserIdsDto& findConversationByUserIdsDto)

@@ -22,6 +22,7 @@ public:
 		const std::string& userId,
 		std::uint64_t messagePosition
 	) override;
+	[[nodiscard]] std::optional<Conversation> Close(const std::string& id, const std::string& userId) override;
 	[[nodiscard]] std::vector<Conversation> FindAllOpenByUserId(const std::string& userId) override;
 	[[nodiscard]] LastReadMessagePositionsMap FindAllOpenLastReadMessagePositionsByUserId(const std::string& userId) override;
 	[[nodiscard]] std::optional<Conversation> FindById(const std::string& id) override;
@@ -29,7 +30,7 @@ public:
 	[[nodiscard]] std::optional<std::uint64_t> FindLastReadMessagePositionById(const std::string& id, const std::string& userId) override;
 	[[nodiscard]] bool IsConversationUser(const std::string& id, const std::string& userId) override;
 	[[nodiscard]] Conversation Open(const Conversation& conversation, const std::string& userId) override;
-	[[nodiscard]] std::optional<Conversation> UpdateIsOpen(const std::string& id, const std::string& userId, bool isOpen) override;
+	[[nodiscard]] std::optional<ReopenedConversation> OpenForAllUsers(const std::string& id) override;
 
 private:
 	std::vector<Conversation> m_conversations = {};
@@ -47,7 +48,7 @@ private:
 	[[nodiscard]] ConversationUser* FindConversationUserPointerByUserId(Conversation& conversation, const std::string& userId) const;
 	/**
 	 * NOTES:
-	 * 	- Shared by methods updating a conversation user (UpdateIsOpen(), AdvanceLastReadMessagePosition())
+	 * 	- Shared by methods updating a conversation user (AdvanceLastReadMessagePosition(), Close())
 	 * 	- Applies update to the stored conversation user and returns a copy of the
 	 * 	  conversation (nullopt if conversation not found or user not in it)
 	 */
