@@ -1,6 +1,7 @@
 #include "users/UsersService.h"
 
 #include "encryption/EncryptionService.h"
+#include "utils/Strings.h"
 #include "uuid/UuidService.h"
 
 #include <cstddef>
@@ -22,25 +23,26 @@ UsersService::UserResult UsersService::Create(CreateUserDto createUserDto)
 {
 	UserResult userResult = {};
 
-	// Checks if a user with this email already exists
-	const std::optional<User> existingUser = m_usersRepository->FindByEmail(createUserDto.email);
-	if (existingUser.has_value())
-	{
-		userResult.code = UsersResultCode::EMAIL_ALREADY_USED;
-		return userResult;
-	}
-
 	EncryptionService::EncryptStringDto encryptStringDto = {};
 	encryptStringDto.string = std::move(createUserDto.password);
 
 	User user = {};
 	user.id = m_uuidService.Generate();
-	user.email = std::move(createUserDto.email);
+	// NOTE: Emails are case insensitive so they are stored in lower case
+	user.email = ConvertStringToLowerCase(createUserDto.email);
 	user.firstName = std::move(createUserDto.firstName);
 	user.lastName = std::move(createUserDto.lastName);
 	user.password = m_encryptionService.Encrypt(encryptStringDto);
 
-	UserView userView = ConvertUserToUserView(m_usersRepository->Create(user));
+	// NOTE: The repository stores the user only if no user has this email
+	std::optional<User> createdUser = m_usersRepository->Create(user);
+	if (!createdUser.has_value())
+	{
+		userResult.code = UsersResultCode::EMAIL_ALREADY_USED;
+		return userResult;
+	}
+
+	UserView userView = ConvertUserToUserView(std::move(createdUser.value()));
 	userResult.data = std::move(userView);
 
 	return userResult;
@@ -109,8 +111,12 @@ UsersService::UserResult UsersService::VerifyCredentials(VerifyUserCredentialsDt
 {
 	UserResult userResult = {};
 
-	// Checks if a user with this email exists
-	std::optional<User> user = m_usersRepository->FindByEmail(verifyUserCredentialsDto.email);
+	/**
+	 * NOTES:
+	 * 	- Checks if a user with this email exists
+	 * 	- Emails are stored in lower case
+	 */
+	std::optional<User> user = m_usersRepository->FindByEmail(ConvertStringToLowerCase(verifyUserCredentialsDto.email));
 	if (!user.has_value())
 	{
 		userResult.code = UsersResultCode::UNKNOWN_USER;

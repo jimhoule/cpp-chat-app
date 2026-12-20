@@ -21,7 +21,8 @@ public:
 	IUsersRepository(const IUsersRepository&) = delete;
 	IUsersRepository& operator=(const IUsersRepository&) = delete;
 
-	[[nodiscard]] virtual User Create(const User& user) = 0;
+	// NOTE: Stores the user only if no user has this email (nullopt if one does)
+	[[nodiscard]] virtual std::optional<User> Create(const User& user) = 0;
 	[[nodiscard]] virtual std::optional<User> FindByEmail(const std::string& email) const = 0;
 	[[nodiscard]] virtual std::optional<User> FindById(const std::string& id) const = 0;
 	[[nodiscard]] virtual std::vector<User> FindByIds(const std::unordered_set<std::string>& ids) const = 0;

@@ -9,8 +9,15 @@ UsersInMemoryRepository::UsersInMemoryRepository(const Logger& logger)
 	: m_logger(logger)
 {}
 
-User UsersInMemoryRepository::Create(const User& user)
+std::optional<User> UsersInMemoryRepository::Create(const User& user)
 {
+	// NOTE: An email belongs to one user only
+	const User* existingUser = FindUserPointerByEmail(user.email);
+	if (existingUser != nullptr)
+	{
+		return std::nullopt;
+	}
+
 	m_users.push_back(user);
 
 	return user;
@@ -18,15 +25,14 @@ User UsersInMemoryRepository::Create(const User& user)
 
 std::optional<User> UsersInMemoryRepository::FindByEmail(const std::string& email) const
 {
-	for (const User& user : m_users)
+	const User* user = FindUserPointerByEmail(email);
+	if (user == nullptr)
 	{
-		if (user.email == email)
-		{
-			return user;
-		}
+		return std::nullopt;
 	}
 
-	return std::nullopt;
+	// NOTE: Copies on purpose because callers outside this repository must not hold a pointer into m_users
+	return *user;
 }
 
 std::optional<User> UsersInMemoryRepository::FindById(const std::string& id) const
@@ -99,4 +105,20 @@ std::vector<User> UsersInMemoryRepository::Search(const std::string& search, std
 	}
 
 	return users;
+}
+
+// ***********
+// * PRIVATE *
+// ***********
+const User* UsersInMemoryRepository::FindUserPointerByEmail(const std::string& email) const
+{
+	for (const User& user : m_users)
+	{
+		if (user.email == email)
+		{
+			return &user;
+		}
+	}
+
+	return nullptr;
 }
