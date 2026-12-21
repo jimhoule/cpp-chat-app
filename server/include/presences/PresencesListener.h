@@ -9,10 +9,10 @@ class Logger;
 class PresencesService;
 class UsersService;
 
-class PresencesNotifier
+class PresencesListener
 {
 public:
-	PresencesNotifier(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, const Logger& logger);
+	PresencesListener(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, const Logger& logger);
 
 	void HandleUserBound(const TcpServer::UserBoundContext& context);
 	void HandleUserUnbound(const TcpServer::UserUnboundContext& context);

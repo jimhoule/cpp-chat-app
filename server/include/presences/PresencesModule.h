@@ -2,7 +2,7 @@
 
 #include "log/Logger.h"
 #include "presences/PresencesHandler.h"
-#include "presences/PresencesNotifier.h"
+#include "presences/PresencesListener.h"
 #include "presences/PresencesService.h"
 
 // Forward declaration
@@ -24,16 +24,16 @@ public:
 private:
 /**
 	 * NOTES
-	 * 	- Declaration order is initialization order because these loggers must be declared before the service and the handler that borrow them
+	 * 	- Declaration order is initialization order because these loggers must be declared before the service, the handler and listener that borrow them
 	 * 	- Their order relative to each other does not matter, they are sorted by dependency depth for readability only
 	 */
 	Logger m_presencesRepositoryLogger = {};
 	Logger m_presencesServiceLogger = {};
 	Logger m_presencesHandlerLogger = {};
-	Logger m_presencesNotifierLogger = {};
+	Logger m_presencesListenerLogger = {};
 
 	// NOTE: Here the service is not a reference because presences service is owned by presences module (when presences module dies, so does presences service)
 	PresencesService m_presencesService;
 	PresencesHandler m_presencesHandler;
-	PresencesNotifier m_presencesNotifier;
+	PresencesListener m_presencesListener;
 };

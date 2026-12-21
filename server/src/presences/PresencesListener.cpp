@@ -1,4 +1,4 @@
-#include "presences/PresencesNotifier.h"
+#include "presences/PresencesListener.h"
 
 #include "log/Logger.h"
 #include "presences/PresencesService.h"
@@ -9,14 +9,14 @@
 // **********
 // * PUBLIC *
 // **********
-PresencesNotifier::PresencesNotifier(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, const Logger& logger)
+PresencesListener::PresencesListener(TcpServer& tcpServer, PresencesService& presencesService, UsersService& usersService, const Logger& logger)
 	: m_tcpServer(tcpServer)
 	, m_presencesService(presencesService)
 	, m_usersService(usersService)
 	, m_logger(logger)
 {}
 
-void PresencesNotifier::HandleUserBound(const TcpServer::UserBoundContext& context)
+void PresencesListener::HandleUserBound(const TcpServer::UserBoundContext& context)
 {
 	// Marks user online
 	PresencesService::MarkPresenceOnlineDto markPresenceOnlineDto = {};
@@ -55,7 +55,7 @@ void PresencesNotifier::HandleUserBound(const TcpServer::UserBoundContext& conte
 	m_tcpServer.SendAllExcept(context.clientSocket, serializedUserOnlineSocketEvent);
 }
 
-void PresencesNotifier::HandleUserUnbound(const TcpServer::UserUnboundContext& context)
+void PresencesListener::HandleUserUnbound(const TcpServer::UserUnboundContext& context)
 {
 	// Marks user offline
 	PresencesService::MarkPresenceOfflineDto markPresenceOfflineDto = {};

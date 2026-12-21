@@ -11,10 +11,10 @@ PresencesModule::PresencesModule(TcpServer& tcpServer, ConversationsService& con
 	: m_presencesRepositoryLogger("PRESENCES", "server/src/presences/repositories/PresencesInMemoryRepository")
 	, m_presencesServiceLogger("PRESENCES", "server/src/presences/PresencesService")
 	, m_presencesHandlerLogger("PRESENCES", "server/src/presences/PresencesHandler")
-	, m_presencesNotifierLogger("PRESENCES", "server/src/presences/PresencesNotifier")
+	, m_presencesListenerLogger("PRESENCES", "server/src/presences/PresencesListener")
 	, m_presencesService(std::make_unique<PresencesInMemoryRepository>(m_presencesRepositoryLogger), conversationsService, m_presencesServiceLogger)
 	, m_presencesHandler(tcpServer, m_presencesService, m_presencesHandlerLogger)
-	, m_presencesNotifier(tcpServer, m_presencesService, usersService, m_presencesNotifierLogger)
+	, m_presencesListener(tcpServer, m_presencesService, usersService, m_presencesListenerLogger)
 {
 	tcpServer.On(
 		SocketEventName::FIND_ALL_PRESENCES_BY_CONVERSATION_ID,
@@ -35,8 +35,8 @@ PresencesModule::PresencesModule(TcpServer& tcpServer, ConversationsService& con
 		&PresencesHandler::HandleFindPresencesByUserIds
 	);
 
-	tcpServer.OnUserBound(m_presencesNotifier, &PresencesNotifier::HandleUserBound);
-	tcpServer.OnUserUnbound(m_presencesNotifier, &PresencesNotifier::HandleUserUnbound);
+	tcpServer.OnUserBound(m_presencesListener, &PresencesListener::HandleUserBound);
+	tcpServer.OnUserUnbound(m_presencesListener, &PresencesListener::HandleUserUnbound);
 }
 
 PresencesService& PresencesModule::GetService()

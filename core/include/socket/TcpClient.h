@@ -28,7 +28,7 @@ struct EventContext
 		std::string serializedPayload = "";
 	};
 
-	// NOTE: The pointer to a TOwner method that handles a socket event (ex: &UsersApi::HandleUsersSearched)
+	// NOTE: The pointer to a TOwner method that handles a socket event
 	template<typename TOwner>
 	using EventHandlerMethod = void (TOwner::*)(const EventContext&);
 	using EventHandlerOwner = const void*;

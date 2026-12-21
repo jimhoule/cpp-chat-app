@@ -54,14 +54,14 @@ public:
 	};
 
 	using EventErrorHandler = std::function<void(const std::exception&, EventErrorContext&)>;
-	// NOTE: Pointer to a TOwner method that handles a socket event (ex: &UsersHandler::HandleSearchUsers)
+	// NOTE: Pointer to a TOwner method that handles a socket event
 	template<typename TOwner>
 	using EventHandlerMethod = void (TOwner::*)(const EventContext&);
 	using EventMiddleware = std::function<void(EventContext&)>;
-	// NOTE: Pointer to a TOwner method called when a user's first socket is bound (ex: &UsersPresenceNotifier::HandleUserBound)
+	// NOTE: Pointer to a TOwner method called when a user's first socket is bound
 	template<typename TOwner>
 	using UserBoundListenerMethod = void (TOwner::*)(const UserBoundContext&);
-	// NOTE: Pointer to a TOwner method called when a user's last socket is unbound (ex: &UsersPresenceNotifier::HandleUserUnbound)
+	// NOTE: Pointer to a TOwner method called when a user's last socket is unbound
 	template<typename TOwner>
 	using UserUnboundListenerMethod = void (TOwner::*)(const UserUnboundContext&);
 
