@@ -4,8 +4,14 @@
 
 #include <utility>
 
-// 7 days in seconds
+// NOTE: 7 days in seconds
 constexpr std::time_t SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+/**
+ * NOTES:
+ * 	- 5 minutes in seconds
+ * 	- Keeps a session that another server instance with a slower clock still sees as live
+ */
+constexpr std::time_t SESSIONS_SWEEP_GRACE_SECONDS = 5 * 60;
 
 // **********
 // * PUBLIC *
@@ -46,6 +52,13 @@ SessionsService::SessionResult SessionsService::Delete(const DeleteSessionDto& d
 	sessionResult.data = std::move(session);
 
 	return sessionResult;
+}
+
+std::size_t SessionsService::DeleteExpired()
+{
+	const std::time_t cutoff = std::time(0) - SESSIONS_SWEEP_GRACE_SECONDS;
+
+	return m_sessionsRepository->DeleteExpired(cutoff);
 }
 
 SessionsService::SessionResult SessionsService::Refresh(const RefreshSessionDto& refreshSessionDto)

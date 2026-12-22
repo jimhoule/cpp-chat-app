@@ -4,6 +4,8 @@
 #include "socket/TcpServer.h"
 #include "users/repositories/UsersInMemoryRepository.h"
 
+#include <memory>
+
 // **********
 // * PUBLIC *
 // **********

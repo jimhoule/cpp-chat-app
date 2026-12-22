@@ -1,6 +1,7 @@
 #pragma once
 
 #include "messages/repositories/IMessagesRepository.h"
+#include "models/Message.h"
 
 #include <cstddef>
 #include <cstdint>

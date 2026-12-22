@@ -4,6 +4,8 @@
 #include "middlewares/RequireAuthentication.h"
 #include "socket/TcpServer.h"
 
+#include <memory>
+
 // **********
 // * PUBLIC *
 // **********

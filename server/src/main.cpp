@@ -31,7 +31,7 @@ int Run()
 	// Modules
 	EncryptionModule encryptionModule;
 	UuidModule uuidModule;
-	SessionsModule sessionsModule(uuidModule.GetService());
+	SessionsModule sessionsModule(tcpServer, uuidModule.GetService());
 	UsersModule usersModule(tcpServer, encryptionModule.GetService(), uuidModule.GetService());
 	ConversationsModule conversationsModule(tcpServer, usersModule.GetService(), uuidModule.GetService());
 	PresencesModule presencesModule(tcpServer, conversationsModule.GetService(), usersModule.GetService());

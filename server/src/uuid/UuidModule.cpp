@@ -2,6 +2,8 @@
 
 #include "uuid/providers/StduuidlibUuidProvider.h"
 
+#include <memory>
+
 // **********
 // * PUBLIC *
 // **********

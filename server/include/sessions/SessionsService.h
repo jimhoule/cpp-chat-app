@@ -1,8 +1,10 @@
 #pragma once
 
+#include "models/Session.h"
 #include "results/ServiceResult.h"
 #include "sessions/repositories/ISessionsRepository.h"
 
+#include <cstddef>
 #include <ctime>
 #include <memory>
 #include <optional>
@@ -44,6 +46,8 @@ public:
 
 	[[nodiscard]] SessionResult Create(CreateSessionDto createSessionDto);
 	SessionResult Delete(const DeleteSessionDto& deleteSessionDto);
+	// NOTE: Returns how many sessions were deleted
+	std::size_t DeleteExpired();
 	[[nodiscard]] SessionResult Refresh(const RefreshSessionDto& refreshSessionDto);
 	[[nodiscard]] std::string ConvertSessionsResultCodeToString(SessionsResultCode sessionsResultCode) const;
 

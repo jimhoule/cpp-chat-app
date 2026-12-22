@@ -2,12 +2,14 @@
 
 #include "encryption/providers/LibsodiumEncryptionProvider.h"
 
+#include <memory>
+
 // **********
 // * PUBLIC *
 // **********
 EncryptionModule::EncryptionModule()
-	: m_encryptionProviderLogger("ENCRYPTION", "server/encryption/providers/LibsodiumEncryptionProvider")
-	, m_encryptionServiceLogger("ENCRYPTION", "server/encryption/EncryptionService")
+	: m_encryptionProviderLogger("ENCRYPTION", "server/src/encryption/providers/LibsodiumEncryptionProvider")
+	, m_encryptionServiceLogger("ENCRYPTION", "server/src/encryption/EncryptionService")
 	, m_encryptionService(std::make_unique<LibsodiumEncryptionProvider>(m_encryptionProviderLogger), m_encryptionServiceLogger)
 {}
 

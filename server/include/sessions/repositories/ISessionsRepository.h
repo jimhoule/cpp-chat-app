@@ -2,6 +2,7 @@
 
 #include "models/Session.h"
 
+#include <cstddef>
 #include <ctime>
 #include <optional>
 #include <string>
@@ -22,6 +23,8 @@ public:
 	[[nodiscard]] virtual Session Create(const Session& session) = 0;
 	// NOTE: Deletes the session only if it belongs to userId (nullopt if nothing was deleted)
 	virtual std::optional<Session> Delete(const std::string& id, const std::string& userId) = 0;
+	// NOTE: Deletes every session with expiredAt at or before cutoff and returns how many were deleted
+	virtual std::size_t DeleteExpired(std::time_t cutoff) = 0;
 	/**
 	 * NOTES:
 	 * 	- Moves expiredAt only if the session has not expired at now

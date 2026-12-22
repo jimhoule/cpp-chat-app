@@ -16,7 +16,7 @@
 constexpr int MAX_EPOLL_EVENTS = 10;
 constexpr int MAX_PENDING_CONNECTIONS = 5;
 constexpr int READ_CHUNK_SIZE = 4096;
-// NOTE: Wakes the loop up at leats once a second so silent connections are closed even when nothing happens
+// NOTE: Wakes the loop up at least once a second so silent connections are closed and interval listeners run even when nothing happens
 constexpr int EPOLL_WAIT_TIMEOUT_MILLISECONDS = 1000;
 
 // **********
@@ -286,6 +286,7 @@ bool TcpServer::Listen()
 
 		// NOTE: After the events so data that just arrived counts before a connection is judged silent
 		CloseSilentConnections();
+		m_intervalScheduler.Update();
 	}
 }
 
@@ -440,9 +441,18 @@ void TcpServer::Use(EventMiddleware middleware)
 // ***********
 // * PRIVATE *
 // ***********
-void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, EventHandler handler)
+void TcpServer::AddIntervalListener(std::chrono::seconds interval, IntervalListener Listener)
 {
-	if (!handler)
+	const IntervalScheduler::AddResult addResult = m_intervalScheduler.Add(interval, std::move(Listener));
+	if (addResult != IntervalScheduler::AddResult::OK)
+	{
+		m_logger.Error("Interval listener ignored, " + m_intervalScheduler.ConvertAddResultToString(addResult));
+	}
+}
+
+void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, EventHandler Handler)
+{
+	if (!Handler)
 	{
 		m_logger.Error("Cannot register a route without a handler");
 		return;
@@ -459,31 +469,31 @@ void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<Even
 	// NOTE: Global middlewares are put first so they run before the ones registered on the route
 	route.middlewares = m_middlewares;
 	route.middlewares.insert(route.middlewares.end(), middlewares.begin(), middlewares.end());
-	route.handler = std::move(handler);
+	route.handler = std::move(Handler);
 
 	m_routesMap.insert(std::pair<SocketEventName, EventRoute>(socketEventName, std::move(route)));
 }
 
-void TcpServer::AddUserBoundListener(UserBoundListener listener)
+void TcpServer::AddUserBoundListener(UserBoundListener Listener)
 {
-	if (!listener)
+	if (!Listener)
 	{
 		m_logger.Error("Null user bound listener. It will be ignored");
 		return;
 	}
 
-	m_userBoundListeners.push_back(std::move(listener));
+	m_userBoundListeners.push_back(std::move(Listener));
 }
 
-void TcpServer::AddUserUnboundListener(UserUnboundListener listener)
+void TcpServer::AddUserUnboundListener(UserUnboundListener Listener)
 {
-	if (!listener)
+	if (!Listener)
 	{
 		m_logger.Error("Null user unbound listener. It will be ignored");
 		return;
 	}
 
-	m_userUnboundListeners.push_back(std::move(listener));
+	m_userUnboundListeners.push_back(std::move(Listener));
 }
 
 void TcpServer::CloseClientSocket(int clientSocket)
@@ -531,7 +541,7 @@ std::optional<TcpFrame> TcpServer::DeserializeTcpFrame(int clientSocket, const s
 	{
 		m_logger.Warning("Dropped unreadable tcp frame from client socket " + std::to_string(clientSocket) + ", " + exception.what());
 		return std::nullopt;
-	}	
+	}
 }
 
 std::optional<SocketEvent<std::string>> TcpServer::DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent)
@@ -545,7 +555,7 @@ std::optional<SocketEvent<std::string>> TcpServer::DeserializeSocketEvent(int cl
 		// NOTE: Without an event name the client cannot tell which request failed
 		m_logger.Warning("Dropped unreadable socket event from client socket " + std::to_string(clientSocket) + ", " + exception.what());
 		return std::nullopt;
-	}	
+	}
 }
 
 void TcpServer::DispatchTcpFrame(int clientSocket, const std::string& serializedTcpFrame)

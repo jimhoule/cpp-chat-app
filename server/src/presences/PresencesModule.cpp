@@ -4,6 +4,8 @@
 #include "presences/repositories/PresencesInMemoryRepository.h"
 #include "socket/TcpServer.h"
 
+#include <memory>
+
 // **********
 // * PUBLIC *
 // **********

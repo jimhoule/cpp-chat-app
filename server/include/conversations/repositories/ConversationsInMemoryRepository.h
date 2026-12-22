@@ -2,6 +2,7 @@
 
 #include "conversations/repositories/IConversationsRepository.h"
 #include "models/Conversation.h"
+#include "models/ConversationUser.h"
 
 #include <cstdint>
 #include <functional>

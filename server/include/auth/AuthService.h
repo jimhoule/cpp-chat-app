@@ -1,5 +1,6 @@
 #pragma once
 
+#include "models/Session.h"
 #include "presences/PresencesService.h"
 #include "results/ServiceResult.h"
 #include "sessions/SessionsService.h"

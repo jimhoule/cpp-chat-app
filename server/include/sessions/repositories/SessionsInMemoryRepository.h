@@ -1,7 +1,12 @@
 #pragma once
 
+#include "models/Session.h"
 #include "sessions/repositories/ISessionsRepository.h"
 
+#include <cstddef>
+#include <ctime>
+#include <optional>
+#include <string>
 #include <vector>
 
 // Forward declarations
@@ -14,6 +19,7 @@ public:
 
 	[[nodiscard]] Session Create(const Session& session) override;
 	std::optional<Session> Delete(const std::string& id, const std::string& userId) override;
+	std::size_t DeleteExpired(std::time_t cutoff) override;
 	[[nodiscard]] std::optional<Session> Refresh(const std::string& id, std::time_t now, std::time_t expiredAt) override;
 
 private:

@@ -9,6 +9,7 @@
 #include "socket/SocketEventName.h"
 #include "socket/TcpFrame.h"
 #include "socket/WriteBuffer.h"
+#include "utils/IntervalScheduler.h"
 
 #include <chrono>
 #include <exception>
@@ -58,6 +59,9 @@ public:
 	template<typename TOwner>
 	using EventHandlerMethod = void (TOwner::*)(const EventContext&);
 	using EventMiddleware = std::function<void(EventContext&)>;
+	// NOTE: Pointer to a TOwner method called every time its interval passes
+	template<typename TOwner>
+	using IntervalListenerMethod = void (TOwner::*)();
 	// NOTE: Pointer to a TOwner method called when a user's first socket is bound
 	template<typename TOwner>
 	using UserBoundListenerMethod = void (TOwner::*)(const UserBoundContext&);
@@ -106,11 +110,29 @@ public:
 		 * 	- Owner is only the object the method runs on (captured as a reference and never stored as a key)
 		 * 	- Safe because modules (owners) live as long as the server
 		 */
-		EventHandler handler = [&owner, method](const EventContext& context) {
+		EventHandler Handler = [&owner, method](const EventContext& context) {
 			(owner.*method)(context);
 		};
 
-		AddRoute(socketEventName, middlewares, std::move(handler));
+		AddRoute(socketEventName, middlewares, std::move(Handler));
+	}
+
+	// NOTE: Owner by reference because it is only the object the method runs on (never null since there is no remove)
+	template<typename TOwner>
+	void OnInterval(std::chrono::seconds interval, TOwner& owner, IntervalListenerMethod<TOwner> method)
+	{
+		// NOTE: An empty listener lets AddIntervalListener() reject a null method
+		if (method == nullptr)
+		{
+			AddIntervalListener(interval, nullptr);
+			return;
+		}
+
+		IntervalListener Listener = [&owner, method]() {
+			(owner.*method)();
+		};
+
+		AddIntervalListener(interval, std::move(Listener));
 	}
 
 	// NOTE: Owner by reference because it is only the object the method runs on (never null since there is no remove)
@@ -124,11 +146,11 @@ public:
 			return;
 		}
 
-		UserBoundListener listener = [&owner, method](const UserBoundContext& context) {
+		UserBoundListener Listener = [&owner, method](const UserBoundContext& context) {
 			(owner.*method)(context);
 		};
 
-		AddUserBoundListener(std::move(listener));
+		AddUserBoundListener(std::move(Listener));
 	}
 
 	// NOTE: Owner by reference because it is only the object the method runs on (never null since there is no remove)
@@ -142,11 +164,11 @@ public:
 			return;
 		}
 
-		UserUnboundListener listener = [&owner, method](const UserUnboundContext& context) {
+		UserUnboundListener Listener = [&owner, method](const UserUnboundContext& context) {
 			(owner.*method)(context);
 		};
 
-		AddUserUnboundListener(std::move(listener));
+		AddUserUnboundListener(std::move(Listener));
 	}
 
 private:
@@ -179,6 +201,7 @@ private:
 
 	using ConnectionsMap = std::unordered_map<int, Connection>;
 	using EventRoutesMap = std::unordered_map<SocketEventName, EventRoute>;
+	using IntervalListener = IntervalScheduler::Task;
 	using UserBoundListener = std::function<void(const UserBoundContext&)>;
 	using UserClientSocketsMap = std::unordered_map<std::string, std::vector<int>>;
 	using UserUnboundListener = std::function<void(const UserUnboundContext&)>;
@@ -195,20 +218,22 @@ private:
 	std::vector<EventMiddleware> m_middlewares = {};
 	EventRoutesMap m_routesMap = {};
 	EventErrorHandler m_errorHandler = nullptr;
+	IntervalScheduler m_intervalScheduler = {};
+
+	SocketEventDeserializer m_socketEventDeserializer = {};
 
 	TcpFrameSerializer m_tcpFrameSerializer = {};
 	TcpFrameDeserializer m_tcpFrameDeserializer = {};
-
-	SocketEventDeserializer m_socketEventDeserializer = {};
 
 	std::vector<UserBoundListener> m_userBoundListeners = {};
 	std::vector<UserUnboundListener> m_userUnboundListeners = {};
 
 	const Logger& m_logger;
 
-	void AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, EventHandler handler);
-	void AddUserBoundListener(UserBoundListener listener);
-	void AddUserUnboundListener(UserUnboundListener listener);
+	void AddIntervalListener(std::chrono::seconds interval, IntervalListener Listener);
+	void AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, EventHandler Handler);
+	void AddUserBoundListener(UserBoundListener Listener);
+	void AddUserUnboundListener(UserUnboundListener Listener);
 	void CloseClientSocket(int clientSocket);
 	void CloseSilentConnections();
 	[[nodiscard]] std::optional<TcpFrame> DeserializeTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
