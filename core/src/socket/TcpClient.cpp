@@ -123,11 +123,16 @@ void TcpClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
 	}
 }
 
-void TcpClient::Send(std::string serializedSocketEvent)
+std::uint64_t TcpClient::Send(std::string serializedSocketEvent)
 {
+	m_lastRequestId++;
+
 	// NOTE: The app event is wrapped in an EVENT frame (app code never sees the envelope)
-	const TcpFrame tcpFrame(std::move(serializedSocketEvent), TcpFrameType::EVENT);
+	TcpFrame tcpFrame(std::move(serializedSocketEvent), TcpFrameType::EVENT);
+	tcpFrame.requestId = m_lastRequestId;
 	SendTcpFrame(tcpFrame);
+
+	return m_lastRequestId;
 }
 
 void TcpClient::Update()
@@ -179,6 +184,10 @@ void TcpClient::DispatchTcpFrame(const std::string& serializedTcpFrame)
 	{
 		case TcpFrameType::EVENT:
 			DispatchSocketEvent(tcpFrame.event);
+			break;
+
+		// NOTE: Server's answer to a request that worked
+		case TcpFrameType::ACK:
 			break;
 
 		/**

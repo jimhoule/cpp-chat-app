@@ -14,6 +14,7 @@ ErrorSocketEventPayload ErrorSocketEventPayloadDeserializer::Deserialize(const s
 	ErrorSocketEventPayload errorSocketEventPayload = {};
 	errorSocketEventPayload.code = json.GetEnum<SocketErrorCode>("code");
 	errorSocketEventPayload.failedEventName = json.GetEnum<SocketEventName>("failedEventName");
+	errorSocketEventPayload.failedRequestId = json.GetUint64("failedRequestId");
 
 	return errorSocketEventPayload;
 }

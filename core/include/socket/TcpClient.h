@@ -11,6 +11,7 @@
 #include "socket/WriteBuffer.h"
 
 #include <chrono>
+#include <cstdint>
 #include <functional>
 #include <unordered_map>
 #include <string>
@@ -40,7 +41,8 @@ struct EventContext
 	// NOTE: False once the socket is closed (server gone, connection refused, invalid frame)
 	[[nodiscard]] bool IsConnected() const;
 	void Off(SocketEventName socketEventName, EventHandlerOwner owner);
-	void Send(std::string serializedSocketEvent);
+	// NOTE: Returns the request id that ERROR sends back if the request fails
+	std::uint64_t Send(std::string serializedSocketEvent);
 	void Update();
 
 	// NOTE: Owner by pointer because it is also the key Off() removes by (each Api passes this)
@@ -92,6 +94,8 @@ private:
 	// NOTE: How long the client can stay quiet before sending a PING
 	std::chrono::seconds m_pingInterval = {};
 	Connection m_connection = {};
+	// NOTE: Kept outside of Connection so an id is never used twice after a reconnect
+	std::uint64_t m_lastRequestId = TcpFrame::NO_REQUEST_ID;
 	EventHandlersMap m_handlersMap = {};
 
 	TcpFrameSerializer m_tcpFrameSerializer = {};

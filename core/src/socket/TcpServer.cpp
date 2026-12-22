@@ -553,7 +553,7 @@ void TcpServer::DispatchTcpFrame(int clientSocket, const std::string& serialized
 	switch (tcpFrame.value().type)
 	{
 		case TcpFrameType::EVENT:
-			DispatchSocketEvent(clientSocket, tcpFrame.value().event);
+			DispatchSocketEvent(clientSocket, tcpFrame.value().requestId, tcpFrame.value().event);
 			break;
 
 		/**
@@ -572,7 +572,7 @@ void TcpServer::DispatchTcpFrame(int clientSocket, const std::string& serialized
 	}
 }
 
-void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& serializedSocketEvent)
+void TcpServer::DispatchSocketEvent(int clientSocket, std::uint64_t requestId, const std::string& serializedSocketEvent)
 {
 	std::optional<SocketEvent<std::string>> socketEvent = DeserializeSocketEvent(clientSocket, serializedSocketEvent);
 	if (!socketEvent.has_value())
@@ -594,6 +594,11 @@ void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& seriali
 		}
 
 		m_logger.Info("Received socket event: " + socketEvent.value().name);
+
+		// NOTE: Tells the client that its request worked (a route that throws sends ERROR instead)
+		TcpFrame tcpFrame("", TcpFrameType::ACK);
+		tcpFrame.requestId = requestId;
+		SendTcpFrame(clientSocket, tcpFrame);
 	}
 	catch(const std::exception& exception)
 	{
@@ -602,6 +607,7 @@ void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& seriali
 			EventErrorContext context = {};
 			context.clientSocket = clientSocket;
 			context.eventName = socketEvent.value().name;
+			context.requestId = requestId;
 			m_ErrorHandler(exception, context);
 
 			return;

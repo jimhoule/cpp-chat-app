@@ -13,6 +13,7 @@
 #include "utils/IntervalScheduler.h"
 
 #include <chrono>
+#include <cstdint>
 #include <exception>
 #include <functional>
 #include <netinet/in.h>
@@ -33,6 +34,7 @@ public:
 	{
 		int clientSocket = NO_SOCKET;
 		SocketEventName eventName = SocketEventName::ERROR;
+		std::uint64_t requestId = TcpFrame::NO_REQUEST_ID;
 	};
 
 	struct UserBoundContext
@@ -223,7 +225,7 @@ private:
 	[[nodiscard]] std::optional<TcpFrame> DeserializeTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
 	[[nodiscard]] std::optional<SocketEvent<std::string>> DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
 	void DispatchTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
-	void DispatchSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
+	void DispatchSocketEvent(int clientSocket, std::uint64_t requestId, const std::string& serializedSocketEvent);
 	void ReadClientSocket(int clientSocket);
 	void SendTcpFrame(int clientSocket, const TcpFrame& tcpFrame);
 	void SendWriteBuffer(Connection& connection);

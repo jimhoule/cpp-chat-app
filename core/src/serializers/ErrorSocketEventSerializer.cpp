@@ -12,6 +12,7 @@ std::string ErrorSocketEventSerializer::Serialize(const ErrorSocketEvent& errorS
 	Json payloadJson = {};
 	payloadJson.SetEnum<SocketErrorCode>("code", errorSocketEvent.payload.code);
 	payloadJson.SetEnum<SocketEventName>("failedEventName", errorSocketEvent.payload.failedEventName);
+	payloadJson.Set("failedRequestId", errorSocketEvent.payload.failedRequestId);
 
 	Json json = {};
 	json.SetEnum<SocketEventName>("name", errorSocketEvent.name);

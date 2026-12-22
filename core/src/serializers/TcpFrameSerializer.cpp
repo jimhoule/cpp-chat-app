@@ -15,11 +15,17 @@ std::string TcpFrameSerializer::Serialize(const TcpFrame& tcpFrame)
 	 */
 	if (tcpFrame.type == TcpFrameType::EVENT)
 	{
-		return "{\"type\":\"EVENT\",\"event\":" + tcpFrame.event +  "}";
+		return "{\"type\":\"EVENT\",\"requestId\":" + std::to_string(tcpFrame.requestId) + ",\"event\":" + tcpFrame.event + "}";
 	}
 
 	Json json = {};
 	json.SetEnum<TcpFrameType>("type", tcpFrame.type);
+
+	// NOTE: PING and PONG are not about a request so they have no id
+	if (tcpFrame.type == TcpFrameType::ACK)
+	{
+		json.Set("requestId", tcpFrame.requestId);
+	}
 
 	return json.ToString();
 }

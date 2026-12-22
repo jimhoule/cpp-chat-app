@@ -6,6 +6,8 @@
 #include "serializers/ErrorSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
 
+#include <exception>
+#include <string>
 #include <utility>
 
 TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, const Logger& logger)
@@ -33,10 +35,13 @@ TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, const Logger& lo
 			logger.Error("Failed event from client socket " + std::to_string(context.clientSocket) + ", " + exception.what());
 		}
 
-		// Sends error socket event
+		// Serializes error socket event
 		ErrorSocketEventSerializer errorSocketEventSerializer = {};
-		ErrorSocketEventPayload errorSocketEventPayload(socketErrorCode, context.eventName);
+		ErrorSocketEventPayload errorSocketEventPayload(socketErrorCode, context.eventName, context.requestId);
 		const ErrorSocketEvent errorSocketEvent(std::move(errorSocketEventPayload));
-		tcpServer.SendTo(context.clientSocket, errorSocketEventSerializer.Serialize(errorSocketEvent));
+		const std::string serializedErrorSocketEvent = errorSocketEventSerializer.Serialize(errorSocketEvent);
+
+		// Sends error socket event
+		tcpServer.SendTo(context.clientSocket, serializedErrorSocketEvent);
 	};
 }
