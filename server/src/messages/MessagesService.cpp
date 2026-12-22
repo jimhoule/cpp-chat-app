@@ -26,8 +26,7 @@ MessagesService::CreateMessageResult MessagesService::Create(CreateMessageDto cr
 	CreateMessageResult createMessageResult = {};
 
 	// NOTE: Only a user of the conversation can post in it
-	const bool isConversationUser = IsConversationUser(createMessageDto.conversationId, createMessageDto.senderId);
-	if (!isConversationUser)
+	if (!IsConversationUser(createMessageDto.conversationId, createMessageDto.senderId))
 	{
 		createMessageResult.code = MessagesResultCode::NOT_CONVERSATION_USER;
 		return createMessageResult;
@@ -118,8 +117,7 @@ MessagesService::MessagesPageResult MessagesService::FindPageByConversationId(co
 	MessagesPageResult messagesPageResult = {};
 
 	// NOTE: Only a user of the conversation can fetch messages
-	const bool isConversationUser = IsConversationUser(findMessagesPageByConversationIdDto.conversationId, findMessagesPageByConversationIdDto.userId);
-	if (!isConversationUser)
+	if (!IsConversationUser(findMessagesPageByConversationIdDto.conversationId, findMessagesPageByConversationIdDto.userId))
 	{
 		messagesPageResult.code = MessagesResultCode::NOT_CONVERSATION_USER;
 		return messagesPageResult;
@@ -284,7 +282,6 @@ bool MessagesService::IsConversationUser(const std::string& conversationId, cons
 	ConversationsService::IsConversationUserDto isConversationUserDto = {};
 	isConversationUserDto.id = conversationId;
 	isConversationUserDto.userId = userId;
-	const bool isConversationUser = m_conversationsService.IsConversationUser(isConversationUserDto);
 
-	return isConversationUser;
+	return m_conversationsService.IsConversationUser(isConversationUserDto);
 }

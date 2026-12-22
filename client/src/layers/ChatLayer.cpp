@@ -1636,9 +1636,7 @@ std::string ChatLayer::GetUserFullName(const UserView& user) const
 
 bool ChatLayer::IsConversationDisplayed(const std::string& conversationId) const
 {
-	const bool hasMessageHistory = m_messageHistories.Has(conversationId);
-
-	return conversationId == m_selectedConversationId && hasMessageHistory;
+	return conversationId == m_selectedConversationId && m_messageHistories.Has(conversationId);
 }
 
 void ChatLayer::MarkMessagesRead(const std::string& conversationId)
@@ -1696,8 +1694,7 @@ void ChatLayer::SelectConversation(const std::string& conversationId)
 	m_messagesFirstUnreadMatcher.Capture(messagesReadState);
 
 	// NOTE: Already loading or loaded so nothing to fetch
-	const bool hasMessageHistory = m_messageHistories.Has(conversationId);
-	if (hasMessageHistory)
+	if (m_messageHistories.Has(conversationId))
 	{
 		MarkMessagesRead(conversationId);
 		return;

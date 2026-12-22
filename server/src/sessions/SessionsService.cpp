@@ -77,8 +77,7 @@ SessionsService::SessionResult SessionsService::Refresh(const RefreshSessionDto&
 	}
 
 	// NOTE: An expired session comes back unchanged
-	const bool isExpired = IsExpired(now, session.value().expiredAt);
-	if (isExpired)
+	if (IsExpired(now, session.value().expiredAt))
 	{
 		sessionResult.code = SessionsResultCode::EXPIRED_SESSION;
 		return sessionResult;
