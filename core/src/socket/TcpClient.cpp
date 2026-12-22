@@ -123,6 +123,19 @@ void TcpClient::Off(SocketEventName socketEventName, EventHandlerOwner owner)
 	}
 }
 
+void TcpClient::OffAck(AckListenerOwner owner)
+{
+	for (std::size_t index = 0; index < m_ackListenerEntries.size(); index++)
+	{
+		const AckListenerEntry& listenerEntry = m_ackListenerEntries[index];
+		if (listenerEntry.owner == owner)
+		{
+			m_ackListenerEntries.erase(m_ackListenerEntries.begin() + index);
+			return;
+		}
+	}
+}
+
 std::uint64_t TcpClient::Send(std::string serializedSocketEvent)
 {
 	m_lastRequestId++;
@@ -145,6 +158,30 @@ void TcpClient::Update()
 // ***********
 // * PRIVATE *
 // ***********
+void TcpClient::AddAckListener(AckListenerOwner owner, AckListener Listener)
+{
+	if (!Listener)
+	{
+		m_logger.Error("Null ack listener. It will be ignored");
+		return;
+	}
+
+	// NOTE: A owner cannot register twice
+	for (const AckListenerEntry& listenerEntry : m_ackListenerEntries)
+	{
+		if (listenerEntry.owner == owner)
+		{
+			m_logger.Error("Owner already registered an ack listener. It will be ignored");
+			return;
+		}
+	}
+
+	AckListenerEntry ackListenerEntry = {};
+	ackListenerEntry.Listener = std::move(Listener);
+	ackListenerEntry.owner = owner;
+	m_ackListenerEntries.push_back(std::move(ackListenerEntry));
+}
+
 void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, EventHandler Handler)
 {
 	if (!Handler)
@@ -175,6 +212,17 @@ void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner ow
 	handlerEntries.push_back(std::move(handlerEntry));
 }
 
+void TcpClient::DispatchAck(std::uint64_t requestId)
+{
+	AckContext context = {};
+	context.requestId = requestId;
+
+	for (const AckListenerEntry& listenerEntry : m_ackListenerEntries)
+	{
+		listenerEntry.Listener(context);
+	}
+}
+
 void TcpClient::DispatchTcpFrame(const std::string& serializedTcpFrame)
 {
 	const TcpFrame tcpFrame = m_tcpFrameDeserializer.Deserialize(serializedTcpFrame);
@@ -188,6 +236,7 @@ void TcpClient::DispatchTcpFrame(const std::string& serializedTcpFrame)
 
 		// NOTE: Server's answer to a request that worked
 		case TcpFrameType::ACK:
+			DispatchAck(tcpFrame.requestId);
 			break;
 
 		/**
