@@ -69,9 +69,9 @@ void TcpServer::BindConnectionUser(int clientSocket, const std::string& userId)
 	UserBoundContext context = {};
 	context.clientSocket = clientSocket;
 	context.userId = userId;
-	for (const UserBoundListener& listener : m_userBoundListeners)
+	for (const UserBoundListener& Listener : m_userBoundListeners)
 	{
-		listener(context);
+		Listener(context);
 	}
 }
 
@@ -421,21 +421,19 @@ void TcpServer::UnbindConnectionUser(int clientSocket)
 	m_userClientSocketsMap.erase(userClientSocketsMapIterator);
 
 	// Calls all user unbound listeners
-	for (const UserUnboundListener& listener : m_userUnboundListeners)
+	for (const UserUnboundListener& Listener : m_userUnboundListeners)
 	{
-		listener(context);
+		Listener(context);
 	}
 }
 
-void TcpServer::Use(EventMiddleware middleware)
+void TcpServer::Use(EventMiddleware Middleware)
 {
-	if (!m_routesMap.empty())
+	const EventRouter::UseResult useResult = m_eventRouter.Use(std::move(Middleware));
+	if (useResult != EventRouter::UseResult::OK)
 	{
-			m_logger.Error("Use() must be called before any route is registered. This middleware will not run");
-			return;
+		m_logger.Error("Middleware ignored, " + m_eventRouter.ConvertUseResultToString(useResult));
 	}
-
-	m_middlewares.push_back(std::move(middleware));
 }
 
 // ***********
@@ -452,26 +450,11 @@ void TcpServer::AddIntervalListener(std::chrono::seconds interval, IntervalListe
 
 void TcpServer::AddRoute(SocketEventName socketEventName, const std::vector<EventMiddleware>& middlewares, EventHandler Handler)
 {
-	if (!Handler)
+	const EventRouter::AddResult addResult = m_eventRouter.Add(socketEventName, middlewares, std::move(Handler));
+	if (addResult != EventRouter::AddResult::OK)
 	{
-		m_logger.Error("Cannot register a route without a handler");
-		return;
+		m_logger.Error("Route ignored for " + socketEventName + ", " + m_eventRouter.ConvertAddResultToString(addResult));
 	}
-
-	const EventRoutesMap::iterator routesMapIterator = m_routesMap.find(socketEventName);
-	if (routesMapIterator != m_routesMap.end())
-	{
-		m_logger.Error("A route is already registered for this socket event. It will be ignored");
-		return;
-	}
-
-	EventRoute route = {};
-	// NOTE: Global middlewares are put first so they run before the ones registered on the route
-	route.middlewares = m_middlewares;
-	route.middlewares.insert(route.middlewares.end(), middlewares.begin(), middlewares.end());
-	route.handler = std::move(Handler);
-
-	m_routesMap.insert(std::pair<SocketEventName, EventRoute>(socketEventName, std::move(route)));
 }
 
 void TcpServer::AddUserBoundListener(UserBoundListener Listener)
@@ -599,18 +582,16 @@ void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& seriali
 
 	try
 	{
-		// NOTE: find, not operator[], which would insert an empty route for an unknown event name
-		const EventRoutesMap::iterator routesMapIterator = m_routesMap.find(socketEvent.value().name);
-		if (routesMapIterator == m_routesMap.end())
+		EventContext context = {};
+		context.clientSocket = clientSocket;
+		context.serializedPayload = std::move(socketEvent.value().payload);
+
+		const bool hasRoute = m_eventRouter.Dispatch(socketEvent.value().name, context);
+		if (!hasRoute)
 		{
 			m_logger.Warning("No route registered for socket event from client socket " + std::to_string(clientSocket));
 			return;
 		}
-
-		EventContext context = {};
-		context.clientSocket = clientSocket;
-		context.serializedPayload = std::move(socketEvent.value().payload);
-		ExecuteRoute(routesMapIterator->second, context);
 
 		m_logger.Info("Received socket event: " + socketEvent.value().name);
 	}
@@ -628,17 +609,6 @@ void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& seriali
 
 		m_logger.Error("Unhandled exception for client socket " + std::to_string(clientSocket) + ", " + exception.what());
 	}
-}
-
-void TcpServer::ExecuteRoute(const EventRoute& route, EventContext& context) const
-{
-	// NOTE: A middleware stops the route by throwing which exits this loop before the handler runs
-	for (const EventMiddleware& middleware : route.middlewares)
-	{
-		middleware(context);
-	}
-
-	route.handler(context);
 }
 
 void TcpServer::ReadClientSocket(int clientSocket)

@@ -3,6 +3,7 @@
 #include "deserializers/SocketEventDeserializer.h"
 #include "deserializers/TcpFrameDeserializer.h"
 #include "serializers/TcpFrameSerializer.h"
+#include "socket/EventRouter.h"
 #include "socket/Framer.h"
 #include "socket/Socket.h"
 #include "socket/SocketEvent.h"
@@ -28,14 +29,6 @@ class Logger;
 class TcpServer
 {
 public:
-	struct EventContext
-	{
-		int clientSocket = NO_SOCKET;
-		std::string serializedPayload = "";
-		// NOTE: Set by the authentication middleware, stays null on routes that do not require it
-		const std::string* userId = nullptr;
-	};
-
 	struct EventErrorContext
 	{
 		int clientSocket = NO_SOCKET;
@@ -54,11 +47,12 @@ public:
 		std::string userId = "";
 	};
 
+	using EventContext = EventRouter::Context;
 	using EventErrorHandler = std::function<void(const std::exception&, EventErrorContext&)>;
 	// NOTE: Pointer to a TOwner method that handles a socket event
 	template<typename TOwner>
 	using EventHandlerMethod = void (TOwner::*)(const EventContext&);
-	using EventMiddleware = std::function<void(EventContext&)>;
+	using EventMiddleware = EventRouter::Middleware;
 	// NOTE: Pointer to a TOwner method called every time its interval passes
 	template<typename TOwner>
 	using IntervalListenerMethod = void (TOwner::*)();
@@ -84,7 +78,7 @@ public:
 	void SendTo(const std::string& userId, const std::string& serializedSocketEvent);
 	void SendTo(const std::vector<int>& clientSockets, const std::string& serializedSocketEvent);
 	void UnbindConnectionUser(int clientSocket);
-	void Use(EventMiddleware middleware);
+	void Use(EventMiddleware Middleware);
 
 	// NOTE: Owner by reference because it is only the object the method runs on (never null since there is no remove)
 	template<typename TOwner>
@@ -191,16 +185,8 @@ private:
 		std::chrono::steady_clock::time_point lastReceivedAt = {};
 	};
 
-	using EventHandler = std::function<void(const EventContext&)>;
-
-	struct EventRoute
-	{
-		std::vector<EventMiddleware> middlewares = {};
-		EventHandler handler = nullptr;
-	};
-
 	using ConnectionsMap = std::unordered_map<int, Connection>;
-	using EventRoutesMap = std::unordered_map<SocketEventName, EventRoute>;
+	using EventHandler = EventRouter::Handler;
 	using IntervalListener = IntervalScheduler::Task;
 	using UserBoundListener = std::function<void(const UserBoundContext&)>;
 	using UserClientSocketsMap = std::unordered_map<std::string, std::vector<int>>;
@@ -214,10 +200,8 @@ private:
 
 	ConnectionsMap m_connectionsMap = {};
 	UserClientSocketsMap m_userClientSocketsMap = {};
-	// NOTE: These middlewares are globals
-	std::vector<EventMiddleware> m_middlewares = {};
-	EventRoutesMap m_routesMap = {};
 	EventErrorHandler m_ErrorHandler = nullptr;
+	EventRouter m_eventRouter = {};
 	IntervalScheduler m_intervalScheduler = {};
 
 	SocketEventDeserializer m_socketEventDeserializer = {};
@@ -240,8 +224,6 @@ private:
 	[[nodiscard]] std::optional<SocketEvent<std::string>> DeserializeSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
 	void DispatchTcpFrame(int clientSocket, const std::string& serializedTcpFrame);
 	void DispatchSocketEvent(int clientSocket, const std::string& serializedSocketEvent);
-	// NOTE: Runs every middleware in order, then the handler
-	void ExecuteRoute(const EventRoute& route, EventContext& context) const;
 	void ReadClientSocket(int clientSocket);
 	void SendTcpFrame(int clientSocket, const TcpFrame& tcpFrame);
 	void SendWriteBuffer(Connection& connection);
