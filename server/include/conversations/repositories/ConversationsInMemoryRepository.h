@@ -56,6 +56,6 @@ private:
 	[[nodiscard]] std::optional<Conversation> UpdateConversationUser(
 		const std::string& id,
 		const std::string& userId,
-		const std::function<void(ConversationUser&)>& update
+		const std::function<void(ConversationUser&)>& Update
 	);
 };

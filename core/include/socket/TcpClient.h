@@ -60,11 +60,11 @@ struct EventContext
 		 * 	- Owner is captured by pointer and is also the key Off() uses to remove the handler
 		 * 	- Safe because each owner calls Off() in its destructor
 		 */
-		EventHandler handler = [owner, method](const EventContext& context) {
+		EventHandler Handler = [owner, method](const EventContext& context) {
 			(owner->*method)(context);
 		};
 
-		AddHandler(socketEventName, owner, std::move(handler));
+		AddHandler(socketEventName, owner, std::move(Handler));
 	}
 
 private:
@@ -83,7 +83,7 @@ private:
 	struct EventHandlerEntry
 	{
 		EventHandlerOwner owner;
-		EventHandler handler;
+		EventHandler Handler;
 	};
 
 	using EventHandlerEntries = std::vector<EventHandlerEntry>;
@@ -101,7 +101,7 @@ private:
 
 	const Logger& m_logger;
 
-	void AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, EventHandler handler);
+	void AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, EventHandler Handler);
 	void DispatchTcpFrame(const std::string& serializedTcpFrame);
 	void DispatchSocketEvent(const std::string& serializedSocketEvent);
 	void Read();

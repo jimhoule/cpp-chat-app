@@ -140,9 +140,9 @@ void TcpClient::Update()
 // ***********
 // * PRIVATE *
 // ***********
-void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, EventHandler handler)
+void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner owner, EventHandler Handler)
 {
-	if (!handler)
+	if (!Handler)
 	{
 		m_logger.Error("Null handler for socket event " + socketEventName + ". It will be ignored");
 		return;
@@ -165,7 +165,7 @@ void TcpClient::AddHandler(SocketEventName socketEventName, EventHandlerOwner ow
 	}
 
 	EventHandlerEntry handlerEntry = {};
-	handlerEntry.handler = std::move(handler);
+	handlerEntry.Handler = std::move(Handler);
 	handlerEntry.owner = owner;
 	handlerEntries.push_back(std::move(handlerEntry));
 }
@@ -215,8 +215,7 @@ void TcpClient::DispatchSocketEvent(const std::string& serializedSocketEvent)
 	const EventHandlerEntries& handlerEntries = handlersMapIterator->second;
 	for (const EventHandlerEntry& handlerEntry : handlerEntries)
 	{
-		const EventHandler& HandleSocketEvent = handlerEntry.handler;
-		HandleSocketEvent(context);
+		handlerEntry.Handler(context);
 	}
 }
 

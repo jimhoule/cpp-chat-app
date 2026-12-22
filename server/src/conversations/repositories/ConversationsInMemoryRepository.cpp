@@ -259,7 +259,7 @@ ConversationUser* ConversationsInMemoryRepository::FindConversationUserPointerBy
 std::optional<Conversation> ConversationsInMemoryRepository::UpdateConversationUser(
 	const std::string& id,
 	const std::string& userId,
-	const std::function<void(ConversationUser&)>& update
+	const std::function<void(ConversationUser&)>& Update
 )
 {
 	Conversation* conversation = FindConversationPointerById(id);
@@ -277,7 +277,7 @@ std::optional<Conversation> ConversationsInMemoryRepository::UpdateConversationU
 	}
 
 	// NOTE: conversationUser points into m_conversations, so this updates the stored conversation
-	update(*conversationUser);
+	Update(*conversationUser);
 
 	// NOTE: Copies on purpose because callers outside this repository must not hold a pointer into m_conversations
 	return *conversation;
