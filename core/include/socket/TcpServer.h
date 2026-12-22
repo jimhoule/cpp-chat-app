@@ -76,7 +76,7 @@ public:
 	[[nodiscard]] const std::string* GetConnectionUserId(int clientSocket);
 	[[nodiscard]] bool Init();
 	[[nodiscard]] bool Listen();
-	void OnError(EventErrorHandler errorHandler);
+	void OnError(EventErrorHandler ErrorHandler);
 	void SendAll(const std::string& serializedSocketEvent);
 	void SendAllExcept(int exceptionClientSocket, const std::string& serializedSocketEvent);
 	void SendAllExcept(const std::unordered_set<int>& exceptionClientSockets, const std::string& serializedSocketEvent);
@@ -217,7 +217,7 @@ private:
 	// NOTE: These middlewares are globals
 	std::vector<EventMiddleware> m_middlewares = {};
 	EventRoutesMap m_routesMap = {};
-	EventErrorHandler m_errorHandler = nullptr;
+	EventErrorHandler m_ErrorHandler = nullptr;
 	IntervalScheduler m_intervalScheduler = {};
 
 	SocketEventDeserializer m_socketEventDeserializer = {};

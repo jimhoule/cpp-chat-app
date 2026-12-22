@@ -290,9 +290,9 @@ bool TcpServer::Listen()
 	}
 }
 
-void TcpServer::OnError(EventErrorHandler errorHandler)
+void TcpServer::OnError(EventErrorHandler ErrorHandler)
 {
-	m_errorHandler = std::move(errorHandler);
+	m_ErrorHandler = std::move(ErrorHandler);
 }
 
 void TcpServer::SendAll(const std::string& serializedSocketEvent)
@@ -616,12 +616,13 @@ void TcpServer::DispatchSocketEvent(int clientSocket, const std::string& seriali
 	}
 	catch(const std::exception& exception)
 	{
-		if (m_errorHandler != nullptr)
+		if (m_ErrorHandler != nullptr)
 		{
 			EventErrorContext context = {};
 			context.clientSocket = clientSocket;
 			context.eventName = socketEvent.value().name;
-			m_errorHandler(exception, context);
+			m_ErrorHandler(exception, context);
+
 			return;
 		}
 
