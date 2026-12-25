@@ -48,6 +48,7 @@ ChatLayer::ChatLayer(
 	, m_conversationReopenedObserver(*this, &ChatLayer::HandleConversationReopened)
 	, m_messagesApi(messagesApi)
 	, m_allOpenMessagesReadStatesFoundObserver(*this, &ChatLayer::HandleAllOpenMessagesReadStatesFound)
+	, m_findMessagesPageFailedObserver(*this, &ChatLayer::HandleFindMessagesPageFailed)
 	, m_messageCreatedObserver(*this, &ChatLayer::HandleMessageCreated)
 	, m_messagesPageFoundObserver(*this, &ChatLayer::HandleMessagesPageFound)
 	, m_messagesMarkedReadObserver(*this, &ChatLayer::HandleMessagesMarkedRead)
@@ -70,6 +71,7 @@ void ChatLayer::OnAttach()
 	m_conversationsApi.GetConversationOpenedSubject().Subscribe(&m_conversationOpenedObserver);
 	m_conversationsApi.GetConversationReopenedSubject().Subscribe(&m_conversationReopenedObserver);
 	m_messagesApi.GetAllOpenMessagesReadStatesFoundSubject().Subscribe(&m_allOpenMessagesReadStatesFoundObserver);
+	m_messagesApi.GetFindMessagesPageFailedSubject().Subscribe(&m_findMessagesPageFailedObserver);
 	m_messagesApi.GetMessageCreatedSubject().Subscribe(&m_messageCreatedObserver);
 	m_messagesApi.GetMessagesMarkedReadSubject().Subscribe(&m_messagesMarkedReadObserver);
 	m_messagesApi.GetMessagesPageFoundSubject().Subscribe(&m_messagesPageFoundObserver);
@@ -100,6 +102,7 @@ void ChatLayer::OnDetach()
 	m_conversationsApi.GetConversationOpenedSubject().Unsubscribe(&m_conversationOpenedObserver);
 	m_conversationsApi.GetConversationReopenedSubject().Unsubscribe(&m_conversationReopenedObserver);
 	m_messagesApi.GetAllOpenMessagesReadStatesFoundSubject().Unsubscribe(&m_allOpenMessagesReadStatesFoundObserver);
+	m_messagesApi.GetFindMessagesPageFailedSubject().Unsubscribe(&m_findMessagesPageFailedObserver);
 	m_messagesApi.GetMessageCreatedSubject().Unsubscribe(&m_messageCreatedObserver);
 	m_messagesApi.GetMessagesMarkedReadSubject().Unsubscribe(&m_messagesMarkedReadObserver);
 	m_messagesApi.GetMessagesPageFoundSubject().Unsubscribe(&m_messagesPageFoundObserver);
@@ -956,11 +959,21 @@ void ChatLayer::OnRender()
 			messagesContainer.DrawContent = [this, &theme, currentUser](const Gui::Container::State&) {
 				const Vector2 messagesContainerAvailableSpace = m_gui.GetAvailableSpace();
 
-				// NOTE: Not drawing messages if no conversation is selected
 				const MessageHistories::MessageHistory* messageHistory = m_messageHistories.Find(m_selectedConversationId);
 				if (messageHistory == nullptr)
 				{
+					// NOTE: A selected conversation has no history only when its first page failed
+					if (!m_selectedConversationId.empty())
+					{
+						DrawTryAgainButton(theme);
+					}
+
 					return;
+				}
+
+				if (messageHistory->isOlderPageFailed)
+				{
+					DrawTryAgainButton(theme);
 				}
 
 				/**
@@ -1176,18 +1189,19 @@ void ChatLayer::OnRender()
 				 * 	- No scroll direction check (a short history has no scrollbar
 				 * 	  so scroll stays 0 and must still load to fill the view)
 				 * 	- After EndFrame() so IsSettled() covers the frame's layout
+				 * 	- Stops after a failure or the same page would be asked again on every reply
 				 */
 				const float olderMessagesLoadingThresholdY = messagesContainerAvailableSpace.y;
 				const bool isNearTop = m_gui.GetScrollPositionY() < olderMessagesLoadingThresholdY;
 				const bool hasOlderMessages = !messageHistory->nextCursor.empty();
-				if (isNearTop && hasOlderMessages && !messageHistory->isLoading && m_messagesScrollAnchor.IsSettled())
+				if (
+					isNearTop &&
+					hasOlderMessages &&
+					!messageHistory->isLoading &&
+					!messageHistory->isOlderPageFailed &&
+					m_messagesScrollAnchor.IsSettled())
 				{
-					m_messageHistories.StartLoading(m_selectedConversationId);
-
-					MessagesApi::FindMessagesPageParams findMessagesPageParams = {};
-					findMessagesPageParams.conversationId = m_selectedConversationId;
-					findMessagesPageParams.cursor = messageHistory->nextCursor;
-					m_messagesApi.FindPage(std::move(findMessagesPageParams));
+					FindOlderMessagesPage(m_selectedConversationId);
 				}
 			};
 
@@ -1387,6 +1401,31 @@ void ChatLayer::HandleConversationReopened(const ConversationReopenedEvent& conv
 	UpsertConversation(conversation);
 }
 
+void ChatLayer::HandleFindMessagesPageFailed(const FindMessagesPageFailedEvent& findMessagesPageFailedEvent)
+{
+	// NOTE: No history means the conversation was closed while the page was in flight
+	const MessageHistories::MessageHistory* messageHistory = m_messageHistories.Find(findMessagesPageFailedEvent.conversationId);
+	if (messageHistory == nullptr)
+	{
+		return;
+	}
+
+	// NOTE: The conversation was closed and opened again so this page belongs to the old history
+	if (findMessagesPageFailedEvent.cursor != messageHistory->nextCursor)
+	{
+		return;
+	}
+
+	// NOTE: An empty cursor means the first page failed (without an entry it can be asked again)
+	if (findMessagesPageFailedEvent.cursor.empty())
+	{
+		m_messageHistories.Remove(findMessagesPageFailedEvent.conversationId);
+		return;
+	}
+
+	m_messageHistories.FailLoading(findMessagesPageFailedEvent.conversationId);
+}
+
 void ChatLayer::HandleMessageCreated(const MessageCreatedEvent& messageCreatedEvent)
 {
 	const MessageView& message = messageCreatedEvent.message;
@@ -1539,6 +1578,18 @@ void ChatLayer::HandleSearchedUserButtonClicked(const std::string& userId)
 	m_conversationsApi.Open(std::move(openConversationParams));
 }
 
+void ChatLayer::HandleTryAgainButtonClicked()
+{
+	// NOTE: No history means the first page failed
+	if (!m_messageHistories.Has(m_selectedConversationId))
+	{
+		SelectConversation(m_selectedConversationId);
+		return;
+	}
+
+	FindOlderMessagesPage(m_selectedConversationId);
+}
+
 void ChatLayer::FindAllPresences(const std::string& conversationId)
 {
 	PresencesApi::FindAllPresencesParams findAllPresencesParams = {};
@@ -1583,6 +1634,22 @@ void ChatLayer::FindMessagesReadState(const std::string& conversationId)
 	MessagesApi::FindMessagesReadStateParams findMessagesReadStateParams = {};
 	findMessagesReadStateParams.conversationId = conversationId;
 	m_messagesApi.FindReadState(std::move(findMessagesReadStateParams));
+}
+
+void ChatLayer::FindOlderMessagesPage(const std::string& conversationId)
+{
+	const MessageHistories::MessageHistory* messageHistory = m_messageHistories.Find(conversationId);
+	if (messageHistory == nullptr)
+	{
+		return;
+	}
+
+	m_messageHistories.StartLoading(conversationId);
+
+	MessagesApi::FindMessagesPageParams findMessagesPageParams = {};
+	findMessagesPageParams.conversationId = conversationId;
+	findMessagesPageParams.cursor = messageHistory->nextCursor;
+	m_messagesApi.FindPage(std::move(findMessagesPageParams));
 }
 
 PresenceViewStatus ChatLayer::FindPresenceStatusByUserId(const std::string& userId, const UserView& currentUser) const
@@ -1769,4 +1836,27 @@ void ChatLayer::DrawPresenceDot(const std::string& userId, const Vector2& avatar
 	presenceDotCircle.position = avatarPosition + avatarSize - presenceDotCircleSize;
 
 	m_gui.DrawCircle(presenceDotCircle);
+}
+
+void ChatLayer::DrawTryAgainButton(const Theme& theme)
+{
+	Gui::Font tryAgainButtonFont = {};
+	tryAgainButtonFont.size = LINK_TEXT_STYLE.fontSize;
+	tryAgainButtonFont.weight = LINK_TEXT_STYLE.fontWeight;
+
+	Gui::Button tryAgainButton = {};
+	tryAgainButton.label = "Could not load messages. Try again";
+	// NOTE: As wide as its label in whole pixels and as tall as its font size
+	tryAgainButton.size = Vector2(std::ceil(m_gui.GetTextSize(tryAgainButton.label, tryAgainButtonFont).x), LINK_TEXT_STYLE.fontSize);
+	tryAgainButton.bgColor = Rgba::TRANSPARENT;
+	tryAgainButton.bgColorActive = Rgba::TRANSPARENT;
+	tryAgainButton.bgColorHovered = Rgba::TRANSPARENT;
+	tryAgainButton.textColor = theme.linkTextColor;
+	tryAgainButton.font = tryAgainButtonFont;
+	tryAgainButton.OnClick = [this]() {
+		HandleTryAgainButtonClicked();
+	};
+
+	m_gui.AlignCenterX(tryAgainButton.size.x);
+	m_gui.DrawButton(tryAgainButton);
 }

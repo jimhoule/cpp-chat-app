@@ -1,5 +1,9 @@
 #include "messages/MessagesApi.h"
 
+#include "log/Logger.h"
+
+#include <cstdint>
+#include <optional>
 #include <utility>
 
 // **********
@@ -10,24 +14,35 @@ MessagesApi::MessagesApi(TcpClient& tcpClient, const Logger& logger)
 	, m_logger(logger)
 {
 	m_tcpClient.On(SocketEventName::ALL_OPEN_MESSAGES_READ_STATES_FOUND_BY_USER_ID, this, &MessagesApi::HandleAllOpenMessagesReadStatesFound);
+	m_tcpClient.On(SocketEventName::ERROR, this, &MessagesApi::HandleError);
 	m_tcpClient.On(SocketEventName::MESSAGE_CREATED, this, &MessagesApi::HandleMessageCreated);
 	m_tcpClient.On(SocketEventName::MESSAGES_MARKED_READ, this, &MessagesApi::HandleMessagesMarkedRead);
 	m_tcpClient.On(SocketEventName::MESSAGES_PAGE_FOUND_BY_CONVERSATION_ID, this, &MessagesApi::HandleMessagesPageFound);
 	m_tcpClient.On(SocketEventName::MESSAGES_READ_STATE_FOUND_BY_CONVERSATION_ID, this, &MessagesApi::HandleMessagesReadStateFound);
+
+	m_tcpClient.OnAck(this, &MessagesApi::HandleAck);
 }
 
 MessagesApi::~MessagesApi()
 {
 	m_tcpClient.Off(SocketEventName::ALL_OPEN_MESSAGES_READ_STATES_FOUND_BY_USER_ID, this);
+	m_tcpClient.Off(SocketEventName::ERROR, this);
 	m_tcpClient.Off(SocketEventName::MESSAGE_CREATED, this);
 	m_tcpClient.Off(SocketEventName::MESSAGES_MARKED_READ, this);
 	m_tcpClient.Off(SocketEventName::MESSAGES_PAGE_FOUND_BY_CONVERSATION_ID, this);
 	m_tcpClient.Off(SocketEventName::MESSAGES_READ_STATE_FOUND_BY_CONVERSATION_ID, this);
+
+	m_tcpClient.OffAck(this);
 }
 
 IObservable<AllOpenMessagesReadStatesFoundEvent>& MessagesApi::GetAllOpenMessagesReadStatesFoundSubject()
 {
 	return m_allOpenMessagesReadStatesFoundSubject;
+}
+
+IObservable<FindMessagesPageFailedEvent>& MessagesApi::GetFindMessagesPageFailedSubject()
+{
+	return m_findMessagesPageFailedSubject;
 }
 
 IObservable<MessageCreatedEvent>& MessagesApi::GetMessageCreatedSubject()
@@ -77,16 +92,23 @@ void MessagesApi::FindAllOpenReadStates()
 
 void MessagesApi::FindPage(FindMessagesPageParams findMessagesPageParams)
 {
-	// Serializes find messages page by conversation id socket event
+	/**
+	 * NOTES:
+	 * 	- Serializes find messages page by conversation id socket event
+	 * 	- Copied because the params are remembered below
+	 */
 	FindMessagesPageByConversationIdSocketEventPayload findMessagesPageByConversationIdSocketEventPayload(
-		std::move(findMessagesPageParams.conversationId),
-		std::move(findMessagesPageParams.cursor)
+		findMessagesPageParams.conversationId,
+		findMessagesPageParams.cursor
 	);
 	const FindMessagesPageByConversationIdSocketEvent findMessagesPageByConversationIdSocketEvent(std::move(findMessagesPageByConversationIdSocketEventPayload));
 	std::string serializedFindMessagesPageByConversationIdSocketEvent = m_findMessagesPageByConversationIdSocketEventSerializer.Serialize(findMessagesPageByConversationIdSocketEvent);
 
 	// Sends find messages page by conversation id socket event
-	m_tcpClient.Send(std::move(serializedFindMessagesPageByConversationIdSocketEvent));
+	const std::uint64_t requestId = m_tcpClient.Send(std::move(serializedFindMessagesPageByConversationIdSocketEvent));
+
+	// Remembers the page until the server answers
+	m_pendingFindPageRequests.Add(requestId, std::move(findMessagesPageParams));
 }
 
 void MessagesApi::FindReadState(FindMessagesReadStateParams findMessagesReadStateParams)
@@ -117,6 +139,12 @@ void MessagesApi::MarkRead(MarkMessagesReadParams markMessagesReadParams)
 // ***********
 // * PRIVATE *
 // ***********
+void MessagesApi::HandleAck(const TcpClient::AckContext& context)
+{
+	// NOTE: Ignored if the request was not a page
+	m_pendingFindPageRequests.Remove(context.requestId);
+}
+
 void MessagesApi::HandleAllOpenMessagesReadStatesFound(const TcpClient::EventContext& context)
 {
 	AllOpenMessagesReadStatesFoundByUserIdSocketEventPayload allOpenMessagesReadStatesFoundByUserIdSocketEventPayload = m_allOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
@@ -124,6 +152,36 @@ void MessagesApi::HandleAllOpenMessagesReadStatesFound(const TcpClient::EventCon
 	// Sends event to subcriptions
 	const AllOpenMessagesReadStatesFoundEvent allOpenMessagesReadStatesFoundEvent(std::move(allOpenMessagesReadStatesFoundByUserIdSocketEventPayload.messagesReadStates));
 	m_allOpenMessagesReadStatesFoundSubject.Notify(allOpenMessagesReadStatesFoundEvent);
+}
+
+void MessagesApi::HandleError(const TcpClient::EventContext& context)
+{
+	// Gets error socket event payload
+	const ErrorSocketEventPayload errorSocketEventPayload = m_errorSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+
+	// NOTE: Every api receives every Error
+	if (errorSocketEventPayload.failedEventName == SocketEventName::FIND_MESSAGES_PAGE_BY_CONVERSATION_ID)
+	{
+		HandleFindPageError(errorSocketEventPayload);
+	}
+}
+
+void MessagesApi::HandleFindPageError(const ErrorSocketEventPayload& errorSocketEventPayload)
+{
+	std::optional<FindMessagesPageParams> findMessagesPageParams = m_pendingFindPageRequests.Take(errorSocketEventPayload.failedRequestId);
+	if (!findMessagesPageParams.has_value())
+	{
+		return;
+	}
+
+	m_logger.Warning("Failed to find messages page, " + errorSocketEventPayload.code);
+
+	// Sends event to subscriptions
+	const FindMessagesPageFailedEvent findMessagesPageFailedEvent(
+		std::move(findMessagesPageParams.value().conversationId),
+		std::move(findMessagesPageParams.value().cursor)
+	);
+	m_findMessagesPageFailedSubject.Notify(findMessagesPageFailedEvent);
 }
 
 void MessagesApi::HandleMessageCreated(const TcpClient::EventContext& context)

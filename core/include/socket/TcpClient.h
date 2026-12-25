@@ -83,14 +83,14 @@ public:
 	template<typename TOwner>
 	void OnAck(TOwner* owner, AckListenerMethod<TOwner> method)
 	{
-		// NOTE: An empty listner lets AddAckListener() reject a null method
+		// NOTE: An empty listener lets AddAckListener() reject a null method
 		if (method == nullptr)
 		{
 			AddAckListener(owner, nullptr);
 			return;
 		}
 
-		// NOTE: Safe because each owner calls OnAttach() in its destructor
+		// NOTE: Safe because each owner calls OffAck() in its destructor
 		AckListener Listener = [owner, method](const AckContext& context) {
 			(owner->*method)(context);
 		};

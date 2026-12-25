@@ -1,11 +1,13 @@
 #pragma once
 
 #include "deserializers/AllOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer.h"
+#include "deserializers/ErrorSocketEventPayloadDeserializer.h"
 #include "deserializers/MessageCreatedSocketEventPayloadDeserializer.h"
 #include "deserializers/MessagesMarkedReadSocketEventPayloadDeserializer.h"
 #include "deserializers/MessagesPageFoundByConversationIdSocketEventPayloadDeserializer.h"
 #include "deserializers/MessagesReadStateFoundByConversationIdSocketEventPayloadDeserializer.h"
 #include "messages/AllOpenMessagesReadStatesFoundEvent.h"
+#include "messages/FindMessagesPageFailedEvent.h"
 #include "messages/MessageCreatedEvent.h"
 #include "messages/MessagesMarkedReadEvent.h"
 #include "messages/MessagesPageFoundEvent.h"
@@ -17,6 +19,7 @@
 #include "serializers/FindMessagesPageByConversationIdSocketEventSerializer.h"
 #include "serializers/FindMessagesReadStateByConversationIdSocketEventSerializer.h"
 #include "serializers/MarkMessagesReadSocketEventSerializer.h"
+#include "socket/PendingRequests.h"
 #include "socket/TcpClient.h"
 
 #include <string>
@@ -60,6 +63,7 @@ public:
 
 	// NOTE: Exposes observable view only so callers cannot notify
 	[[nodiscard]] IObservable<AllOpenMessagesReadStatesFoundEvent>& GetAllOpenMessagesReadStatesFoundSubject();
+	[[nodiscard]] IObservable<FindMessagesPageFailedEvent>& GetFindMessagesPageFailedSubject();
 	[[nodiscard]] IObservable<MessageCreatedEvent>& GetMessageCreatedSubject();
 	[[nodiscard]] IObservable<MessagesMarkedReadEvent>& GetMessagesMarkedReadSubject();
 	[[nodiscard]] IObservable<MessagesPageFoundEvent>& GetMessagesPageFoundSubject();
@@ -75,13 +79,19 @@ private:
 	TcpClient& m_tcpClient;
 
 	Subject<AllOpenMessagesReadStatesFoundEvent> m_allOpenMessagesReadStatesFoundSubject = {};
+	Subject<FindMessagesPageFailedEvent> m_findMessagesPageFailedSubject = {};
 	Subject<MessageCreatedEvent> m_messageCreatedSubject = {};
 	Subject<MessagesMarkedReadEvent> m_messagesMarkedReadSubject = {};
 	Subject<MessagesPageFoundEvent> m_messagesPageFoundSubject = {};
 	Subject<MessagesReadStateFoundEvent> m_messagesReadStateFoundSubject = {};
 
+	// NOTE: The page requests the server has not answered yet
+	PendingRequests<FindMessagesPageParams> m_pendingFindPageRequests = {};
+
 	CreateMessageSocketEventSerializer m_createMessageSocketEventSerializer = {};
 	MessageCreatedSocketEventPayloadDeserializer m_messageCreatedSocketEventPayloadDeserializer = {};
+
+	ErrorSocketEventPayloadDeserializer m_errorSocketEventPayloadDeserializer = {};
 
 	FindAllOpenMessagesReadStatesByUserIdSocketEventSerializer m_findAllOpenMessagesReadStatesByUserIdSocketEventSerializer = {};
 	AllOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer m_allOpenMessagesReadStatesFoundByUserIdSocketEventPayloadDeserializer = {};
@@ -95,10 +105,12 @@ private:
 	MarkMessagesReadSocketEventSerializer m_markMessagesReadSocketEventSerializer = {};
 	MessagesMarkedReadSocketEventPayloadDeserializer m_messagesMarkedReadSocketEventPayloadDeserializer = {};
 
-	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
-	[[maybe_unused]] const Logger& m_logger;
+	const Logger& m_logger;
 
+	void HandleAck(const TcpClient::AckContext& context);
 	void HandleAllOpenMessagesReadStatesFound(const TcpClient::EventContext& context);
+	void HandleFindPageError(const ErrorSocketEventPayload& errorSocketEventPayload);
+	void HandleError(const TcpClient::EventContext& context);
 	void HandleMessageCreated(const TcpClient::EventContext& context);
 	void HandleMessagesMarkedRead(const TcpClient::EventContext& context);
 	void HandleMessagesPageFound(const TcpClient::EventContext& context);

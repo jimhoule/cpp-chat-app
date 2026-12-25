@@ -9,6 +9,7 @@
 #include "conversations/ConversationReopenedEvent.h"
 #include "layer/Layer.h"
 #include "messages/AllOpenMessagesReadStatesFoundEvent.h"
+#include "messages/FindMessagesPageFailedEvent.h"
 #include "messages/MessageHistories.h"
 #include "messages/MessageCreatedEvent.h"
 #include "messages/MessagesFirstUnreadMatcher.h"
@@ -85,6 +86,7 @@ private:
 
 	MessagesApi& m_messagesApi;
 	Observer<AllOpenMessagesReadStatesFoundEvent, ChatLayer> m_allOpenMessagesReadStatesFoundObserver;
+	Observer<FindMessagesPageFailedEvent, ChatLayer> m_findMessagesPageFailedObserver;
 	Observer<MessageCreatedEvent, ChatLayer> m_messageCreatedObserver;
 	Observer<MessagesPageFoundEvent, ChatLayer> m_messagesPageFoundObserver;
 	Observer<MessagesMarkedReadEvent, ChatLayer> m_messagesMarkedReadObserver;
@@ -133,6 +135,7 @@ private:
 	void HandleConversationClosed(const ConversationClosedEvent& conversationClosedEvent);
 	void HandleConversationOpened(const ConversationOpenedEvent& conversationOpenedEvent);
 	void HandleConversationReopened(const ConversationReopenedEvent& conversationReopenedEvent);
+	void HandleFindMessagesPageFailed(const FindMessagesPageFailedEvent& findMessagesPageFailedEvent);
 	void HandleMessageCreated(const MessageCreatedEvent& messageCreatedEvent);
 	void HandleMessagesMarkedRead(const MessagesMarkedReadEvent& messagesMarkedReadEvent);
 	void HandleMessagesPageFound(const MessagesPageFoundEvent& messagesPageFoundEvent);
@@ -147,11 +150,13 @@ private:
 	void HandleSendMessageButtonClicked();
 	// NOTE: Opens a conversation with the clicked user (the server adds the current user)
 	void HandleSearchedUserButtonClicked(const std::string& userId);
+	void HandleTryAgainButtonClicked();
 
 	void FindAllPresences(const std::string& conversationId);
 	[[nodiscard]] const ConversationView* FindConversation(const std::string& conversationId) const;
 	[[nodiscard]] const UserView* FindConversationUser(const std::string& conversationId, const std::string& userId) const;
 	void FindMessagesReadState(const std::string& conversationId);
+	void FindOlderMessagesPage(const std::string& conversationId);
 	[[nodiscard]] PresenceViewStatus FindPresenceStatusByUserId(const std::string& userId, const UserView& currentUser) const;
 	// NOTE: First user that is not the current user (the current user for a conversation with oneself)
 	[[nodiscard]] const UserView* GetDisplayedConversationUser(const ConversationView& conversation, const UserView& currentUser) const;
@@ -168,4 +173,6 @@ private:
 	void DrawAvatarInitials(const UserView& user, const TextStyle& textStyle, const Theme& theme) const;
 	// NOTE: Draws over the bottom right corner of an avatar (gray if offline or no presence yet)
 	void DrawPresenceDot(const std::string& userId, const Vector2& avatarPosition, const Vector2& avatarSize, const UserView& currentUser, const Theme& theme) const;
+	// NOTE: Not const because a click changes the layer
+	void DrawTryAgainButton(const Theme& theme);
 };

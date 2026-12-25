@@ -47,6 +47,18 @@ const MessageHistories::MessageHistory* MessageHistories::Find(const std::string
 	return &messageHistoriesMapIterator->second;
 }
 
+void MessageHistories::FailLoading(const std::string& conversationId)
+{
+	MessageHistory* messageHistory = FindMutable(conversationId);
+	if (messageHistory == nullptr)
+	{
+		return;
+	}
+
+	messageHistory->isLoading = false;
+	messageHistory->isOlderPageFailed = true;
+}
+
 bool MessageHistories::Has(const std::string& conversationId) const
 {
 	// NOTE: Calling Find() and not FindMutable() because const functions can only call other const functions
@@ -116,6 +128,7 @@ void MessageHistories::StartLoading(const std::string& conversationId)
 	}
 
 	messageHistory->isLoading = true;
+	messageHistory->isOlderPageFailed = false;
 }
 
 // ***********

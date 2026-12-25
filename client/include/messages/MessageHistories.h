@@ -20,8 +20,10 @@ public:
 	{
 		// NOTE: True while a page request is in flight (first or older) so the same cursor is never sent twice
 		bool isLoading = false;
+		// NOTE: True when the last older page request failed (StartLoading() resets it)
+		bool isOlderPageFailed = false;
 		std::vector<MessageView> messages = {};
-		// NOTE: Sent back as the cursor when scrolling up (empty means no older messages)
+		// NOTE: Sent back as the cursor to get the next older page (empty means no older messages)
 		std::string nextCursor = "";
 	};
 
@@ -32,6 +34,8 @@ public:
 	void Clear();
 	// NOTE: nullptr if history not currently loading or already loaded
 	[[nodiscard]] const MessageHistory* Find(const std::string& conversationId) const;
+	// NOTE: Called when an older page fails (ignored without an entry)
+	void FailLoading(const std::string& conversationId);
 	// NOTE: True if history is currently loading or already loaded
 	[[nodiscard]] bool Has(const std::string& conversationId) const;
 	// NOTE: Ignored without an entry (conversation closed while the page was in flight)
