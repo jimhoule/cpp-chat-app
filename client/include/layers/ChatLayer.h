@@ -147,10 +147,10 @@ private:
 	void HandleUsersSearched(const UsersSearchedEvent& usersSearchedEvent);
 	void HandleCloseConversationButtonClicked(const std::string& conversationId);
 	void HandleLogoutButtonClicked();
+	void HandleRetryFindMessagesPageButtonClicked();
 	void HandleSendMessageButtonClicked();
 	// NOTE: Opens a conversation with the clicked user (the server adds the current user)
 	void HandleSearchedUserButtonClicked(const std::string& userId);
-	void HandleTryAgainButtonClicked();
 
 	void FindAllPresences(const std::string& conversationId);
 	[[nodiscard]] const ConversationView* FindConversation(const std::string& conversationId) const;
@@ -174,5 +174,5 @@ private:
 	// NOTE: Draws over the bottom right corner of an avatar (gray if offline or no presence yet)
 	void DrawPresenceDot(const std::string& userId, const Vector2& avatarPosition, const Vector2& avatarSize, const UserView& currentUser, const Theme& theme) const;
 	// NOTE: Not const because a click changes the layer
-	void DrawTryAgainButton(const Theme& theme);
+	void DrawRetryFindMessagesPageButton(const Theme& theme);
 };

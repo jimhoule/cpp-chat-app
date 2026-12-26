@@ -965,7 +965,7 @@ void ChatLayer::OnRender()
 					// NOTE: A selected conversation has no history only when its first page failed
 					if (!m_selectedConversationId.empty())
 					{
-						DrawTryAgainButton(theme);
+						DrawRetryFindMessagesPageButton(theme);
 					}
 
 					return;
@@ -973,7 +973,7 @@ void ChatLayer::OnRender()
 
 				if (messageHistory->isOlderPageFailed)
 				{
-					DrawTryAgainButton(theme);
+					DrawRetryFindMessagesPageButton(theme);
 				}
 
 				/**
@@ -1560,6 +1560,18 @@ void ChatLayer::HandleLogoutButtonClicked()
 	m_authApi.Logout();
 }
 
+void ChatLayer::HandleRetryFindMessagesPageButtonClicked()
+{
+	// NOTE: No history means the first page failed
+	if (!m_messageHistories.Has(m_selectedConversationId))
+	{
+		SelectConversation(m_selectedConversationId);
+		return;
+	}
+
+	FindOlderMessagesPage(m_selectedConversationId);
+}
+
 void ChatLayer::HandleSendMessageButtonClicked()
 {
 	MessagesApi::CreateMessageParams createMessageParams = {};
@@ -1576,18 +1588,6 @@ void ChatLayer::HandleSearchedUserButtonClicked(const std::string& userId)
 	ConversationsApi::OpenConversationParams openConversationParams = {};
 	openConversationParams.userIds = { userId };
 	m_conversationsApi.Open(std::move(openConversationParams));
-}
-
-void ChatLayer::HandleTryAgainButtonClicked()
-{
-	// NOTE: No history means the first page failed
-	if (!m_messageHistories.Has(m_selectedConversationId))
-	{
-		SelectConversation(m_selectedConversationId);
-		return;
-	}
-
-	FindOlderMessagesPage(m_selectedConversationId);
 }
 
 void ChatLayer::FindAllPresences(const std::string& conversationId)
@@ -1838,25 +1838,25 @@ void ChatLayer::DrawPresenceDot(const std::string& userId, const Vector2& avatar
 	m_gui.DrawCircle(presenceDotCircle);
 }
 
-void ChatLayer::DrawTryAgainButton(const Theme& theme)
+void ChatLayer::DrawRetryFindMessagesPageButton(const Theme& theme)
 {
-	Gui::Font tryAgainButtonFont = {};
-	tryAgainButtonFont.size = LINK_TEXT_STYLE.fontSize;
-	tryAgainButtonFont.weight = LINK_TEXT_STYLE.fontWeight;
+	Gui::Font retryFindMessagesPageButtonFont = {};
+	retryFindMessagesPageButtonFont.size = LINK_TEXT_STYLE.fontSize;
+	retryFindMessagesPageButtonFont.weight = LINK_TEXT_STYLE.fontWeight;
 
-	Gui::Button tryAgainButton = {};
-	tryAgainButton.label = "Could not load messages. Try again";
+	Gui::Button retryFindMessagesPageButton = {};
+	retryFindMessagesPageButton.label = "Could not load messages. Try again";
 	// NOTE: As wide as its label in whole pixels and as tall as its font size
-	tryAgainButton.size = Vector2(std::ceil(m_gui.GetTextSize(tryAgainButton.label, tryAgainButtonFont).x), LINK_TEXT_STYLE.fontSize);
-	tryAgainButton.bgColor = Rgba::TRANSPARENT;
-	tryAgainButton.bgColorActive = Rgba::TRANSPARENT;
-	tryAgainButton.bgColorHovered = Rgba::TRANSPARENT;
-	tryAgainButton.textColor = theme.linkTextColor;
-	tryAgainButton.font = tryAgainButtonFont;
-	tryAgainButton.OnClick = [this]() {
-		HandleTryAgainButtonClicked();
+	retryFindMessagesPageButton.size = Vector2(std::ceil(m_gui.GetTextSize(retryFindMessagesPageButton.label, retryFindMessagesPageButtonFont).x), LINK_TEXT_STYLE.fontSize);
+	retryFindMessagesPageButton.bgColor = Rgba::TRANSPARENT;
+	retryFindMessagesPageButton.bgColorActive = Rgba::TRANSPARENT;
+	retryFindMessagesPageButton.bgColorHovered = Rgba::TRANSPARENT;
+	retryFindMessagesPageButton.textColor = theme.linkTextColor;
+	retryFindMessagesPageButton.font = retryFindMessagesPageButtonFont;
+	retryFindMessagesPageButton.OnClick = [this]() {
+		HandleRetryFindMessagesPageButtonClicked();
 	};
 
-	m_gui.AlignCenterX(tryAgainButton.size.x);
-	m_gui.DrawButton(tryAgainButton);
+	m_gui.AlignCenterX(retryFindMessagesPageButton.size.x);
+	m_gui.DrawButton(retryFindMessagesPageButton);
 }
