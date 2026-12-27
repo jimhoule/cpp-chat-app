@@ -16,7 +16,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <ctime>
+#include <optional>
 #include <utility>
 
 // **********
@@ -48,8 +50,10 @@ ChatLayer::ChatLayer(
 	, m_conversationReopenedObserver(*this, &ChatLayer::HandleConversationReopened)
 	, m_messagesApi(messagesApi)
 	, m_allOpenMessagesReadStatesFoundObserver(*this, &ChatLayer::HandleAllOpenMessagesReadStatesFound)
+	, m_createMessageFailedObserver(*this, &ChatLayer::HandleCreateMessageFailed)
 	, m_findMessagesPageFailedObserver(*this, &ChatLayer::HandleFindMessagesPageFailed)
 	, m_messageCreatedObserver(*this, &ChatLayer::HandleMessageCreated)
+	, m_messageTextTooLongObserver(*this, &ChatLayer::HandleMessageTextTooLong)
 	, m_messagesPageFoundObserver(*this, &ChatLayer::HandleMessagesPageFound)
 	, m_messagesMarkedReadObserver(*this, &ChatLayer::HandleMessagesMarkedRead)
 	, m_messagesReadStateFoundObserver(*this, &ChatLayer::HandleMessagesReadStateFound)
@@ -71,8 +75,10 @@ void ChatLayer::OnAttach()
 	m_conversationsApi.GetConversationOpenedSubject().Subscribe(&m_conversationOpenedObserver);
 	m_conversationsApi.GetConversationReopenedSubject().Subscribe(&m_conversationReopenedObserver);
 	m_messagesApi.GetAllOpenMessagesReadStatesFoundSubject().Subscribe(&m_allOpenMessagesReadStatesFoundObserver);
+	m_messagesApi.GetCreateMessageFailedSubject().Subscribe(&m_createMessageFailedObserver);
 	m_messagesApi.GetFindMessagesPageFailedSubject().Subscribe(&m_findMessagesPageFailedObserver);
 	m_messagesApi.GetMessageCreatedSubject().Subscribe(&m_messageCreatedObserver);
+	m_messagesApi.GetMessageTextTooLongSubject().Subscribe(&m_messageTextTooLongObserver);
 	m_messagesApi.GetMessagesMarkedReadSubject().Subscribe(&m_messagesMarkedReadObserver);
 	m_messagesApi.GetMessagesPageFoundSubject().Subscribe(&m_messagesPageFoundObserver);
 	m_messagesApi.GetMessagesReadStateFoundSubject().Subscribe(&m_messagesReadStateFoundObserver);
@@ -102,8 +108,10 @@ void ChatLayer::OnDetach()
 	m_conversationsApi.GetConversationOpenedSubject().Unsubscribe(&m_conversationOpenedObserver);
 	m_conversationsApi.GetConversationReopenedSubject().Unsubscribe(&m_conversationReopenedObserver);
 	m_messagesApi.GetAllOpenMessagesReadStatesFoundSubject().Unsubscribe(&m_allOpenMessagesReadStatesFoundObserver);
+	m_messagesApi.GetCreateMessageFailedSubject().Unsubscribe(&m_createMessageFailedObserver);
 	m_messagesApi.GetFindMessagesPageFailedSubject().Unsubscribe(&m_findMessagesPageFailedObserver);
 	m_messagesApi.GetMessageCreatedSubject().Unsubscribe(&m_messageCreatedObserver);
+	m_messagesApi.GetMessageTextTooLongSubject().Unsubscribe(&m_messageTextTooLongObserver);
 	m_messagesApi.GetMessagesMarkedReadSubject().Unsubscribe(&m_messagesMarkedReadObserver);
 	m_messagesApi.GetMessagesPageFoundSubject().Unsubscribe(&m_messagesPageFoundObserver);
 	m_messagesApi.GetMessagesReadStateFoundSubject().Unsubscribe(&m_messagesReadStateFoundObserver);
@@ -966,6 +974,7 @@ void ChatLayer::OnRender()
 					if (!m_selectedConversationId.empty())
 					{
 						DrawRetryFindMessagesPageButton(theme);
+						DrawMessageFailures(*currentUser, theme);
 					}
 
 					return;
@@ -1164,6 +1173,8 @@ void ChatLayer::OnRender()
 
 					m_gui.DrawContainer(messageContainer);
 				}
+
+				DrawMessageFailures(*currentUser, theme);
 
 				const bool isAtBottom = m_gui.GetScrollPositionY() >= m_gui.GetMaxScrollPositionY();
 				// NOTE: Scrolls to the end only when the list is at the bottom and no older page is being anchored
@@ -1401,6 +1412,15 @@ void ChatLayer::HandleConversationReopened(const ConversationReopenedEvent& conv
 	UpsertConversation(conversation);
 }
 
+void ChatLayer::HandleCreateMessageFailed(const CreateMessageFailedEvent& createMessageFailedEvent)
+{
+	m_messageFailures.Add(
+		createMessageFailedEvent.conversationId,
+		createMessageFailedEvent.text,
+		MessageFailures::Reason::UNKNOWN
+	);
+}
+
 void ChatLayer::HandleFindMessagesPageFailed(const FindMessagesPageFailedEvent& findMessagesPageFailedEvent)
 {
 	// NOTE: No history means the conversation was closed while the page was in flight
@@ -1442,6 +1462,15 @@ void ChatLayer::HandleMessageCreated(const MessageCreatedEvent& messageCreatedEv
 	{
 		MarkMessagesRead(message.conversationId);
 	}
+}
+
+void ChatLayer::HandleMessageTextTooLong(const MessageTextTooLongEvent& messageTextTooLongEvent)
+{
+	m_messageFailures.Add(
+		messageTextTooLongEvent.conversationId,
+		messageTextTooLongEvent.text,
+		MessageFailures::Reason::TEXT_TOO_LONG
+	);
 }
 
 void ChatLayer::HandleMessagesMarkedRead(const MessagesMarkedReadEvent& messagesMarkedReadEvent)
@@ -1734,6 +1763,7 @@ void ChatLayer::Reset()
 
 	// Messages
 	m_messageText.clear();
+	m_messageFailures.Clear();
 	m_messageHistories.Clear();
 	m_messagesFirstUnreadMatcher.Reset();
 	m_messagesReadStates.Clear();
@@ -1811,6 +1841,171 @@ void ChatLayer::DrawAvatarInitials(const UserView& user, const TextStyle& textSt
 	const Vector2 avatarInitialsTextSize = m_gui.GetTextSize(avatarInitialsText);
 	m_gui.AlignCenter(avatarInitialsTextSize);
 	m_gui.DrawText(avatarInitialsText);
+}
+
+
+void ChatLayer::DrawMessageFailures(const UserView& currentUser, const Theme& theme)
+{
+	const std::vector<MessageFailures::MessageFailure>* messageFailures = m_messageFailures.Find(m_selectedConversationId);
+	if (messageFailures == nullptr)
+	{
+		return;
+	}
+
+	const Vector2 messagesContainerAvailableSpace = m_gui.GetAvailableSpace();
+
+	// NOTE: Set by click and removed after the loop because removing it here would change the list being drawn
+	std::optional<std::uint64_t> removedMessageFailureId = std::nullopt;
+	for (const MessageFailures::MessageFailure& messageFailure : *messageFailures)
+	{
+		// MESSAGE FAILURE CONTAINER
+		Gui::Container messageFailureContainer = {};
+		messageFailureContainer.id = "messageFailureContainer" + std::to_string(messageFailure.id);
+		messageFailureContainer.size = Vector2(messagesContainerAvailableSpace.x, 0.0f);
+		messageFailureContainer.bgColor = Rgba::TRANSPARENT;
+		messageFailureContainer.isAutoResizableY = true;
+		messageFailureContainer.DrawContent = [this, &currentUser, &messageFailure, &removedMessageFailureId, &theme](const Gui::Container::State&) {
+			const Vector2 messageFailureContainerAvailableSpace = m_gui.GetAvailableSpace();
+
+			// MESSAGE FAILURE SENDER AVATAR CONTAINER
+			Gui::Container messageFailureSenderAvatarContainer = {};
+			messageFailureSenderAvatarContainer.id = "messageFailureSenderAvatarContainer";
+			messageFailureSenderAvatarContainer.size = Vector2(38.0f, 38.0f);
+			messageFailureSenderAvatarContainer.bgColor = Rgba::TRANSPARENT;
+			messageFailureSenderAvatarContainer.DrawContent = [this, &currentUser, &theme](const Gui::Container::State&) {
+				// MESSAGE FAILURE SENDER AVATAR CIRCLE
+				Gui::Circle messageFailureSenderAvatarCircle = {};
+				messageFailureSenderAvatarCircle.position = m_gui.GetPosition();
+				messageFailureSenderAvatarCircle.diameter = m_gui.GetAvailableSpace().x;
+				messageFailureSenderAvatarCircle.color = theme.avatarColor;
+
+				m_gui.DrawCircle(messageFailureSenderAvatarCircle);
+
+				// MESSAGE FAILURE SENDER AVATAR INITIALS
+				DrawAvatarInitials(currentUser, SMALL_AVATAR_INITIALS_TEXT_STYLE, theme);
+			};
+
+			m_gui.DrawContainer(messageFailureSenderAvatarContainer);
+
+			// NOTE: Gap between the avatar and the details
+			const float messageFailureDetailsContainerSpacing = 15.0f;
+
+			// MESSAGE FAILURE DETAILS CONTAINER
+			Gui::Container messageFailureDetailsContainer = {};
+			messageFailureDetailsContainer.id = "messageFailureDetailsContainer";
+			messageFailureDetailsContainer.size = Vector2(messageFailureContainerAvailableSpace.x - messageFailureSenderAvatarContainer.size.x - messageFailureDetailsContainerSpacing, 0.0f);
+			// NOTE: Gap between the name and the text
+			messageFailureDetailsContainer.itemSpacing = Vector2(Gui::UNSET, 2.0f);
+			messageFailureDetailsContainer.bgColor = Rgba::TRANSPARENT;
+			messageFailureDetailsContainer.isAutoResizableY = true;
+			messageFailureDetailsContainer.DrawContent = [this, &currentUser, &messageFailure, &removedMessageFailureId, &theme](const Gui::Container::State&) {
+				// MESSAGE FAILURE SENDER FULL NAME TEXT
+				Gui::Font messageFailureSenderFullNameTextFont = {};
+				messageFailureSenderFullNameTextFont.size = MESSAGE_SENDER_TEXT_STYLE.fontSize;
+				messageFailureSenderFullNameTextFont.weight = MESSAGE_SENDER_TEXT_STYLE.fontWeight;
+
+				Gui::Text messageFailureSenderFullNameText = {};
+				messageFailureSenderFullNameText.value = GetUserFullName(currentUser);
+				messageFailureSenderFullNameText.color = theme.textColor;
+				messageFailureSenderFullNameText.font = messageFailureSenderFullNameTextFont;
+
+				m_gui.DrawText(messageFailureSenderFullNameText);
+
+				// MESSAGE FAILURE TEXT
+				Gui::Font messageFailureTextFont = {};
+				messageFailureTextFont.size = BODY_TEXT_STYLE.fontSize;
+				messageFailureTextFont.weight = BODY_TEXT_STYLE.fontWeight;
+
+				Gui::Text messageFailureText = {};
+				messageFailureText.value = messageFailure.text;
+				// NOTE: Muted because the message was not sent
+				messageFailureText.color = theme.mutedTextColor;
+				messageFailureText.font = messageFailureTextFont;
+
+				Gui::TextWrapped messageFailureTextWrapped = {};
+				messageFailureTextWrapped.text = std::move(messageFailureText);
+				messageFailureTextWrapped.lineHeight = 26.0f;
+
+				m_gui.DrawTextWrapped(messageFailureTextWrapped);
+
+				const bool isTextTooLong = messageFailure.reason == MessageFailures::Reason::TEXT_TOO_LONG;
+
+				// MESSAGE FAILURE REASON TEXT
+				Gui::Font messageFailureReasonTextFont = {};
+				messageFailureReasonTextFont.size = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontSize;
+				messageFailureReasonTextFont.weight = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontWeight;
+
+				Gui::Text messageFailureReasonText = {};
+				messageFailureReasonText.value = "Could not send.";
+				messageFailureReasonText.color = theme.mutedTextColor;
+				messageFailureReasonText.font = messageFailureReasonTextFont;
+
+				if (isTextTooLong)
+				{
+					messageFailureReasonText.value = "Too long to send.";
+				}
+
+				// NOTE: 7 plus 2 of the item spacing leaves 9px under the text
+				m_gui.SetPositionY(m_gui.GetPositionY() + 7.0f);
+				m_gui.DrawText(messageFailureReasonText);
+
+				if (isTextTooLong)
+				{
+					// COPY MESSAGE FAILURE BUTTON
+					Gui::Font copyMessageFailureButtonFont = {};
+					copyMessageFailureButtonFont.size = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontSize;
+					copyMessageFailureButtonFont.weight = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontWeight;
+
+					Gui::Button copyMessageFailureButton = {};
+					copyMessageFailureButton.label = "Copy";
+					// NOTE: As wide as its label in whole pixels and as tall as its font size
+					copyMessageFailureButton.size = Vector2(std::ceil(m_gui.GetTextSize(copyMessageFailureButton.label, copyMessageFailureButtonFont).x), MESSAGE_FAILURE_REASON_TEXT_STYLE.fontSize);
+					copyMessageFailureButton.bgColor = Rgba::TRANSPARENT;
+					copyMessageFailureButton.bgColorActive = Rgba::TRANSPARENT;
+					copyMessageFailureButton.bgColorHovered = Rgba::TRANSPARENT;
+					copyMessageFailureButton.textColor = theme.linkTextColor;
+					copyMessageFailureButton.font = copyMessageFailureButtonFont;
+					copyMessageFailureButton.OnClick = [this, &messageFailure]() {
+						m_gui.CopyToClipboard(messageFailure.text);
+					};
+
+					m_gui.DisplayInline(12.0f);
+					m_gui.DrawButton(copyMessageFailureButton);
+				}
+
+				// DELETE MESSAGE FAILURE BUTTON
+				Gui::Font deleteMessageFailureButtonFont = {};
+				deleteMessageFailureButtonFont.size = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontSize;
+				deleteMessageFailureButtonFont.weight = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontWeight;
+
+				Gui::Button deleteMessageFailureButton = {};
+				deleteMessageFailureButton.label = "Delete";
+				// NOTE: As wide as its label in whole pixels and as tall as its font size
+				deleteMessageFailureButton.size = Vector2(std::ceil(m_gui.GetTextSize(deleteMessageFailureButton.label, deleteMessageFailureButtonFont).x), MESSAGE_FAILURE_REASON_TEXT_STYLE.fontSize);
+				deleteMessageFailureButton.bgColor = Rgba::TRANSPARENT;
+				deleteMessageFailureButton.bgColorActive = Rgba::TRANSPARENT;
+				deleteMessageFailureButton.bgColorHovered = Rgba::TRANSPARENT;
+				deleteMessageFailureButton.textColor = theme.linkTextColor;
+				deleteMessageFailureButton.font = deleteMessageFailureButtonFont;
+				deleteMessageFailureButton.OnClick = [&messageFailure, &removedMessageFailureId]() {
+					removedMessageFailureId = messageFailure.id;
+				};
+
+				m_gui.DisplayInline(12.0f);
+				m_gui.DrawButton(deleteMessageFailureButton);
+			};
+
+			m_gui.DisplayInline(messageFailureDetailsContainerSpacing);
+			m_gui.DrawContainer(messageFailureDetailsContainer);
+		};
+
+		m_gui.DrawContainer(messageFailureContainer);
+	}
+
+	if (removedMessageFailureId.has_value())
+	{
+		m_messageFailures.Remove(m_selectedConversationId, removedMessageFailureId.value());
+	}
 }
 
 void ChatLayer::DrawPresenceDot(const std::string& userId, const Vector2& avatarPosition, const Vector2& avatarSize, const UserView& currentUser, const Theme& theme) const

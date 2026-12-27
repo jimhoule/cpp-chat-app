@@ -457,6 +457,9 @@ public:
 	[[nodiscard]] Vector2 GetTextSize(const Text& text) const;
 	[[nodiscard]] Vector2 GetViewportSize() const;
 
+	// Clipboard helpers
+	void CopyToClipboard(const std::string& text) const;
+
 	// Config helpers
 	[[nodiscard]] float GetDeltaTime() const;
 

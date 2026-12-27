@@ -7,8 +7,10 @@
 #include "deserializers/MessagesPageFoundByConversationIdSocketEventPayloadDeserializer.h"
 #include "deserializers/MessagesReadStateFoundByConversationIdSocketEventPayloadDeserializer.h"
 #include "messages/AllOpenMessagesReadStatesFoundEvent.h"
+#include "messages/CreateMessageFailedEvent.h"
 #include "messages/FindMessagesPageFailedEvent.h"
 #include "messages/MessageCreatedEvent.h"
+#include "messages/MessageTextTooLongEvent.h"
 #include "messages/MessagesMarkedReadEvent.h"
 #include "messages/MessagesPageFoundEvent.h"
 #include "messages/MessagesReadStateFoundEvent.h"
@@ -63,8 +65,10 @@ public:
 
 	// NOTE: Exposes observable view only so callers cannot notify
 	[[nodiscard]] IObservable<AllOpenMessagesReadStatesFoundEvent>& GetAllOpenMessagesReadStatesFoundSubject();
+	[[nodiscard]] IObservable<CreateMessageFailedEvent>& GetCreateMessageFailedSubject();
 	[[nodiscard]] IObservable<FindMessagesPageFailedEvent>& GetFindMessagesPageFailedSubject();
 	[[nodiscard]] IObservable<MessageCreatedEvent>& GetMessageCreatedSubject();
+	[[nodiscard]] IObservable<MessageTextTooLongEvent>& GetMessageTextTooLongSubject();
 	[[nodiscard]] IObservable<MessagesMarkedReadEvent>& GetMessagesMarkedReadSubject();
 	[[nodiscard]] IObservable<MessagesPageFoundEvent>& GetMessagesPageFoundSubject();
 	[[nodiscard]] IObservable<MessagesReadStateFoundEvent>& GetMessagesReadStateFoundSubject();
@@ -79,12 +83,16 @@ private:
 	TcpClient& m_tcpClient;
 
 	Subject<AllOpenMessagesReadStatesFoundEvent> m_allOpenMessagesReadStatesFoundSubject = {};
+	Subject<CreateMessageFailedEvent> m_createMessageFailedSubject = {};
 	Subject<FindMessagesPageFailedEvent> m_findMessagesPageFailedSubject = {};
 	Subject<MessageCreatedEvent> m_messageCreatedSubject = {};
+	Subject<MessageTextTooLongEvent> m_messageTextTooLongSubject = {};
 	Subject<MessagesMarkedReadEvent> m_messagesMarkedReadSubject = {};
 	Subject<MessagesPageFoundEvent> m_messagesPageFoundSubject = {};
 	Subject<MessagesReadStateFoundEvent> m_messagesReadStateFoundSubject = {};
 
+	// NOTE: The messages the server has not answered yet
+	PendingRequests<CreateMessageParams> m_pendingCreateRequests = {};
 	// NOTE: The page requests the server has not answered yet
 	PendingRequests<FindMessagesPageParams> m_pendingFindPageRequests = {};
 
@@ -109,6 +117,7 @@ private:
 
 	void HandleAck(const TcpClient::AckContext& context);
 	void HandleAllOpenMessagesReadStatesFound(const TcpClient::EventContext& context);
+	void HandleCreateError(const ErrorSocketEventPayload& errorSocketEventPayload);
 	void HandleFindPageError(const ErrorSocketEventPayload& errorSocketEventPayload);
 	void HandleError(const TcpClient::EventContext& context);
 	void HandleMessageCreated(const TcpClient::EventContext& context);

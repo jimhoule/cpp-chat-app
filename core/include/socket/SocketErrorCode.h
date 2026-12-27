@@ -13,7 +13,8 @@ enum class SocketErrorCode
 	ALREADY_EXISTS,
 	NOT_FOUND,
 	UNKNOWN_SESSION,
-	EXPIRED_SESSION
+	EXPIRED_SESSION,
+	TEXT_TOO_LONG
 };
 
 /**
@@ -30,6 +31,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(SocketErrorCode, {
 	{ SocketErrorCode::NOT_FOUND, "NOT_FOUND" },
 	{ SocketErrorCode::UNKNOWN_SESSION, "UNKNOWN_SESSION" },
 	{ SocketErrorCode::EXPIRED_SESSION, "EXPIRED_SESSION" },
+	{ SocketErrorCode::TEXT_TOO_LONG, "TEXT_TOO_LONG" }
 });
 
 [[nodiscard]] std::string ConvertSocketErrorCodeToString(SocketErrorCode socketErrorCode);

@@ -39,7 +39,7 @@ void MessageHistories::Clear()
 const MessageHistories::MessageHistory* MessageHistories::Find(const std::string& conversationId) const
 {
 	const MessageHistoriesMap::const_iterator messageHistoriesMapIterator = m_messageHistoriesMap.find(conversationId);
-	if (messageHistoriesMapIterator == m_messageHistoriesMap.end())
+	if (messageHistoriesMapIterator == m_messageHistoriesMap.cend())
 	{
 		return nullptr;
 	}

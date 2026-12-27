@@ -40,6 +40,11 @@ IObservable<AllOpenMessagesReadStatesFoundEvent>& MessagesApi::GetAllOpenMessage
 	return m_allOpenMessagesReadStatesFoundSubject;
 }
 
+IObservable<CreateMessageFailedEvent>& MessagesApi::GetCreateMessageFailedSubject()
+{
+	return m_createMessageFailedSubject;
+}
+
 IObservable<FindMessagesPageFailedEvent>& MessagesApi::GetFindMessagesPageFailedSubject()
 {
 	return m_findMessagesPageFailedSubject;
@@ -48,6 +53,11 @@ IObservable<FindMessagesPageFailedEvent>& MessagesApi::GetFindMessagesPageFailed
 IObservable<MessageCreatedEvent>& MessagesApi::GetMessageCreatedSubject()
 {
 	return m_messageCreatedSubject;
+}
+
+IObservable<MessageTextTooLongEvent>& MessagesApi::GetMessageTextTooLongSubject()
+{
+	return m_messageTextTooLongSubject;
 }
 
 IObservable<MessagesMarkedReadEvent>& MessagesApi::GetMessagesMarkedReadSubject()
@@ -67,16 +77,23 @@ IObservable<MessagesReadStateFoundEvent>& MessagesApi::GetMessagesReadStateFound
 
 void MessagesApi::Create(CreateMessageParams createMessageParams)
 {
-	// Serializes create message socket event
+	/**
+	 * NOTES:
+	 * 	- Serializes create message socket event
+	 * 	- Copied because the params are remembered below
+	 */
 	CreateMessageSocketEventPayload createMessageSocketEventPayload(
-		std::move(createMessageParams.conversationId),
-		std::move(createMessageParams.text)
+		createMessageParams.conversationId,
+		createMessageParams.text
 	);
 	const CreateMessageSocketEvent createMessageSocketEvent(std::move(createMessageSocketEventPayload));
 	std::string serializedCreateMessageSocketEvent = m_createMessageSocketEventSerializer.Serialize(createMessageSocketEvent);
 
 	// Sends create message socket event
-	m_tcpClient.Send(std::move(serializedCreateMessageSocketEvent));
+	const std::uint64_t requestId = m_tcpClient.Send(std::move(serializedCreateMessageSocketEvent));
+
+	// Remembers the message until the server answers
+	m_pendingCreateRequests.Add(requestId, std::move(createMessageParams));
 }
 
 void MessagesApi::FindAllOpenReadStates()
@@ -141,7 +158,8 @@ void MessagesApi::MarkRead(MarkMessagesReadParams markMessagesReadParams)
 // ***********
 void MessagesApi::HandleAck(const TcpClient::AckContext& context)
 {
-	// NOTE: Ignored if the request was not a page
+	// NOTE: Each one ignores a request id it does not know
+	m_pendingCreateRequests.Remove(context.requestId);
 	m_pendingFindPageRequests.Remove(context.requestId);
 }
 
@@ -159,11 +177,51 @@ void MessagesApi::HandleError(const TcpClient::EventContext& context)
 	// Gets error socket event payload
 	const ErrorSocketEventPayload errorSocketEventPayload = m_errorSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
-	// NOTE: Every api receives every Error
-	if (errorSocketEventPayload.failedEventName == SocketEventName::FIND_MESSAGES_PAGE_BY_CONVERSATION_ID)
+	switch (errorSocketEventPayload.failedEventName)
 	{
-		HandleFindPageError(errorSocketEventPayload);
+		case  SocketEventName::CREATE_MESSAGE:
+			HandleCreateError(errorSocketEventPayload);
+			break;
+
+		case  SocketEventName::FIND_MESSAGES_PAGE_BY_CONVERSATION_ID:
+			HandleFindPageError(errorSocketEventPayload);
+			break;
+
+		// NOTE: Every api receives every Error so the others are ignored
+		default:
+			break;
 	}
+}
+
+void MessagesApi::HandleCreateError(const ErrorSocketEventPayload& errorSocketEventPayload)
+{
+	std::optional<CreateMessageParams> createMessageParams = m_pendingCreateRequests.Take(errorSocketEventPayload.failedRequestId);
+	if (!createMessageParams.has_value())
+	{
+		return;
+	}
+
+	m_logger.Warning("Failed to create message, " + errorSocketEventPayload.code);
+
+	// NOTE: Has its own event because sending the same text again always fails
+	if (errorSocketEventPayload.code == SocketErrorCode::TEXT_TOO_LONG)
+	{
+		// Send event to subscriptions
+		const MessageTextTooLongEvent messageTextTooLongEvent(
+			std::move(createMessageParams.value().conversationId),
+			std::move(createMessageParams.value().text)
+		);
+		m_messageTextTooLongSubject.Notify(messageTextTooLongEvent);
+
+		return;
+	}
+
+	// Send event to subscriptions
+	const CreateMessageFailedEvent createMessageFailedEvent(
+		std::move(createMessageParams.value().conversationId),
+		std::move(createMessageParams.value().text)
+	);
+	m_createMessageFailedSubject.Notify(createMessageFailedEvent);
 }
 
 void MessagesApi::HandleFindPageError(const ErrorSocketEventPayload& errorSocketEventPayload)

@@ -223,3 +223,16 @@ constexpr TextStyle CreateMessageTimeTextStyle()
 
 inline constexpr TextStyle MESSAGE_TIME_TEXT_STYLE = CreateMessageTimeTextStyle();
 static_assert(MESSAGE_TIME_TEXT_STYLE.IsComplete(), "MESSAGE_TIME_TEXT_STYLE leaves a value unset");
+
+// Message failure reason
+constexpr TextStyle CreateMessageFailureReasonTextStyle()
+{
+	TextStyle textStyle = {};
+	textStyle.fontSize = 15.0f;
+	textStyle.fontWeight = Gui::Font::Weight::REGULAR;
+
+	return textStyle;
+}
+
+inline constexpr TextStyle MESSAGE_FAILURE_REASON_TEXT_STYLE = CreateMessageFailureReasonTextStyle();
+static_assert(MESSAGE_FAILURE_REASON_TEXT_STYLE.IsComplete(), "MESSAGE_FAILURE_REASON_TEXT_STYLE leaves a value unset");

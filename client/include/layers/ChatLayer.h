@@ -9,9 +9,12 @@
 #include "conversations/ConversationReopenedEvent.h"
 #include "layer/Layer.h"
 #include "messages/AllOpenMessagesReadStatesFoundEvent.h"
+#include "messages/CreateMessageFailedEvent.h"
 #include "messages/FindMessagesPageFailedEvent.h"
+#include "messages/MessageFailures.h"
 #include "messages/MessageHistories.h"
 #include "messages/MessageCreatedEvent.h"
+#include "messages/MessageTextTooLongEvent.h"
 #include "messages/MessagesFirstUnreadMatcher.h"
 #include "messages/MessagesMarkedReadEvent.h"
 #include "messages/MessagesPageFoundEvent.h"
@@ -86,8 +89,10 @@ private:
 
 	MessagesApi& m_messagesApi;
 	Observer<AllOpenMessagesReadStatesFoundEvent, ChatLayer> m_allOpenMessagesReadStatesFoundObserver;
+	Observer<CreateMessageFailedEvent, ChatLayer> m_createMessageFailedObserver;
 	Observer<FindMessagesPageFailedEvent, ChatLayer> m_findMessagesPageFailedObserver;
 	Observer<MessageCreatedEvent, ChatLayer> m_messageCreatedObserver;
+	Observer<MessageTextTooLongEvent, ChatLayer> m_messageTextTooLongObserver;
 	Observer<MessagesPageFoundEvent, ChatLayer> m_messagesPageFoundObserver;
 	Observer<MessagesMarkedReadEvent, ChatLayer> m_messagesMarkedReadObserver;
 	Observer<MessagesReadStateFoundEvent, ChatLayer> m_messagesReadStateFoundObserver;
@@ -112,6 +117,7 @@ private:
 
 	// Messages
 	std::string m_messageText = "";
+	MessageFailures m_messageFailures = {};
 	MessageHistories m_messageHistories = {};
 	MessagesFirstUnreadMatcher m_messagesFirstUnreadMatcher = {};
 	MessagesReadStates m_messagesReadStates = {};
@@ -135,8 +141,10 @@ private:
 	void HandleConversationClosed(const ConversationClosedEvent& conversationClosedEvent);
 	void HandleConversationOpened(const ConversationOpenedEvent& conversationOpenedEvent);
 	void HandleConversationReopened(const ConversationReopenedEvent& conversationReopenedEvent);
+	void HandleCreateMessageFailed(const CreateMessageFailedEvent& createMessageFailedEvent);
 	void HandleFindMessagesPageFailed(const FindMessagesPageFailedEvent& findMessagesPageFailedEvent);
 	void HandleMessageCreated(const MessageCreatedEvent& messageCreatedEvent);
+	void HandleMessageTextTooLong(const MessageTextTooLongEvent& messageTextTooLongEvent);
 	void HandleMessagesMarkedRead(const MessagesMarkedReadEvent& messagesMarkedReadEvent);
 	void HandleMessagesPageFound(const MessagesPageFoundEvent& messagesPageFoundEvent);
 	void HandleMessagesReadStateFound(const MessagesReadStateFoundEvent& messagesReadStateFoundEvent);
@@ -171,6 +179,8 @@ private:
 
 	// NOTE: Draws the user's initials centered in the current container
 	void DrawAvatarInitials(const UserView& user, const TextStyle& textStyle, const Theme& theme) const;
+	// NOTE: Not const because a click changes the layer
+	void DrawMessageFailures(const UserView& currentUser, const Theme& theme);
 	// NOTE: Draws over the bottom right corner of an avatar (gray if offline or no presence yet)
 	void DrawPresenceDot(const std::string& userId, const Vector2& avatarPosition, const Vector2& avatarSize, const UserView& currentUser, const Theme& theme) const;
 	// NOTE: Not const because a click changes the layer

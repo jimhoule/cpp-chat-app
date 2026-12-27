@@ -31,7 +31,7 @@ void MessagesHandler::HandleCreateMessage(const TcpServer::EventContext& context
 		const std::string messagesResultCodeString = m_messagesService.ConvertMessagesResultCodeToString(createMessageResult.code);
 		const SocketErrorCode socketErrorCode = ConvertMessagesResultCodeToSocketErrorCode(createMessageResult.code);
 		throw ExpectedException(
-			socketErrorCode, 
+			socketErrorCode,
 			"Create message failed for user " + *context.userId + ", " + messagesResultCodeString
 		);
 	}
@@ -102,7 +102,7 @@ void MessagesHandler::HandleFindMessagesPageByConversationId(const TcpServer::Ev
 		const std::string messagesResultCodeString = m_messagesService.ConvertMessagesResultCodeToString(messagesPageResult.code);
 		const SocketErrorCode socketErrorCode = ConvertMessagesResultCodeToSocketErrorCode(messagesPageResult.code);
 		throw ExpectedException(
-			socketErrorCode, 
+			socketErrorCode,
 			"Find messages page failed for user " + *context.userId + ", " + messagesResultCodeString
 		);
 	}
@@ -124,7 +124,7 @@ void MessagesHandler::HandleFindMessagesReadStateByConversationId(const TcpServe
 	// Gets find messages read state by conversation id socket event payload
 	FindMessagesReadStateByConversationIdSocketEventPayload findMessagesReadStateByConversationIdSocketEventPayload = m_findMessagesReadStateByConversationIdSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
 
-	// Fetches messages read state 
+	// Fetches messages read state
 	MessagesService::FindMessagesReadStateByConversationIdDto findMessagesReadStateByConversationIdDto = {};
 	findMessagesReadStateByConversationIdDto.conversationId = std::move(findMessagesReadStateByConversationIdSocketEventPayload.conversationId);
 	findMessagesReadStateByConversationIdDto.userId = *context.userId;
@@ -134,7 +134,7 @@ void MessagesHandler::HandleFindMessagesReadStateByConversationId(const TcpServe
 		const std::string messagesResultCodeString = m_messagesService.ConvertMessagesResultCodeToString(messagesReadStateResult.code);
 		const SocketErrorCode socketErrorCode = ConvertMessagesResultCodeToSocketErrorCode(messagesReadStateResult.code);
 		throw ExpectedException(
-			socketErrorCode, 
+			socketErrorCode,
 			"Find messages read state failed for user " + *context.userId + ", " + messagesResultCodeString
 		);
 	}
@@ -164,7 +164,7 @@ void MessagesHandler::HandleMarkMessagesRead(const TcpServer::EventContext& cont
 		const std::string messagesResultCodeString = m_messagesService.ConvertMessagesResultCodeToString(messagesReadStateResult.code);
 		const SocketErrorCode socketErrorCode = ConvertMessagesResultCodeToSocketErrorCode(messagesReadStateResult.code);
 		throw ExpectedException(
-			socketErrorCode, 
+			socketErrorCode,
 			"Mark messages read failed for user " + *context.userId + ", " + messagesResultCodeString
 		);
 	}
@@ -176,7 +176,7 @@ void MessagesHandler::HandleMarkMessagesRead(const TcpServer::EventContext& cont
 
 	/**
 	 * NOTES:
-	 * 	- Sends messages marked read socket event 
+	 * 	- Sends messages marked read socket event
 	 * 	- Sends to all sockets of the user so their devices update their badge too
 	 */
 	m_tcpServer.SendTo(*context.userId, serializedMessagesMarkedReadSocketEvent);
@@ -190,8 +190,11 @@ SocketErrorCode MessagesHandler::ConvertMessagesResultCodeToSocketErrorCode(Mess
 	switch (messagesResultCode)
 	{
 		case MessagesService::MessagesResultCode::TEXT_EMPTY:
-		case MessagesService::MessagesResultCode::TEXT_TOO_LONG:
 			return SocketErrorCode::INVALID_PAYLOAD;
+
+		// NOTE: Has its own code because the client offers "Copy" instead of "Try again"
+		case MessagesService::MessagesResultCode::TEXT_TOO_LONG:
+			return SocketErrorCode::TEXT_TOO_LONG;
 
 		// NOTE: NOT_CONVERSATION_USER and UNKNOWN_MESSAGE look just like an unknown conversation to a client
 		case MessagesService::MessagesResultCode::NOT_CONVERSATION_USER:

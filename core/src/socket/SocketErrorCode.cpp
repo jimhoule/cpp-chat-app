@@ -28,6 +28,9 @@ std::string ConvertSocketErrorCodeToString(SocketErrorCode socketErrorCode)
 		case SocketErrorCode::EXPIRED_SESSION:
 			return "EXPIRED SESSION";
 
+		case SocketErrorCode::TEXT_TOO_LONG:
+			return "TEXT TOO LONG";
+
 		// NOTE: Handles cases where the enum value might be out of range
 		default:
 			return "Unknown socket error code";

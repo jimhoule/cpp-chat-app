@@ -880,6 +880,12 @@ Vector2 Gui::GetViewportSize() const
 	return ToVector2(ImGui::GetIO().DisplaySize);
 }
 
+// Clipboard helpers
+void Gui::CopyToClipboard(const std::string& text) const
+{
+	ImGui::SetClipboardText(text.c_str());
+}
+
 // Config helpers
 float Gui::GetDeltaTime() const
 {
