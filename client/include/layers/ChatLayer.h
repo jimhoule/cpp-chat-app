@@ -30,11 +30,14 @@
 #include "Texture.h"
 #include "users/UsersSearchedEvent.h"
 #include "utils/Debouncer.h"
+#include "utils/ExpiringValue.h"
 #include "views/ConversationView.h"
 #include "views/MessageView.h"
 #include "views/PresenceViewStatus.h"
 #include "views/UserView.h"
 
+#include <chrono>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -118,6 +121,8 @@ private:
 	// Messages
 	std::string m_messageText = "";
 	MessageFailures m_messageFailures = {};
+	// NOTE: The failed message whose button shows "Copied" for 2 seconds
+	ExpiringValue<std::uint64_t> m_copiedMessageFailureId = ExpiringValue<std::uint64_t>(std::chrono::seconds(2));
 	MessageHistories m_messageHistories = {};
 	MessagesFirstUnreadMatcher m_messagesFirstUnreadMatcher = {};
 	MessagesReadStates m_messagesReadStates = {};

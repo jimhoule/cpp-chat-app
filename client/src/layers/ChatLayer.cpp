@@ -16,7 +16,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 #include <ctime>
 #include <optional>
 #include <utility>
@@ -1764,6 +1763,7 @@ void ChatLayer::Reset()
 	// Messages
 	m_messageText.clear();
 	m_messageFailures.Clear();
+	m_copiedMessageFailureId.Reset();
 	m_messageHistories.Clear();
 	m_messagesFirstUnreadMatcher.Reset();
 	m_messagesReadStates.Clear();
@@ -1949,7 +1949,25 @@ void ChatLayer::DrawMessageFailures(const UserView& currentUser, const Theme& th
 				m_gui.SetPositionY(m_gui.GetPositionY() + 7.0f);
 				m_gui.DrawText(messageFailureReasonText);
 
-				if (isTextTooLong)
+				const bool isCopied = m_copiedMessageFailureId.Matches(messageFailure.id);
+
+				if (isTextTooLong && isCopied)
+				{
+					// COPIED MESSAGE FAILURE TEXT
+					Gui::Font copiedMessageFailureTextFont = {};
+					copiedMessageFailureTextFont.size = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontSize;
+					copiedMessageFailureTextFont.weight = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontWeight;
+
+					Gui::Text copiedMessageFailureText = {};
+					copiedMessageFailureText.value = "Copied";
+					copiedMessageFailureText.color = theme.mutedTextColor;
+					copiedMessageFailureText.font = copiedMessageFailureTextFont;
+
+					m_gui.DisplayInline(12.0f);
+					m_gui.DrawText(copiedMessageFailureText);
+				}
+
+				if (isTextTooLong && !isCopied)
 				{
 					// COPY MESSAGE FAILURE BUTTON
 					Gui::Font copyMessageFailureButtonFont = {};
@@ -1967,6 +1985,7 @@ void ChatLayer::DrawMessageFailures(const UserView& currentUser, const Theme& th
 					copyMessageFailureButton.font = copyMessageFailureButtonFont;
 					copyMessageFailureButton.OnClick = [this, &messageFailure]() {
 						m_gui.CopyToClipboard(messageFailure.text);
+						m_copiedMessageFailureId.Set(messageFailure.id);
 					};
 
 					m_gui.DisplayInline(12.0f);
