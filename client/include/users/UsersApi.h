@@ -1,11 +1,14 @@
 #pragma once
 
+#include "deserializers/ErrorSocketEventPayloadDeserializer.h"
 #include "deserializers/UsersSearchedSocketEventPayloadDeserializer.h"
 #include "observer/IObservable.h"
 #include "observer/Subject.h"
 #include "serializers/SearchUsersSocketEventSerializer.h"
 #include "socket/TcpClient.h"
 #include "users/UsersSearchedEvent.h"
+
+#include <string>
 
 
 // Forward declarations
@@ -36,11 +39,13 @@ private:
 
 	Subject<UsersSearchedEvent> m_usersSearchedSubject = {};
 
+	ErrorSocketEventPayloadDeserializer m_errorSocketEventPayloadDeserializer = {};
+
 	SearchUsersSocketEventSerializer m_searchUsersSocketEventSerializer = {};
 	UsersSearchedSocketEventPayloadDeserializer m_usersSearchedSocketEventPayloadDeserializer = {};
 
-	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
-	[[maybe_unused]] const Logger& m_logger;
+	const Logger& m_logger;
 
+	void HandleError(const TcpClient::EventContext& context);
 	void HandleUsersSearched(const TcpClient::EventContext& context);
 };

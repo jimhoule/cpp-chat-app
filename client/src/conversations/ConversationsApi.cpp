@@ -1,5 +1,7 @@
 #include "conversations/ConversationsApi.h"
 
+#include "log/Logger.h"
+
 #include <utility>
 
 // **********
@@ -13,6 +15,7 @@ ConversationsApi::ConversationsApi(TcpClient& tcpClient, const Logger& logger)
 	m_tcpClient.On(SocketEventName::CONVERSATION_CLOSED, this, &ConversationsApi::HandleConversationClosed);
 	m_tcpClient.On(SocketEventName::CONVERSATION_OPENED, this, &ConversationsApi::HandleConversationOpened);
 	m_tcpClient.On(SocketEventName::CONVERSATION_REOPENED, this, &ConversationsApi::HandleConversationReopened);
+	m_tcpClient.On(SocketEventName::ERROR, this, &ConversationsApi::HandleError);
 }
 
 ConversationsApi::~ConversationsApi()
@@ -21,6 +24,7 @@ ConversationsApi::~ConversationsApi()
 	m_tcpClient.Off(SocketEventName::CONVERSATION_CLOSED, this);
 	m_tcpClient.Off(SocketEventName::CONVERSATION_OPENED, this);
 	m_tcpClient.Off(SocketEventName::CONVERSATION_REOPENED, this);
+	m_tcpClient.Off(SocketEventName::ERROR, this);
 }
 
 IObservable<AllOpenConversationsFoundEvent>& ConversationsApi::GetAllOpenConversationsFoundSubject()
@@ -113,4 +117,29 @@ void ConversationsApi::HandleConversationReopened(const TcpClient::EventContext&
 	// Sends event to subcriptions
 	const ConversationReopenedEvent conversationReopenedEvent(std::move(conversationReopenedSocketEventPayload.conversation));
 	m_conversationReopenedSubject.Notify(conversationReopenedEvent);
+}
+
+void ConversationsApi::HandleError(const TcpClient::EventContext& context)
+{
+	// Gets error socket event payload
+	const ErrorSocketEventPayload errorSocketEventPayload = m_errorSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+
+	switch (errorSocketEventPayload.failedEventName)
+	{
+		case SocketEventName::CLOSE_CONVERSATION:
+			m_logger.Warning("Failed to close conversation, " + errorSocketEventPayload.code);
+			break;
+
+		case SocketEventName::FIND_ALL_OPEN_CONVERSATIONS_BY_USER_ID:
+			m_logger.Warning("Failed to find all open conversations, " + errorSocketEventPayload.code);
+			break;
+
+		case SocketEventName::OPEN_CONVERSATION:
+			m_logger.Warning("Failed to open conversation, " + errorSocketEventPayload.code);
+			break;
+
+		// NOTE: Every api receives every Error so the others are ignored
+		default:
+			break;
+	}
 }

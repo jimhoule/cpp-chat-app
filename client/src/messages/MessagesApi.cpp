@@ -183,8 +183,20 @@ void MessagesApi::HandleError(const TcpClient::EventContext& context)
 			HandleCreateError(errorSocketEventPayload);
 			break;
 
+		case SocketEventName::FIND_ALL_OPEN_MESSAGES_READ_STATES_BY_USER_ID:
+			m_logger.Warning("Failed to find all open messages read states, " + errorSocketEventPayload.code);
+			break;
+
 		case  SocketEventName::FIND_MESSAGES_PAGE_BY_CONVERSATION_ID:
 			HandleFindPageError(errorSocketEventPayload);
+			break;
+
+		case SocketEventName::FIND_MESSAGES_READ_STATE_BY_CONVERSATION_ID:
+			m_logger.Warning("Failed to find messages read state, " + errorSocketEventPayload.code);
+			break;
+
+		case SocketEventName::MARK_MESSAGES_READ:
+			m_logger.Warning("Failed to mark messages read, " + errorSocketEventPayload.code);
 			break;
 
 		// NOTE: Every api receives every Error so the others are ignored

@@ -2,6 +2,7 @@
 
 #include "deserializers/AllPresencesFoundByConversationIdSocketEventPayloadDeserializer.h"
 #include "deserializers/AllOpenPresencesFoundByUserIdSocketEventPayloadDeserializer.h"
+#include "deserializers/ErrorSocketEventPayloadDeserializer.h"
 #include "deserializers/PresencesFoundByUserIdsSocketEventPayloadDeserializer.h"
 #include "deserializers/UserOfflineSocketEventPayloadDeserializer.h"
 #include "deserializers/UserOnlineSocketEventPayloadDeserializer.h"
@@ -72,15 +73,17 @@ private:
 	FindPresencesByUserIdsSocketEventSerializer m_findPresencesByUserIdsSocketEventSerializer = {};
 	PresencesFoundByUserIdsSocketEventPayloadDeserializer m_presencesFoundByUserIdsSocketEventPayloadDeserializer = {};
 
+	ErrorSocketEventPayloadDeserializer m_errorSocketEventPayloadDeserializer = {};
+
 	UserOfflineSocketEventPayloadDeserializer m_userOfflineSocketEventPayloadDeserializer = {};
 
 	UserOnlineSocketEventPayloadDeserializer m_userOnlineSocketEventPayloadDeserializer = {};
 
-	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
-	[[maybe_unused]] const Logger& m_logger;
+	const Logger& m_logger;
 
 	void HandleAllPresencesFound(const TcpClient::EventContext& context);
 	void HandleAllOpenPresencesFound(const TcpClient::EventContext& context);
+	void HandleError(const TcpClient::EventContext& context);
 	void HandlePresencesFound(const TcpClient::EventContext& context);
 	void HandleUserOffline(const TcpClient::EventContext& context);
 	void HandleUserOnline(const TcpClient::EventContext& context);

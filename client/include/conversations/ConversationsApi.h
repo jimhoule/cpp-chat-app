@@ -8,6 +8,7 @@
 #include "deserializers/ConversationClosedSocketEventPayloadDeserializer.h"
 #include "deserializers/ConversationOpenedSocketEventPayloadDeserializer.h"
 #include "deserializers/ConversationReopenedSocketEventPayloadDeserializer.h"
+#include "deserializers/ErrorSocketEventPayloadDeserializer.h"
 #include "observer/IObservable.h"
 #include "observer/Subject.h"
 #include "serializers/CloseConversationSocketEventSerializer.h"
@@ -70,11 +71,13 @@ private:
 
 	ConversationReopenedSocketEventPayloadDeserializer m_conversationReopenedSocketEventPayloadDeserializer = {};
 
-	// NOTE: Not used yet, kept so every class takes its logger the same way (drop [[maybe_unused]] once it logs)
-	[[maybe_unused]] const Logger& m_logger;
+	ErrorSocketEventPayloadDeserializer m_errorSocketEventPayloadDeserializer = {};
+
+	const Logger& m_logger;
 
 	void HandleAllOpenConversationsFound(const TcpClient::EventContext& context);
 	void HandleConversationClosed(const TcpClient::EventContext& context);
 	void HandleConversationOpened(const TcpClient::EventContext& context);
 	void HandleConversationReopened(const TcpClient::EventContext& context);
+	void HandleError(const TcpClient::EventContext& context);
 };

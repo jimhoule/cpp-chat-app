@@ -1,5 +1,7 @@
 #include "presences/PresencesApi.h"
 
+#include "log/Logger.h"
+
 #include <utility>
 
 // **********
@@ -11,6 +13,7 @@ PresencesApi::PresencesApi(TcpClient& tcpClient, const Logger& logger)
 {
 	m_tcpClient.On(SocketEventName::ALL_PRESENCES_FOUND_BY_CONVERSATION_ID, this, &PresencesApi::HandleAllPresencesFound);
 	m_tcpClient.On(SocketEventName::ALL_OPEN_PRESENCES_FOUND_BY_USER_ID, this, &PresencesApi::HandleAllOpenPresencesFound);
+	m_tcpClient.On(SocketEventName::ERROR, this, &PresencesApi::HandleError);
 	m_tcpClient.On(SocketEventName::PRESENCES_FOUND_BY_USER_IDS, this, &PresencesApi::HandlePresencesFound);
 	m_tcpClient.On(SocketEventName::USER_OFFLINE, this, &PresencesApi::HandleUserOffline);
 	m_tcpClient.On(SocketEventName::USER_ONLINE, this, &PresencesApi::HandleUserOnline);
@@ -20,6 +23,7 @@ PresencesApi::~PresencesApi()
 {
 	m_tcpClient.Off(SocketEventName::ALL_PRESENCES_FOUND_BY_CONVERSATION_ID, this);
 	m_tcpClient.Off(SocketEventName::ALL_OPEN_PRESENCES_FOUND_BY_USER_ID, this);
+	m_tcpClient.Off(SocketEventName::ERROR, this);
 	m_tcpClient.Off(SocketEventName::PRESENCES_FOUND_BY_USER_IDS, this);
 	m_tcpClient.Off(SocketEventName::USER_OFFLINE, this);
 	m_tcpClient.Off(SocketEventName::USER_ONLINE, this);
@@ -98,6 +102,31 @@ void PresencesApi::HandleAllOpenPresencesFound(const TcpClient::EventContext& co
 	// Sends event to subscriptions
 	const AllOpenPresencesFoundEvent allOpenPresencesFoundEvent(std::move(allOpenPresencesFoundByUserIdSocketEventPayload.presences));
 	m_allOpenPresencesFoundSubject.Notify(allOpenPresencesFoundEvent);
+}
+
+void PresencesApi::HandleError(const TcpClient::EventContext& context)
+{
+	// Gets error socket event payload
+	const ErrorSocketEventPayload errorSocketEventPayload = m_errorSocketEventPayloadDeserializer.Deserialize(context.serializedPayload);
+
+	switch (errorSocketEventPayload.failedEventName)
+	{
+		case SocketEventName::FIND_ALL_OPEN_PRESENCES_BY_USER_ID:
+			m_logger.Warning("Failed to find all open presences, " + errorSocketEventPayload.code);
+			break;
+
+		case SocketEventName::FIND_ALL_PRESENCES_BY_CONVERSATION_ID:
+			m_logger.Warning("Failed to find all presences, " + errorSocketEventPayload.code);
+			break;
+
+		case SocketEventName::FIND_PRESENCES_BY_USER_IDS:
+			m_logger.Warning("Failed to find presences, " + errorSocketEventPayload.code);
+			break;
+
+		// NOTE: Every api receives every Error so the others are ignored
+		default:
+			break;
+	}
 }
 
 void PresencesApi::HandlePresencesFound(const TcpClient::EventContext& context)
