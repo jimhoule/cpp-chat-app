@@ -8,7 +8,7 @@ class DebugOverlay;
 class DebugLogger : public Logger
 {
 public:
-	DebugLogger(const std::string& name, const std::string& context, DebugOverlay& debugOverlay);
+	DebugLogger(std::string name, std::string context, DebugOverlay& debugOverlay);
 
 	void Error(const std::string& message) const override;
 	void Info(const std::string& message) const override;

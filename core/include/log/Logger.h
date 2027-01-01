@@ -1,15 +1,12 @@
 #pragma once
 
-#include "LogLevel.h"
-
-#include <map>
 #include <string>
 
 class Logger
 {
 public:
 	Logger() = default;
-	Logger(const std::string& name, const std::string& context);
+	Logger(std::string name, std::string context);
 
 	// NOTE: ALWAYS provide a public virtual destructor
 	virtual ~Logger() = default;
@@ -19,18 +16,18 @@ public:
 	virtual void Warning(const std::string& message) const;
 
 private:
-	std::string m_name = "";
-	std::string m_context = "";
-	std::map<LogLevel, std::string> m_logLevelNamesMap = {
-		{ LogLevel::ERROR, "ERROR" },
-		{ LogLevel::INFO, "INFO" },
-		{ LogLevel::WARNING, "WARNING" }
-	};
-	std::map<LogLevel, std::string> m_logLevelColorsMap = {
-		{ LogLevel::ERROR, "\033[31m" },
-		{ LogLevel::INFO, "\033[35m" },
-		{ LogLevel::WARNING, "\033[33m" }
+	enum class Level
+	{
+		ERROR,
+		INFO,
+		WARNING,
 	};
 
-	void Log(LogLevel logLevel, const std::string& message) const;
+	std::string m_name = "";
+	std::string m_context = "";
+
+	// NOTE: Gives the code that changes the text color in the console
+	[[nodiscard]] std::string ConvertLevelToColor(Level level) const;
+	[[nodiscard]] std::string ConvertLevelToString(Level level) const;
+	void Log(Level level, const std::string& message) const;
 };

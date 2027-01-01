@@ -7,8 +7,9 @@
 // **********
 // * PUBLIC *
 // **********
-DebugLogger::DebugLogger(const std::string& name, const std::string& context, DebugOverlay& debugOverlay)
-	: Logger(name, context)
+DebugLogger::DebugLogger(std::string name, std::string context, DebugOverlay& debugOverlay)
+	: Logger(
+		std::move(name), std::move(context))
 	, m_debugOverlay(debugOverlay)
 {}
 
