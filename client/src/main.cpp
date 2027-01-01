@@ -8,7 +8,6 @@
 #include "layers/LoginLayer.h"
 #include "layers/RegisterLayer.h"
 #include "layers/SplashLayer.h"
-#include "log/Logger.h"
 #include "messages/MessagesApi.h"
 #include "navigation/Navigation.h"
 #include "presences/PresencesApi.h"
@@ -85,17 +84,17 @@ int main()
 	DebugOverlay debugOverlay(gui, layerStack);
 
 	// Loggers
-	const Logger authApiLogger("AUTH", "client/src/auth/AuthApi");
-	const Logger conversationsApiLogger("CONVERSATIONS", "client/src/conversations/ConversationsApi");
-	const Logger filesystemLogger("FILESYSTEM", "client/src/filesystem/LocalDataDirectory");
-	const Logger messagesApiLogger("MESSAGES", "client/src/messages/MessagesApi");
-	const Logger presencesApiLogger("PRESENCES", "client/src/presences/PresencesApi");
-	const Logger usersApiLogger("USERS", "client/src/users/UsersApi");
-	const Logger navigationLogger("NAVIGATION", "client/src/navigation/Navigation");
-	const Logger sessionStoreLogger("SESSION", "client/src/sessions/SessionStore");
-	const Logger settingsStoreLogger("SETTINGS", "client/src/settings/SettingsStore");
-	const Logger tcpClientLogger("CLIENT", "core/src/socket/TcpClient");
-	const Logger themesLogger("THEMES", "client/src/themes/ThemeSwitcher");
+	const DebugLogger authApiLogger("AUTH", "client/src/auth/AuthApi", debugOverlay);
+	const DebugLogger conversationsApiLogger("CONVERSATIONS", "client/src/conversations/ConversationsApi", debugOverlay);
+	const DebugLogger filesystemLogger("FILESYSTEM", "client/src/filesystem/LocalDataDirectory", debugOverlay);
+	const DebugLogger messagesApiLogger("MESSAGES", "client/src/messages/MessagesApi", debugOverlay);
+	const DebugLogger presencesApiLogger("PRESENCES", "client/src/presences/PresencesApi", debugOverlay);
+	const DebugLogger usersApiLogger("USERS", "client/src/users/UsersApi", debugOverlay);
+	const DebugLogger navigationLogger("NAVIGATION", "client/src/navigation/Navigation", debugOverlay);
+	const DebugLogger sessionStoreLogger("SESSION", "client/src/sessions/SessionStore", debugOverlay);
+	const DebugLogger settingsStoreLogger("SETTINGS", "client/src/settings/SettingsStore", debugOverlay);
+	const DebugLogger tcpClientLogger("CLIENT", "core/src/socket/TcpClient", debugOverlay);
+	const DebugLogger themesLogger("THEMES", "client/src/themes/ThemeSwitcher", debugOverlay);
 	const DebugLogger chatLogger("CHAT", "client/src/layers/ChatLayer", debugOverlay);
 	const DebugLogger loginLogger("LOGIN", "client/src/layers/LoginLayer", debugOverlay);
 	const DebugLogger registerLogger("REGISTER", "client/src/layers/RegisterLayer", debugOverlay);
