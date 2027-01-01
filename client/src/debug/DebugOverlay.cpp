@@ -24,7 +24,7 @@ void DebugOverlay::AddScreenMessage(ScreenMessage screenMessage)
 
 void DebugOverlay::Render()
 {
-	if (ImGui::IsKeyPressed(ImGuiKey_Q))
+	if (m_gui.IsShortcutPressed(Gui::Key::D))
 	{
 		 m_isVisible = !m_isVisible;
 	}

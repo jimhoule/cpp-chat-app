@@ -886,6 +886,13 @@ void Gui::CopyToClipboard(const std::string& text) const
 	ImGui::SetClipboardText(text.c_str());
 }
 
+// Keyboard helpers
+bool Gui::IsShortcutPressed(Key key) const
+{
+	// NOTE: ImGui reads Ctrl as Cmd on MacOS
+	return ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ToImGuiKey(key));
+}
+
 // Config helpers
 float Gui::GetDeltaTime() const
 {
@@ -1100,6 +1107,18 @@ int Gui::ResizeTextInputValue(ImGuiInputTextCallbackData* callbackData)
 	callbackData->Buf = value->data();
 
 	return 0;
+}
+
+ImGuiKey Gui::ToImGuiKey(Key key) const
+{
+	switch (key)
+	{
+		case Key::D:
+			return ImGuiKey_D;
+
+		default:
+			return ImGuiKey_None;
+	}
 }
 
 ImGuiWindowFlags Gui::ToImGuiWindowFlags(const WindowOptions& windowOptions) const

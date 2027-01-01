@@ -27,6 +27,12 @@ public:
 		OPENGL_BACKEND_FAILED
 	};
 
+	// NOTE: Only the keys the client uses
+	enum class Key
+	{
+		D
+	};
+
 	/**
 	 * NOTES:
 	 * 	- Elements
@@ -460,6 +466,10 @@ public:
 	// Clipboard helpers
 	void CopyToClipboard(const std::string& text) const;
 
+	// Keyboard helpers
+	// NOTE: True once per press of Cmd + key on MacOS or Ctrl + key elsewhere
+	[[nodiscard]] bool IsShortcutPressed(Key key) const;
+
 	// Config helpers
 	[[nodiscard]] float GetDeltaTime() const;
 
@@ -489,6 +499,7 @@ private:
 	void PushTextInputStyles(const TextInput& textInput) const;
 	// NOTE: Static because ImGui takes a plain function pointer
 	static int ResizeTextInputValue(ImGuiInputTextCallbackData* callbackData);
+	[[nodiscard]] ImGuiKey ToImGuiKey(Key key) const;
 	[[nodiscard]] ImGuiWindowFlags ToImGuiWindowFlags(const WindowOptions& windowOptions) const;
 	[[nodiscard]] ImGuiWindowFlags ToImGuiWindowFlags(Scrollbar::Mode scrollbarMode) const;
 	[[nodiscard]] ImU32 ToImU32(const Rgba& color) const;
