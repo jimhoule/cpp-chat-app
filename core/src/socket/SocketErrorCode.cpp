@@ -31,6 +31,9 @@ std::string ConvertSocketErrorCodeToString(SocketErrorCode socketErrorCode)
 		case SocketErrorCode::TEXT_TOO_LONG:
 			return "TEXT TOO LONG";
 
+		case SocketErrorCode::INVALID_FIELDS:
+			return "INVALID FIELDS";
+
 		// NOTE: Handles cases where the enum value might be out of range
 		default:
 			return "Unknown socket error code";

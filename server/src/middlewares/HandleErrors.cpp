@@ -5,15 +5,18 @@
 #include "log/Logger.h"
 #include "serializers/ErrorSocketEventSerializer.h"
 #include "socket/SocketErrorCode.h"
+#include "validation/FieldError.h"
 
 #include <exception>
 #include <string>
 #include <utility>
+#include <vector>
 
 TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, const Logger& logger)
 {
 	return [&tcpServer, &logger](const std::exception& exception, TcpServer::EventErrorContext& context) {
 		SocketErrorCode socketErrorCode = SocketErrorCode::INTERNAL;
+		std::vector<FieldError> fieldErrors = {};
 
 		const ExpectedException* expectedException = dynamic_cast<const ExpectedException*>(&exception);
 		const JsonException* jsonException = dynamic_cast<const JsonException*>(&exception);
@@ -37,7 +40,7 @@ TcpServer::EventErrorHandler HandleErrors(TcpServer& tcpServer, const Logger& lo
 
 		// Serializes error socket event
 		ErrorSocketEventSerializer errorSocketEventSerializer = {};
-		ErrorSocketEventPayload errorSocketEventPayload(socketErrorCode, context.eventName, context.requestId);
+		ErrorSocketEventPayload errorSocketEventPayload(socketErrorCode, std::move(fieldErrors), context.eventName, context.requestId);
 		const ErrorSocketEvent errorSocketEvent(std::move(errorSocketEventPayload));
 		const std::string serializedErrorSocketEvent = errorSocketEventSerializer.Serialize(errorSocketEvent);
 
