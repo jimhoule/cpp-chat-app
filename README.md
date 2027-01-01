@@ -448,7 +448,7 @@ client ← server   ERROR { code, failedEventName: CREATE_MESSAGE, failedRequest
 | Why | Line | Actions |
 |---|---|---|
 | Text over 4000 characters | "Too long to send." | "Copy", "Delete" |
-| Anything else | "Could not send." | "Try again" (not built yet), "Delete" |
+| Anything else | "Could not send." | "Try again", "Delete" |
 
   - **Too long has its own error code and event.** The server answers `TEXT_TOO_LONG` instead of `INVALID_PAYLOAD`, because sending the same text again would always fail. The user copies it and shortens it.
   - **Why the input is still emptied on send.** If the text stayed until the server answers, a second click would send it twice, and the answer could arrive while the user is already typing the next message.
@@ -456,7 +456,7 @@ client ← server   ERROR { code, failedEventName: CREATE_MESSAGE, failedRequest
   - **Closing a conversation keeps its failed messages,** so they are there when it is opened again.
   - **A click on "Delete" removes the message after the loop that draws the list.** `Find` returns a pointer into the stored list, so removing from it while it is drawn would break the loop.
   - **A click on "Copy" shows "Copied" for 2 seconds.** It is muted and cannot be clicked, so the user knows the copy worked. `ChatLayer` keeps the id of the copied message in an `ExpiringValue<std::uint64_t>` (`core/utils`), a small class that remembers one value for a limited time. `Set` stores the value and restarts the time. `Matches` says if a value is the stored one and its time has not passed. `ChatLayer` calls it when it draws, so it keeps no timer of its own. Only the last copied message shows "Copied".
-  - **Not built yet:** "Try again".
+  - **A click on "Try again" sends the text again and removes the failed message.** It is removed after the loop too, like "Delete". If the server refuses the text again, it comes back as a new failed message, so it shows under the other ones. The text being typed in the input is not touched.
 
 **Gui element settings are struct fields, and "not set" is `Gui::UNSET`.** Elements are plain structs rebuilt every frame (`Container`, `Text`, ...), so an optional setting like `Container::scrollY` or `Font::size` is a field that the wrapper applies only when it is not `Gui::UNSET` (`-1.0f`). That way every other element keeps ImGui's default behavior. It is a sentinel rather than `std::optional`, like the rest of the wrapper, and it is not `NULL`, which is a null pointer constant and equal to `0`, a valid scroll position. `-1.0f` must never be a real value for a field that uses it. ImGui's own "leave this scroll axis unchanged" value is a separate private constant in `Gui.cpp` (`IMGUI_SCROLL_UNCHANGED`), because it belongs to ImGui's API and must not change if `UNSET` does. Every `Container` needs a non-empty `id` that is unique among its siblings: it becomes the ImGui child window id, and ImGui asserts on an empty id at the root of a window. Since ImGui 1.92 a font is not tied to one size, and ImGui builds and caches each size the first time it is drawn, so there is no font per size to load.
 

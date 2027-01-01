@@ -1600,12 +1600,14 @@ void ChatLayer::HandleRetryFindMessagesPageButtonClicked()
 	FindOlderMessagesPage(m_selectedConversationId);
 }
 
+void ChatLayer::HandleRetrySendMessageButtonClicked(const std::string& text)
+{
+	CreateMessage(m_selectedConversationId, text);
+}
+
 void ChatLayer::HandleSendMessageButtonClicked()
 {
-	MessagesApi::CreateMessageParams createMessageParams = {};
-	createMessageParams.conversationId = m_selectedConversationId;
-	createMessageParams.text = std::move(m_messageText);
-	m_messagesApi.Create(std::move(createMessageParams));
+	CreateMessage(m_selectedConversationId, std::move(m_messageText));
 
 	// Resets message text after each send
 	m_messageText = "";
@@ -1616,6 +1618,14 @@ void ChatLayer::HandleSearchedUserButtonClicked(const std::string& userId)
 	ConversationsApi::OpenConversationParams openConversationParams = {};
 	openConversationParams.userIds = { userId };
 	m_conversationsApi.Open(std::move(openConversationParams));
+}
+
+void ChatLayer::CreateMessage(std::string conversationId, std::string text)
+{
+	MessagesApi::CreateMessageParams createMessageParams = {};
+	createMessageParams.conversationId = std::move(conversationId);
+	createMessageParams.text = std::move(text);
+	m_messagesApi.Create(std::move(createMessageParams));
 }
 
 void ChatLayer::FindAllPresences(const std::string& conversationId)
@@ -1990,6 +2000,32 @@ void ChatLayer::DrawMessageFailures(const UserView& currentUser, const Theme& th
 
 					m_gui.DisplayInline(12.0f);
 					m_gui.DrawButton(copyMessageFailureButton);
+				}
+
+				if (!isTextTooLong)
+				{
+					// RETRY SEND MESSAGE BUTTON
+					Gui::Font retrySendMessageButtonFont = {};
+					retrySendMessageButtonFont.size = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontSize;
+					retrySendMessageButtonFont.weight = MESSAGE_FAILURE_REASON_TEXT_STYLE.fontWeight;
+
+					Gui::Button retrySendMessageButton = {};
+					retrySendMessageButton.label = "Try again";
+					// NOTE: As wide as its label in whole pixels and as tall as its font size
+					retrySendMessageButton.size = Vector2(std::ceil(m_gui.GetTextSize(retrySendMessageButton.label, retrySendMessageButtonFont).x), MESSAGE_FAILURE_REASON_TEXT_STYLE.fontSize);
+					retrySendMessageButton.bgColor = Rgba::TRANSPARENT;
+					retrySendMessageButton.bgColorActive = Rgba::TRANSPARENT;
+					retrySendMessageButton.bgColorHovered = Rgba::TRANSPARENT;
+					retrySendMessageButton.textColor = theme.linkTextColor;
+					retrySendMessageButton.font = retrySendMessageButtonFont;
+					retrySendMessageButton.OnClick = [this, &messageFailure, &removedMessageFailureId]() {
+						HandleRetrySendMessageButtonClicked(messageFailure.text);
+						// NOTE: The message comes back as a new failure if the server refuses it again
+						removedMessageFailureId = messageFailure.id;
+					};
+
+					m_gui.DisplayInline(12.0f);
+					m_gui.DrawButton(retrySendMessageButton);
 				}
 
 				// DELETE MESSAGE FAILURE BUTTON

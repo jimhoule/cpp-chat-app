@@ -161,10 +161,12 @@ private:
 	void HandleCloseConversationButtonClicked(const std::string& conversationId);
 	void HandleLogoutButtonClicked();
 	void HandleRetryFindMessagesPageButtonClicked();
+	void HandleRetrySendMessageButtonClicked(const std::string& text);
 	void HandleSendMessageButtonClicked();
 	// NOTE: Opens a conversation with the clicked user (the server adds the current user)
 	void HandleSearchedUserButtonClicked(const std::string& userId);
 
+	void CreateMessage(std::string conversationId, std::string text);
 	void FindAllPresences(const std::string& conversationId);
 	[[nodiscard]] const ConversationView* FindConversation(const std::string& conversationId) const;
 	[[nodiscard]] const UserView* FindConversationUser(const std::string& conversationId, const std::string& userId) const;
